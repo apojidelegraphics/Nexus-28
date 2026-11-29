@@ -16,14 +16,27 @@ const TIERS = {
   base:     { id: 'base', label: 'Base', limit: Infinity, freeKey: true }
 };
 
-function tierOf(persona) {
+function baseTier(persona) {
   if (!persona) return TIERS.best;
-  if (persona.base) return tierOf({ id: persona.base, handle: persona.base });   // custom agents use their base agent's tier
+  if (persona.base) return baseTier({ id: persona.base, handle: persona.base });   // custom agents use their base agent's tier
   if (persona.apex || persona.id === 'axiom') return TIERS.apex;
   if (persona.id === 'paragon' || persona.id === 'solis') return TIERS.ultra;   // 4.4.0: Solis is an agent too, on Paragon's tier
   if (persona.id === 'flash' || /flash/i.test(persona.handle || '')) return TIERS.base;
   if (persona.id === 'lyte' || /^lyte/i.test(persona.handle || '')) return TIERS.standard;
   return TIERS.best;
+}
+
+// 4.4.1 Model settings from Apoji Admin (public.agent_settings): the Apoji Team can change an agent's tier and its free-key
+// chat limit. { [agentId]: { tier, free_limit } }; free_limit null = the tier's own, -1 = unlimited. Axiom always stays Apex.
+let overrides = {};
+function setOverrides(map) { overrides = map && typeof map === 'object' ? map : {}; }
+function tierOf(persona) {
+  const t = baseTier(persona);
+  if (!persona || t.id === 'apex') return t;
+  const c = overrides[persona.base || persona.id]; if (!c) return t;
+  const base = TIERS[c.tier] && c.tier !== 'apex' ? TIERS[c.tier] : t;
+  const lim = c.free_limit == null || c.free_limit === '' ? base.limit : +c.free_limit < 0 ? Infinity : Math.max(0, +c.free_limit | 0);
+  return lim === base.limit ? base : { ...base, limit: base.freeKey ? lim : 0 };
 }
 
 // Name used for chat_usage rows (matches the web Nexus: the Supabase assistant name).
@@ -90,4 +103,4 @@ function decide({ persona, provider, hasOwnKey, freeKeyEnabled, comped, unlocked
   return { mode: 'free', tier, used, limit: unlimited ? Infinity : tier.limit, unlimited };
 }
 
-module.exports = { TIERS, tierOf, usageName, personaForItem, unlockedBy, decide, norm };
+module.exports = { TIERS, tierOf, baseTier, setOverrides, usageName, personaForItem, unlockedBy, decide, norm };

@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.4.1: Solis above Paragon, and widgets that stay put</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.4.1</link>
+    <guid isPermaLink="false">nexus28-4.4.1</guid>
+    <pubDate>Sun, 29 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Solis sits above Paragon in the agent menu on Mac, Windows and N28C.&lt;/li&gt;&lt;li&gt;The Apoji Team can now change an agent's tier, free chats, who sees it and its BETA label from Apoji Admin. Nexus and Test Run follow it within a minute or two.&lt;/li&gt;&lt;li&gt;Fixed: desktop widgets no longer creep up and down by themselves. The new frames' moving pieces were being counted as part of the widget's height, so every refresh measured a slightly different size.&lt;/li&gt;&lt;li&gt;Fixed in N28C: the Phone-only line on the chat screen repeated itself when you switched to Phone. Now it shows once.&lt;/li&gt;&lt;li&gt;Fixed in N28C: Cite this book shows its book icon again.&lt;/li&gt;&lt;li&gt;Fixed: the Petals frame no longer shows a stray line next to your picture (two frame animations shared a name).&lt;/li&gt;&lt;li&gt;Fixed in Windows: the Profile page's section bar follows your theme instead of always being green.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.4.0: Meet Nexus '28 Solis, and widget frames for every frame</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.4.0</link>
     <guid isPermaLink="false">nexus28-4.4.0</guid>
@@ -208,13 +215,6 @@
     <guid isPermaLink="false">nexus28-3.3.2</guid>
     <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;✎ Edit any message you sent: Save, or Save &amp;amp; ask again for a new answer. Or delete it along with its answer. On your Mac (hover a message, or double-click it) and on N28C (tap your message).&lt;/li&gt;&lt;li&gt;🗑 Delete a chat from N28C, just like on your Mac (the ⋯ next to it).&lt;/li&gt;&lt;li&gt;🌙 A slider for how dim the screen gets when you step away: from 0% (dark) through 55% to None.&lt;/li&gt;&lt;li&gt;☕ The keep-awake switches in Settings → Phone work every time now, not just on the first click.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.3.1: Lid-closed mode fix</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.1</link>
-    <guid isPermaLink="false">nexus28-3.3.1</guid>
-    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;💻 Lid-closed mode can't get stuck on anymore. It switches off as soon as Nexus closes, even if Nexus quits unexpectedly, and any earlier leftover is cleaned up the next time Nexus opens.&lt;/li&gt;&lt;li&gt;🔒 Closing the lid always locks your Mac, even with “Keep the screen on” turned on.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.4.1",
+    "date": "2026-11-29",
+    "title": "Solis above Paragon, and widgets that stay put",
+    "highlights": [
+      "Solis sits above Paragon in the agent menu on Mac, Windows and N28C.",
+      "The Apoji Team can now change an agent's tier, free chats, who sees it and its BETA label from Apoji Admin. Nexus and Test Run follow it within a minute or two.",
+      "Fixed: desktop widgets no longer creep up and down by themselves. The new frames' moving pieces were being counted as part of the widget's height, so every refresh measured a slightly different size.",
+      "Fixed in N28C: the Phone-only line on the chat screen repeated itself when you switched to Phone. Now it shows once.",
+      "Fixed in N28C: Cite this book shows its book icon again.",
+      "Fixed: the Petals frame no longer shows a stray line next to your picture (two frame animations shared a name).",
+      "Fixed in Windows: the Profile page's section bar follows your theme instead of always being green."
+    ]
+  },
+  {
     "version": "4.4.0",
     "date": "2026-11-27",
     "title": "Meet Nexus '28 Solis, and widget frames for every frame",

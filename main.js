@@ -135,7 +135,16 @@ function allPersonas() {
     if (p.id === 'axiom') p.features = [...new Set([...p.features, ...every])];
   }
   const legacy = buildLegacy(cloud?.legacy || [], core.map(p => p.handle)).map(p => ({ ...p, features: [...new Set([...features.canonical(p.features), ...features.universal(flagOn), ...features.customFor(p.id)])] }));
-  return [...core, ...releasePersonas(core), ...customPersonas(core), ...legacy];
+  return agentStage([...core, ...releasePersonas(core), ...customPersonas(core), ...legacy]);
+}
+// 4.4.1 Model settings from Apoji Admin: who sees an agent (everyone / beta testers / admins / the owner / nobody) and
+// whether it carries the BETA label. Custom agents follow their base agent. Axiom keeps its own rules (the Axiom page).
+function agentStage(list) {
+  const AS = cloud?.agentSettings || {}; if (!Object.keys(AS).length) return list;
+  const acc = cloud?.account?.() || {}, owner = !!acc.owner, admin = owner || !!acc.admin, tester = admin || !!acc.beta;
+  const can = st => st === 'off' || st === 'owner' ? owner : st === 'admin' ? admin : st === 'beta' ? tester : true;
+  return list.filter(p => { const c = !p.apex && AS[p.base || p.id]; return !c || can(c.stage || 'all'); })
+    .map(p => { const c = !p.apex && AS[p.base || p.id]; if (!c || p.legacy) return p; const beta = c.stage === 'beta' || (c.beta_label == null ? !!p.beta : !!c.beta_label); return beta === !!p.beta ? p : { ...p, beta }; });
 }
 // 3.11 New models: the Apoji Team adds one in Apoji Admin (name, prompt, @features) and it shows up here, running on a base
 // agent's model, key and free-key allowance. Kept locally so it works offline too.

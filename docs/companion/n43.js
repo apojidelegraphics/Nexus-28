@@ -220,7 +220,12 @@
     const empty = v.querySelector('.empty');
     if (empty && !S.openChat) {
       const n = empty.querySelector('b');
-      if (poNow({}) && n && n.nextSibling && n.nextSibling.nodeType === 3) n.nextSibling.textContent = online() ? ' 📱 Phone-only: your phone answers with the free Nexus models.' : ' Your computer is off, so your phone answers with the free Nexus models.';
+      // 4.4.1: one line in its own span (it used to rewrite the text node after <b>; the icon swap split that node, so the line piled up)
+      if (poNow({}) && n) {
+        let po = empty.querySelector('.n43-po');
+        if (!po) { let t = n.nextSibling; while (t && t.nodeType === 3) { const nx = t.nextSibling; t.remove(); t = nx; } n.insertAdjacentHTML('afterend', '<span class="n43-po"></span>'); po = empty.querySelector('.n43-po'); }
+        po.textContent = online() ? ' Phone-only: your phone answers with the free Nexus models.' : ' Your computer is off, so your phone answers with the free Nexus models.';
+      }
       empty.classList.add('n43-home');
       if (!v.querySelector('#n43Brief')) { const sug = empty.querySelector('.suggest'); sug ? sug.insertAdjacentHTML('beforebegin', briefCard()) : empty.insertAdjacentHTML('beforeend', briefCard()); }
     }

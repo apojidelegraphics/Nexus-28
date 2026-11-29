@@ -40,8 +40,12 @@
       if (k === 'weather') { const w = extra.weather; out.push(card(k, 'cloud', 'WEATHER', w ? esc(w.place || '') : '', w ? `<div class="big"><b>${esc(String(w.temp))}<small>${esc(w.unit || '')}</small></b><span class="muted">${esc(w.text || '')}${w.hi != null ? `<br>High ${esc(String(w.hi))}° · Low ${esc(String(w.lo))}°` : ''}</span></div>` : '<span class="muted">Set your location in Nexus: Settings → Connectors → Weather.</span>')); }
     }
     $('w').innerHTML = out.join('') || '<div class="dw"><span class="muted">Pick widgets in Nexus: Settings → General → Desktop widgets.</span></div>';
-    api.deskWidgets.size($('w').scrollHeight);
+    sendSize();
   }
+  // 4.4.1: the widget's own height, not scrollHeight. scrollHeight counted the frames' moving pieces and glows (they're
+  // transformed and stick out), so every repaint measured a slightly different height and the window crept up and down.
+  let lastSent = 0;
+  function sendSize() { if (!$('w').children.length) return; const h = Math.ceil($('w').getBoundingClientRect().height); if (!h || Math.abs(h - lastSent) <= 2) return; lastSent = h; api.deskWidgets.size(h); }
   const act = async a => { await api.deskWidgets.action(a); await loadExtra(); };
   async function loadExtra() { if (!state) return; if (state.cfg.items.some(k => ['focus', 'flashcard', 'music', 'weather', 'visitors'].includes(k))) { try { extra = await api.deskWidgets.extra(); } catch {} } paint(); }
   $('w').addEventListener('submit', e => { const j = e.target.closest('[data-jot]'); if (!j) return; e.preventDefault(); e.stopImmediatePropagation(); const v = j.querySelector('input').value.trim(); if (v) { act({ type: 'jot', text: v }); j.querySelector('input').value = ''; } }, true);
@@ -65,5 +69,5 @@
   setInterval(() => { document.querySelectorAll('[data-left]').forEach(el => { const end = +el.dataset.left; if (end) el.textContent = fmtLeft(Math.max(0, end - Date.now())); }); }, 1000);   // 4.0 focus countdown
   setInterval(() => { if (state?.cfg.items.some(k => k === 'music' || k === 'focus')) loadExtra(); }, 30e3);
   // 4.0.1: resize the window whenever the widgets change size (a flipped card, a new reminder, music info)
-  try { let last = 0; new ResizeObserver(() => { const h = $('w').scrollHeight; if (Math.abs(h - last) > 2) { last = h; api.deskWidgets.size(h); } }).observe($('w')); } catch {}
+  try { new ResizeObserver(() => sendSize()).observe($('w')); } catch {}
 })();

@@ -323,3 +323,5 @@ table.keys { width: 100%; border-collapse: collapse; } table.keys td { padding: 
 .side-top .wide { white-space: nowrap; min-width: 0; }
 .side-top > .btn:not(.wide) { flex: 0 0 38px; width: 38px; min-height: 38px; padding: 0; display: inline-grid; place-items: center; }
 .side-top > .btn:not(.wide) svg, .side-top > .btn:not(.wide) .ico { width: 17px; height: 17px; }
+
+#agentPick button .ultra { margin-left: 5px; font: 700 8.5px ui-monospace, Menlo, monospace; letter-spacing: .1em; color: var(--agent, #7dffb2); border: 1px solid currentColor; border-radius: 5px; padding: 0 4px; opacity: .8; }

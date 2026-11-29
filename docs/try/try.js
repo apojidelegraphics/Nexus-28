@@ -80,6 +80,7 @@
   }
   async function callModel({ system, messages, kind = 'main', onText = () => {}, signal, features = [], agentId = '' }) {   // 4.2.0 agentId: Huddle / Debate ask several agents
     const r = route();
+    if (r.provider === 'free' && AGENTS[agentId || S.agent]?.ultra) throw new Error(`${AGENTS[agentId || S.agent].name} is on the Ultra tier and never runs on the free Nexus key. Add your own key in Settings → Keys.`);
     if (r.provider === 'deepseek' && messages.some(m => m.images?.length)) throw new Error('DeepSeek can’t see pictures. Switch to the free Nexus key or another key in Settings.');
     const msgs = messages.map(m => shape(m, r.provider));
     let res, fmt = 'openai';
@@ -199,6 +200,7 @@
     // maintenance: the agent (or all of Test Run) down → say so; a feature down → leave it out
     const down = agentDown(S.agent);
     if (down) return toast('🛠 ' + (down.message || `${agent().name} is down for maintenance.`) + (EVERY.includes(down.scope) ? '' : ' Pick another agent.'), 5000);
+    if (agent().ultra && route().provider === 'free') { window.TRS?.needKey?.(agent()); return; }   // 4.4.1: Ultra agents never use the free key
     const offF = p.feats.filter(f => featDown(f));
     if (offF.length) toast(`🛠 ${offF.map(f => '@' + f).join(', ')} ${offF.length > 1 ? 'are' : 'is'} down for maintenance, so ${offF.length > 1 ? 'they were' : 'it was'} left out.${featDown(offF[0]).message ? ' ' + featDown(offF[0]).message : ''}`, 5000);
     const ag = agent(), feats = p.feats.filter(f => featuresFor(ag.id).includes(f) && !featDown(f));
@@ -364,7 +366,7 @@
     if (!AGENTS[id]) id = 'flash';
     S.agent = id; if (remember) store.set('agent', id);
     if (S.chat && !S.chat.messages.length) S.chat.agent = id;
-    $('agentPick').innerHTML = Object.values(AGENTS).map(a => `<button data-agent="${a.id}" class="${a.id === id ? 'on' : ''} ${agentDown(a.id) ? 'down' : ''}" title="${agentDown(a.id) ? 'Down for maintenance' : `${esc(a.tag)} · ${esc(a.limit)} on the free key`}"><i style="background:${a.color};color:${a.color}"></i>${a.name}</button>`).join('');
+    $('agentPick').innerHTML = Object.values(AGENTS).filter(a => !a.hidden || a.id === id).map(a => `<button data-agent="${a.id}" class="${a.id === id ? 'on' : ''} ${agentDown(a.id) ? 'down' : ''}" title="${agentDown(a.id) ? 'Down for maintenance' : a.ultra ? `${esc(a.tag)} · Ultra tier: runs on your own key (Settings → Keys)` : `${esc(a.tag)} · ${esc(a.limit)} on the free key`}"><i style="background:${a.gradient ? `linear-gradient(135deg, ${a.gradient.join(', ')})` : a.color};color:${a.color}"></i>${a.name}${a.ultra ? '<small class="ultra">ULTRA</small>' : ''}${a.beta ? '<small class="ultra">BETA</small>' : ''}</button>`).join('');
     $('input').placeholder = innerWidth < 600 ? `Message ${agent().name}…` : `Message ${agent().name}…  (type @ for features)`;
     S.feats = S.feats.filter(f => featuresFor(id).includes(f)); paintFeats();
     document.documentElement.style.setProperty('--agent', agent().color);
@@ -389,7 +391,7 @@
   function msgHtml(m, i, last) {
     if (m.role === 'user') return `<div class="msg user" data-i="${i}">${m.images?.length ? `<div class="pics">${m.images.map(u => /^data:image\//.test(u) ? `<img src="${esc(u)}" alt="Your picture" data-view>` : '').join('')}</div>` : ''}${m.content ? `<div class="body">${esc(m.content)}</div>` : ''}${!S.busy ? `<div class="tools"><button data-edit="${i}">✎ Edit</button><button data-copy="${i}">⧉ Copy</button></div>` : ''}</div>`;
     const a = agent(m.agent);
-    return `<div class="msg ai ${m.error ? 'err' : ''}" data-i="${i}"><div class="who"><i style="background:${a.color}"></i>${esc((m.label || a.name).toUpperCase())}<small>${esc([m.model, m.speed].filter(Boolean).join(' · '))}</small></div>
+    return `<div class="msg ai ${m.error ? 'err' : ''}" data-i="${i}"><div class="who"><i style="background:${a.gradient ? `linear-gradient(135deg, ${a.gradient.join(', ')})` : a.color}"></i>${esc((m.label || a.name).toUpperCase())}<small>${esc([m.model, m.speed].filter(Boolean).join(' · '))}</small></div>
       ${m.features?.length ? `<div class="chips">${m.features.map(f => `<span>@${esc(f)}</span>`).join('')}</div>` : ''}
       ${m.trail?.filter(Boolean).length ? `<div class="trail">${m.trail.filter(Boolean).map(t => `<${t.url ? `a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer"` : 'span'} class="tc ${t.state} k-${esc(t.kind)}" title="${esc(t.note || t.url || '')}">${chipLabel(t)}${t.text ? ` <b>${esc(t.kind === 'search' ? '“' + t.text.slice(0, 60) + '”' : t.text.slice(0, 48))}</b>` : ''}${t.state === 'run' ? ' <span class="dots"><i></i><i></i><i></i></span>' : t.state === 'fail' ? ` <em>✕ ${esc((t.note || 'failed').slice(0, 70))}</em>` : t.note ? ` <small>${esc(t.note)}</small>` : ''}</${t.url ? 'a' : 'span'}>`).join('')}</div>` : ''}
       ${m.thinking ? `<details class="think"><summary>REASONING</summary><div>${esc(m.thinking)}</div></details>` : ''}
@@ -987,7 +989,7 @@
   function showAuth() { $('auth').hidden = false; $('main').hidden = true; orbs(); }
 
   // 4.2.0: what more.js (Spaces, memory, Huddle & Debate, decks, quests, shop, voice mode, ⌘K…) builds on
-  window.TR = { S, sb, $, esc, store, toast, AGENTS, agent, setAgent, send, callModel, complete, newChat, openChat, save, paintFeed, paintChats, paintEmpty, openSettings, paintSettings, tour, endTour, featuresFor, route, K, MD, speak, betaOn: k => betaOn(k), loadChats, exportChat, enhanceAll, setBusy, notice, signOut, guestJoin: () => guestJoin(), get setTab() { return setTab; }, set setTab(v) { setTab = v; } };
+  window.TR = { S, sb, $, esc, store, toast, AGENTS, keys, PROVIDERS, agent, setAgent, send, callModel, complete, newChat, openChat, save, paintFeed, paintChats, paintEmpty, openSettings, paintSettings, tour, endTour, featuresFor, route, K, MD, speak, betaOn: k => betaOn(k), loadChats, exportChat, enhanceAll, setBusy, notice, signOut, guestJoin: () => guestJoin(), get setTab() { return setTab; }, set setTab(v) { setTab = v; } };
   applyLook();
   sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session && !S.user) enter(session); if (ev === 'SIGNED_OUT') { S.user = null; showAuth(); } });
   sb.auth.getSession().then(({ data }) => data.session ? enter(data.session) : showAuth());

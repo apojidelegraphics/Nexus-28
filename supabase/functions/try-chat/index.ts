@@ -135,6 +135,8 @@ Deno.serve(async req => {
 
     // ---------- a chat turn on the free Nexus key
     if (b.action !== 'chat') return json({ ok: false, error: 'action' }, 400);
+    // 4.4.1: Ultra and Apex agents (Solis, Paragon, Axiom) never run on the free Nexus key
+    if (['solis', 'paragon', 'axiom'].includes(String(b.agent || '').toLowerCase())) return json({ ok: false, error: 'ultra', message: 'That agent is on the Ultra tier and never runs on the free Nexus key. Add your own key in Settings → Keys.' }, 403);
     const agent = AGENTS.has(b.agent) ? b.agent : 'flash';
     // 3.4.1: pictures (up to 4 per message, ~2.5 MB each as data URLs)
     let pics = 0;

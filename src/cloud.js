@@ -43,6 +43,7 @@ class NexusCloud {
     this.maintenance = c.maintenance || [];
     this.broadcasts = c.broadcasts || [];   // v2.3: live broadcasts for this app (see broadcasts.js)
     this.flags = c.flags || [];      // feature_flags rows (beta channel)
+    this.setAgentSettings(c.agentSettings || {});   // 4.4.1 model settings from Apoji Admin
     this.lastError = '';
   }
 
@@ -129,7 +130,8 @@ class NexusCloud {
         this.rest('assistant_prompts?select=name,prompt,features,updated_at'),
         this.rest('announcements?select=*&active=eq.true&order=created_at.desc&limit=8').catch(() => []),
         this.fetchMaintenance(),
-        this.rest('feature_flags?select=*').catch(() => null) // table may not exist yet
+        this.rest('feature_flags?select=*').catch(() => null), // table may not exist yet
+        this.fetchAgentSettings()
       ]);
       if (Array.isArray(flags)) this.flags = flags;
       const prompts = {}, legacy = [];
@@ -145,7 +147,7 @@ class NexusCloud {
       this.maintenance = maint;
       this.lastSync = Date.now();
       this.lastError = '';
-      this.saveCache({ prompts: this.prompts, legacy: this.legacy, lastSync: this.lastSync, announcements: this.announcements, maintenance: this.maintenance, broadcasts: this.broadcasts, flags: this.flags });
+      this.saveCache({ prompts: this.prompts, legacy: this.legacy, lastSync: this.lastSync, announcements: this.announcements, maintenance: this.maintenance, broadcasts: this.broadcasts, flags: this.flags, agentSettings: this.agentSettings });
     } catch (e) {
       this.lastError = /fetch failed|ENOTFOUND|ECONN|EAI_AGAIN|SOCKET|ETIMEDOUT/i.test(`${e.cause?.code || ''} ${e.message}`) ? 'Offline — using cached prompts.' : e.message;
     }
@@ -170,12 +172,24 @@ class NexusCloud {
   // Quick check every minute for maintenance, announcements and broadcasts (the full sync runs every 10 minutes).
   async syncLive(version) {
     try {
-      const [maint, ann, bc] = await Promise.all([this.fetchMaintenance(), this.rest('announcements?select=*&active=eq.true&order=created_at.desc&limit=8').catch(() => null), this.fetchBroadcasts(version)]);
-      const before = JSON.stringify([this.maintenance, this.announcements, this.broadcasts]);
+      const ag0 = JSON.stringify(this.agentSettings);
+      const [maint, ann, bc] = await Promise.all([this.fetchMaintenance(), this.rest('announcements?select=*&active=eq.true&order=created_at.desc&limit=8').catch(() => null), this.fetchBroadcasts(version), this.fetchAgentSettings()]);
+      const before = JSON.stringify([this.maintenance, this.announcements, this.broadcasts]) + ag0;
       this.maintenance = maint; this.broadcasts = bc;
       if (ann) this.announcements = annMap(ann);
-      return JSON.stringify([this.maintenance, this.announcements, this.broadcasts]) !== before;
+      return JSON.stringify([this.maintenance, this.announcements, this.broadcasts]) + JSON.stringify(this.agentSettings) !== before;
     } catch { return false; }
+  }
+  // 4.4.1 Model settings (Apoji Admin → Agent prompts → Model settings): tier, free-key limit, who sees it, BETA label.
+  // public.agent_settings is public read; a database without it just keeps the built-in settings.
+  setAgentSettings(map) { this.agentSettings = map && typeof map === 'object' ? map : {}; try { require('./access').setOverrides(this.agentSettings); } catch { /* tests */ } }
+  async fetchAgentSettings() {
+    try {
+      const rows = await this.rest('agent_settings?select=agent,tier,free_limit,stage,beta_label,note');
+      if (!Array.isArray(rows)) return;
+      const map = {}; for (const r of rows) if (r?.agent) map[String(r.agent).toLowerCase()] = { tier: r.tier || null, free_limit: r.free_limit, stage: r.stage || 'all', beta_label: r.beta_label, note: r.note || '' };
+      this.setAgentSettings(map);
+    } catch { /* table not there yet: keep what we have */ }
   }
   isAdmin() { return !!this.profile?.admin; }
   // Suspended / banned (suspensions that ended don't count)
