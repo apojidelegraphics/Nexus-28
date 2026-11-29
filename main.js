@@ -143,8 +143,20 @@ function agentStage(list) {
   const AS = cloud?.agentSettings || {}; if (!Object.keys(AS).length) return list;
   const acc = cloud?.account?.() || {}, owner = !!acc.owner, admin = owner || !!acc.admin, tester = admin || !!acc.beta;
   const can = st => st === 'off' || st === 'owner' ? owner : st === 'admin' ? admin : st === 'beta' ? tester : true;
-  return list.filter(p => { const c = !p.apex && AS[p.base || p.id]; return !c || can(c.stage || 'all'); })
-    .map(p => { const c = !p.apex && AS[p.base || p.id]; if (!c || p.legacy) return p; const beta = c.stage === 'beta' || (c.beta_label == null ? !!p.beta : !!c.beta_label); return beta === !!p.beta ? p : { ...p, beta }; });
+  // 4.4.2: classic models are matched by their prompt's name; custom agents follow their base agent
+  const byPrompt = {}; for (const c of Object.values(AS)) if (c.prompt_name) byPrompt[c.prompt_name] = c;
+  const cfgOf = p => p.legacy ? byPrompt[p.promptName || p.name] : AS[p.base || p.id];
+  return list.filter(p => { const c = !p.apex && cfgOf(p); return !c || can(c.stage || 'all'); })
+    .map(p => {
+      const c = cfgOf(p); if (!c) return p;
+      const out = { ...p }, own = !p.custom && !p.release;   // custom agents and New models keep their own look
+      // the BETA label (custom agents keep their own); Axiom's stays on unless it's switched off here
+      if (own) out.beta = p.apex ? c.beta_label !== false : c.stage === 'beta' || (c.beta_label == null ? !!p.beta : !!c.beta_label);
+      // 4.4.2 look from Apoji Admin → Agent Settings: a saved color replaces the built-in color and gradient
+      if (c.color && own) { out.color = c.color; out.gradient = c.gradient || undefined; if (!c.gradient) delete out.gradient; }
+      if (c.tagline && own) out.tag = c.tagline;
+      return out;
+    });
 }
 // 3.11 New models: the Apoji Team adds one in Apoji Admin (name, prompt, @features) and it shows up here, running on a base
 // agent's model, key and free-key allowance. Kept locally so it works offline too.
@@ -1387,7 +1399,7 @@ async function runChatCore(args) {
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
         const prior = rollback?.tracked(name) ? await rollback.before(name, a || {}) : null;
-        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal) } : null, cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
+        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
       },
@@ -3188,9 +3200,14 @@ function latticeApply(convId, text) {
   return out;
 }
 const newAttId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-async function luminaRun(args, convId, signal) {
-  const key = store.getKey('openrouter') || process.env.OPENROUTER_API_KEY || '';
-  const r = await luminaMod.render(args, { key, fetch: (u, o) => require('electron').net.fetch(u, o), signal });
+// 4.4.2: on your own OpenRouter key, or (Pro / Max, Solis on the Nexus key) through premium-chat/images with the picture
+// model the Apoji Team picked in Apoji Admin → API usage. The default model also comes from there.
+async function luminaRun(args, convId, signal, route = null) {
+  const own = store.getKey('openrouter') || process.env.OPENROUTER_API_KEY || '';
+  const defaultModel = cloud?.extras?.premium?.models?.solis_image || '';
+  const viaPlan = !own && route?.baseUrl && /premium-chat/.test(route.baseUrl);
+  const r = await luminaMod.render(args, { key: viaPlan ? route.key : own, fetch: (u, o) => require('electron').net.fetch(u, o), signal, defaultModel,
+    ...(viaPlan ? { endpoint: route.baseUrl + '/images', headers: route.extraHeaders || {}, plan: true } : {}) });
   const buf = Buffer.from(r.b64, 'base64'), ext = r.mime === 'image/svg+xml' ? '.svg' : r.mime === 'image/jpeg' ? '.jpg' : r.mime === 'image/webp' ? '.webp' : '.png';
   const id = newAttId(); fs.mkdirSync(path.join(store.dir(), 'attachments'), { recursive: true }); fs.writeFileSync(attachments.file(id, ext), buf);
   let thumb = '', small = '';

@@ -185,9 +185,12 @@ class NexusCloud {
   setAgentSettings(map) { this.agentSettings = map && typeof map === 'object' ? map : {}; try { require('./access').setOverrides(this.agentSettings); } catch { /* tests */ } }
   async fetchAgentSettings() {
     try {
-      const rows = await this.rest('agent_settings?select=agent,tier,free_limit,stage,beta_label,note');
+      // 4.4.2: + color, gradient, tagline, and the prompt name for classic models (older databases: without them)
+      const rows = await this.rest('agent_settings?select=agent,tier,free_limit,stage,beta_label,note,color,gradient,tagline,prompt_name').catch(() => this.rest('agent_settings?select=agent,tier,free_limit,stage,beta_label,note'));
       if (!Array.isArray(rows)) return;
-      const map = {}; for (const r of rows) if (r?.agent) map[String(r.agent).toLowerCase()] = { tier: r.tier || null, free_limit: r.free_limit, stage: r.stage || 'all', beta_label: r.beta_label, note: r.note || '' };
+      const hex = x => /^#[0-9a-f]{6}$/i.test(x || '') ? x : null;
+      const map = {}; for (const r of rows) if (r?.agent) map[String(r.agent).toLowerCase()] = { tier: r.tier || null, free_limit: r.free_limit, stage: r.stage || 'all', beta_label: r.beta_label, note: r.note || '',
+        color: hex(r.color), gradient: Array.isArray(r.gradient) && r.gradient.length === 2 && r.gradient.every(hex) ? r.gradient : null, tagline: r.tagline ? String(r.tagline).slice(0, 120) : '', prompt_name: r.prompt_name || '' };
       this.setAgentSettings(map);
     } catch { /* table not there yet: keep what we have */ }
   }

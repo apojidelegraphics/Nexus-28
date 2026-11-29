@@ -1,5 +1,14 @@
 [
   {
+    "version": "4.4.2",
+    "date": "2026-11-29",
+    "title": "Agent looks from the Apoji Team, and Solis pictures on your plan",
+    "highlights": [
+      "The Apoji Team can now change each agent's color, gradient and tagline (and the classic models' too) from Apoji Admin. Nexus on Mac, Windows and N28C, and Test Run, follow within a minute or two.",
+      "Solis can make pictures on the Nexus key with a Pro or Max plan, using the picture model the Apoji Team picks. Your own OpenRouter key still works too."
+    ]
+  },
+  {
     "version": "4.4.1",
     "date": "2026-11-29",
     "title": "Solis above Paragon, and widgets that stay put",

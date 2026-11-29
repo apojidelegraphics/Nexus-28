@@ -4,6 +4,8 @@
 //   POST /premium-chat/chat/completions   OpenAI-style body { model: 'nexus/paragon'|'nexus/solis'|'nexus/axiom', messages, tools?, stream }
 //        headers: Authorization: Bearer <Nexus sign-in token>, X-Nexus-Turn: <id of the chat turn>
 //        → the model's stream, passed straight through (or JSON { error: { message } })
+//   POST /premium-chat/images   (4.4.2, Solis's LuminaRender) { prompt, aspect_ratio, resolution, input_references? } → OpenRouter's
+//        Image API answer. Counts with the chat turn it belongs to (X-Nexus-Turn), so a picture isn't an extra task.
 //   GET  /premium-chat/status → { staff, paragon: { allowed, tier, limit, used }, axiom: { allowed, used } }
 // Secrets:  supabase secrets set PREMIUM_API_KEY=sk-or-...   (an OpenRouter key)
 //           supabase secrets set STORE_SERVICE_KEY=...        (3.12: aARgon3's service-role key, to know who's staff)
@@ -22,6 +24,10 @@ const MODELS: Record<string, string> = {
   solis: Deno.env.get('PREMIUM_SOLIS_MODEL') || '',
 };
 const PLAN_OF: Record<string, string> = { paragon: 'paragon', solis: 'paragon', axiom: 'axiom' };
+// 4.4.2: Solis's picture model (Apoji Admin → API usage → Solis pictures)
+const IMAGE_DEFAULT = Deno.env.get('PREMIUM_SOLIS_IMAGE_MODEL') || 'google/gemini-3.1-flash-image';
+const ASPECTS = ['1:1', '16:9', '21:9', '4:3', '9:16'], RESOLUTIONS = ['1K', '2K', '4K'];
+const REF = /^(https:\/\/[^\s"'<>]{4,2000}|data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]{20,})$/;
 // 3.11.1: the models picked in Apoji Admin win (checked once a minute)
 let picked: { at: number; v: Record<string, string> } = { at: 0, v: {} };
 const MODEL_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
@@ -32,6 +38,7 @@ async function modelFor(db: any, agent: string) {
   }
   const m = String(picked.v?.[agent] || '');
   if (MODEL_RE.test(m)) return m;
+  if (agent === 'solis_image') return IMAGE_DEFAULT;
   if (agent === 'solis' && !MODELS.solis) return modelFor(db, 'paragon');   // no Solis model picked: use Paragon's
   return MODELS[agent];
 }
@@ -83,8 +90,9 @@ Deno.serve(async req => {
 
   if (req.method === 'GET' && path.endsWith('/status')) {
     const { data } = await db.rpc('premium_status', { p_user: uid, p_staff: staff });
-    return new Response(JSON.stringify({ ...(data || {}), staff, models: { paragon: await modelFor(db, 'paragon'), solis: await modelFor(db, 'solis'), axiom: await modelFor(db, 'axiom') } }), { headers: H });
+    return new Response(JSON.stringify({ ...(data || {}), staff, models: { paragon: await modelFor(db, 'paragon'), solis: await modelFor(db, 'solis'), solis_image: await modelFor(db, 'solis_image'), axiom: await modelFor(db, 'axiom') } }), { headers: H });
   }
+  if (req.method === 'POST' && path.endsWith('/images')) return images(req, db, uid, staff);
   if (req.method !== 'POST' || !path.endsWith('/chat/completions')) return fail('Not found.', 404);
   if (!KEY || !/^sk-/.test(KEY)) return fail('The Paragon & Axiom key isn’t set up yet. Use your own key in Settings → Models & keys for now.', 503);
 
@@ -118,3 +126,28 @@ Deno.serve(async req => {
   }
   return new Response(up.body, { headers: { ...CORS, 'Content-Type': up.headers.get('Content-Type') || 'text/event-stream', 'Cache-Control': 'no-cache' } });
 });
+
+// 4.4.2: Solis's pictures on the Nexus key (Pro and Max plans, the same plan check and tasks as Paragon)
+async function images(req: Request, db: any, uid: string, staff: boolean) {
+  if (!KEY || !/^sk-/.test(KEY)) return fail('The Nexus key isn’t set up yet. Use your own OpenRouter key for pictures for now.', 503);
+  const b = await req.json().catch(() => null);
+  const prompt = String(b?.prompt || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 4000);
+  if (prompt.length < 3) return fail('Describe the picture first.', 400);
+  const { data: mt } = await db.from('maintenance_config').select('scope,enabled,message');
+  const off = (mt || []).find((m: any) => (m.enabled === true || m.enabled === 'true') && ['global', 'all', 'app', 'everything', 'solis', 'paragon', 'premium', 'luminarender', 'lumina'].includes(String(m.scope).toLowerCase().replace(/[^a-z0-9]/g, '')));
+  if (off) return fail(off.message || 'Down for maintenance. Back soon.', 503);
+  const turn = String(req.headers.get('X-Nexus-Turn') || '').slice(0, 80) || crypto.randomUUID();
+  const { data: t, error } = await db.rpc('premium_take', { p_user: uid, p_agent: 'paragon', p_turn: turn, p_staff: staff });
+  if (error || !t) return fail('Couldn’t check your plan. Try again in a moment.', 503);
+  if (!t.ok) return fail(t.message, 429);
+  if (!(await orderActive(t.order_id))) return fail('Your plan’s order isn’t active any more, so pictures on the Nexus key are off. Check Settings → Subscription.', 402);
+  const refs = (Array.isArray(b.input_references) ? b.input_references : []).map((r: any) => String(r?.image_url?.url || r || '')).filter((u: string) => REF.test(u)).slice(0, 8);
+  const model = await modelFor(db, 'solis_image');
+  const up = await fetch(`${BASE}/images`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}`, 'HTTP-Referer': 'https://github.com/Apoji-Delegraphics/nexus-desktop', 'X-Title': 'Nexus 28 solis pictures' },
+    body: JSON.stringify({ model, prompt, aspect_ratio: ASPECTS.includes(b.aspect_ratio) ? b.aspect_ratio : '16:9', resolution: RESOLUTIONS.includes(String(b.resolution || '').toUpperCase()) ? String(b.resolution).toUpperCase() : '2K', n: 1, response_format: 'b64_json', user: uid,
+      ...(refs.length ? { input_references: refs.map((url: string) => ({ type: 'image_url', image_url: { url } })) } : {}) }) });
+  const txt = await up.text();
+  if (!up.ok) { let msg = txt.slice(0, 300); try { msg = JSON.parse(txt).error?.message || msg; } catch { /* plain text */ } return fail('The Nexus key: ' + msg, up.status === 429 ? 429 : up.status === 402 ? 402 : 502); }
+  let j: any = {}; try { j = JSON.parse(txt); } catch { return fail('The picture service sent something odd back.', 502); }
+  return new Response(JSON.stringify({ ...j, model }), { headers: H });
+}

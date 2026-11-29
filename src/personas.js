@@ -137,7 +137,7 @@ function buildLegacy(rows, takenHandles = []) {
     return {
       id: 'legacy:' + handle, handle, name: r.name.replace(/^Nexus\.Al/i, 'Nexus').replace(/^Nexus\. Al/i, 'Nexus'),
       tag: 'Legacy model', color: LEGACY_COLORS[i % LEGACY_COLORS.length], agentic: false, legacy: true,
-      features: r.features || [], prompt: r.prompt
+      features: r.features || [], prompt: r.prompt, promptName: r.name
     };
   });
 }
