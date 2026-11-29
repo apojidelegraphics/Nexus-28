@@ -45,7 +45,7 @@ ok('new widgets: Next up, quests, jot, visitors', () => {
 });
 ok('fixes: uploads put themselves on (app + approval + already approved), widgets measured against the whole screen', () => {
   assert.ok(main.includes("await cirkts.equip({ [part]: part + ':mine' })") && sql.includes("frame = 'frame:mine', custom = jsonb_set") && sql.includes('where frame_img is not null and coalesce(custom #>>'));
-  assert.ok(main.includes('const ny = b.y + nh > sb.y + sb.height ?') && !main.includes('wa.y + wa.height - 10 - nh'));
+  assert.ok((main.includes('const ny = b.y + nh > sb.y + sb.height ?') || main.includes('DS.stack(items)')) && !main.includes('wa.y + wa.height - 10 - nh'));
   assert.ok(R('renderer/study.js').includes('frameImg: p.style?.frame_img') && app.includes('frameImg: p.style?.frame_img'));
 });
 ok('feature flags can be limited to platforms; published release notes show up', () => {

@@ -56,7 +56,7 @@ const ok = m => console.log('  ✓ ' + m);
 
   // ---- widgets, themes, Wrapped
   const dw = R('renderer/deskwidgets.html');
-  assert.ok(dw.includes('-webkit-app-region: no-drag; cursor: default; }') && dw.includes('.dw h4 { -webkit-app-region: drag') && R('renderer/deskwidgets.js').includes('new ResizeObserver') && (main.includes('screen.getDisplayMatching(b).workArea') || main.includes('screen.getDisplayMatching(b).bounds')));   // 4.0.2: one window per widget
+  assert.ok(dw.includes('-webkit-app-region: no-drag; cursor: default; }') && dw.includes('.dw h4 { -webkit-app-region: drag') && R('renderer/deskwidgets.js').includes('new ResizeObserver') && (main.includes('screen.getDisplayMatching(b).workArea') || main.includes('screen.getDisplayMatching(b).bounds') || main.includes('DS.stack(items)')));   // 4.0.2: one window per widget
   const T = R('renderer/theme.js'), css = R('renderer/themes.css');
   for (const id of ['lagoon', 'sunflower', 'lavender', 'coffee', 'midnight', 'cherry']) assert.ok(T.includes(`['${id}',`) && css.includes(`[data-theme="${id}"]`) && R('src/companion.js').includes(`${id}: [`), id);
   for (const id of ['cyber', 'vapor', 'bloodmoon', 'emerald', 'royal', 'toxic']) assert.ok(cos.item('theme:' + id) && cos.APP_THEMES[id] && T.includes(`${id}: {`) && R('src/companion.js').includes(`'shop-${id}'`), id);

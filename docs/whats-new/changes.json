@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.4.3",
+    "date": "2026-11-29",
+    "title": "Agent Tasks get their own window, and widgets that stay where you put them",
+    "highlights": [
+      "Agent Tasks have their own window, like the mind map (☰ → Agent Tasks or ⌘K). Several can run at once, and they keep running when the window is closed or Nexus restarts.",
+      "Pick who does a task: put an agent's name in the command, like Nex—plexiagent{lentintity_findNeodela}\\sudo.cloudgather.TASK[00:05:00]. {lentintity_findAgent} still uses the agent you're on.",
+      "Just ask: \"Hey Nexus, start a task for 5 minutes\" or \"run 3 tasks for 10 minutes with Neodela\". Agents can start them too, and the window has a New task button.",
+      "If your plan uses a Local connection, Nexus keeps all your data in one folder on your computer (Documents/Nexus 28 Data, or one you choose in Settings → Subscription), and chat sync stays off.",
+      "Fixed: desktop widgets no longer move on their own. Changing a frame or a longer song name only changes a widget's height: the widgets under it slide down and come back, and nothing is saved unless you drag it."
+    ]
+  },
+  {
     "version": "4.4.2",
     "date": "2026-11-29",
     "title": "Agent looks from the Apoji Team, and Solis pictures on your plan",

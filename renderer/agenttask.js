@@ -1,3 +1,5 @@
+// 4.4.3: tasks now run in the main process (src/agenttasks.js) and show in their own window (renderer/tasks.html);
+// this file parses the command and draws the stream lines.
 // v3.2 Agent Task: the code stream from the original Nexus '28 (nexus.js handleBackgroundRuntime), with no AI at all.
 // Typed in the chat box as  Nex—plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[hh:mm:ss]
 // (an en dash, em dash, "--" or "-" all work, capitals don't matter, the old "^[" form still works).
@@ -5,7 +7,8 @@
 // a bit early), shows the progress, survives closing the window, and ends with a plain "Completed" line. Nothing is
 // sent to any model and nothing is saved to the chat.
 (function () {
-  const RX = /^\s*nex\s*(?:\u2014|\u2013|--?|\u2212)\s*plexiagent\s*\{\s*lentintity_findagent\s*\}\s*\\\s*sudo\.cloudgather\.task\s*\^?\s*\[\s*(\d{1,2})\s*:\s*(\d{1,2})\s*:\s*(\d{1,2})\s*\]\s*$/i;
+  // 4.4.3: {lentintity_findAgent} = the agent you're on; {lentintity_findNeodela} (any agent's name or @handle) = that one
+  const RX = /^\s*nex\s*(?:—|–|--?|−)\s*plexiagent\s*\{\s*lentintity_find([a-z0-9_]+)\s*\}\s*\\\s*sudo\.cloudgather\.task\s*\^?\s*\[\s*(\d{1,2})\s*:\s*(\d{1,2})\s*:\s*(\d{1,2})\s*\]\s*$/i;
   // Close enough to be a typo of the command (gives a hint instead of sending it to the agent)
   const NEAR = /^\s*nex\s*\S*plexiagent/i;
   const WORDS = ["QUANTUM_CORE", "NEURAL_MATRIX", "CRYPTO_SYNC", "DATA_STREAM", "PROTOCOL_27", "BINARY_CASCADE", "ENCRYPT_LAYER", "DECODE_MATRIX", "ROUTING_NODE", "CACHE_FLUSH", "MEMORY_DUMP", "PROCESS_FORK", "THREAD_SPAWN", "KERNEL_PANIC", "SECTOR_READ", "BUFFER_OVERFLOW", "STACK_TRACE", "HEAP_ALLOC", "QUANTUM_FLUX", "SECURITY_SCAN", "NEXUS_CORE", "NEXUS_MATRIX", "NEXUS_SYNC", "NEXUS_STREAM", "NEXUS_PROTOCOL", "NEXUS_CASCADE", "NEXUS_LAYER", "NEXUS_DECODE", "NEXUS_NODE", "NEXUS_FLUSH", "NEXUS_DUMP", "NEXUS_FORK", "NEXUS_SPAWN", "NEXUS_PANIC", "NEXUS_READ", "NEXUS_OVERFLOW", "NEXUS_TRACE", "NEXUS_ALLOC", "NEXUS_FLUX", "NEXUS_SCAN", "NEXUS_AI", "NEXUS_FORGE", "NEXUS_VISION", "NEXUS_GUARD", "NEXUS_GRID", "NEXUS_PULSE", "NEXUS_SHIELD", "NEXUS_THREAD", "NEXUS_QUANTUM", "NEXUS_NEURAL", "NEXUS_CRYPTO", "NEXUS_DATA", "LENTOS_CORE", "LENTOS_MATRIX", "LENTOS_SYNC", "LENTOS_STREAM", "LENTOS_PROTOCOL", "LENTOS_CASCADE", "LENTOS_LAYER", "LENTOS_DECODE", "LENTOS_NODE", "LENTOS_FLUSH", "LENTOS_DUMP", "LENTOS_FORK", "LENTOS_SPAWN", "LENTOS_PANIC", "LENTOS_READ", "LENTOS_OVERFLOW", "LENTOS_TRACE", "LENTOS_ALLOC", "LENTOS_FLUX", "LENTOS_SCAN", "LENTOS_KERNEL", "LENTOS_SHELL", "LENTOS_DRIVER", "LENTOS_SYSTEM", "LENTOS_BOOT", "LENTOS_UPDATE", "LENTOS_SECURITY", "LENTOS_UI", "LENTOS_SONOMA", "LENTOS_DENALI", "LENTOS_ARMEAD", "LENTOS_LYTE", "LENTINTITY_CORE", "LENTINTITY_MATRIX", "LENTINTITY_SYNC", "LENTINTITY_STREAM", "LENTINTITY_PROTOCOL", "LENTINTITY_CASCADE", "LENTINTITY_LAYER", "LENTINTITY_DECODE", "LENTINTITY_NODE", "LENTINTITY_FLUSH", "LENTINTITY_DUMP", "LENTINTITY_FORK", "LENTINTITY_SPAWN", "LENTINTITY_PANIC", "LENTINTITY_READ", "LENTINTITY_OVERFLOW", "LENTINTITY_TRACE", "LENTINTITY_ALLOC", "LENTINTITY_FLUX", "LENTINTITY_SCAN", "LENTINTITY_ENGINE", "LENTINTITY_FIELD", "LENTINTITY_FLOW", "LENTINTITY_SYNAPSE", "LENTINTITY_GRID", "LENTINTITY_WAVE", "LENTINTITY_QUANTUM", "LENTINTITY_NEURAL", "MAGYK_ENGINE", "LOGIC_LATTICE", "INSIGHT_PULSE", "FORTESS_LENS", "PROACTIX_CORE", "MULTIVERSE_IMMERSIVE", "AURA_SYNC", "QUANTUM_THREAD", "NEXUS_FORGE_CORE", "CODE_COMPLEX", "STUDY_MODE", "MONOLOG_ENGINE", "SEEK_ALGORITHM", "COGNITION_MATRIX", "INTEGRATE_SYSTEM", "KNOWLEDGE_BASE", "ENVISION_SIM", "SYNERGY_ORCHESTRATOR", "ECHO_MEMORY", "CLARITY_LENS", "AUTOMAGYK_SERVER_MAINTENANCE", "DENALI_ARCH", "SONOMA_HYBRID", "ARMEAD_SECURITY", "LYTE_COMPACT", "HAILOS_REVISION", "MYST_QUANTUM", "DAHRK_COMPACT", "QUOUK_CHIP", "QNCN_NETWORK", "MAGYK_2_LITE", "QUANTUM_SHIELD", "POST_QUANTUM_CRYPTO", "SYSTEM_INTEGRITY", "DATA_THROUGHPUT", "SECURITY_STATUS", "PROCESSING_NODES", "CACHE_EFFICIENCY", "QUANTUM_ENTROPY", "NEURAL_LOAD", "CORE_TEMPERATURE", "MEMORY_USAGE", "NETWORK_LATENCY", "IO_OPERATIONS", "ERROR_RATE", "POWER_CONSUMPTION", "STABILITY_RATING", "THREAT_DETECTION", "ENCRYPTION_LEVEL", "HLS_DETECTED", "HLS_CONNECTION_STABLE", "HLS_CLUSTER_ACTIVE", "HLS_NODE_SYNC", "HLS_LATENCY_CHECK", "HLS_PING_OK", "HLS_HANDSHAKE", "HLS_AUTH_REQUEST", "HLS_AUTH_SUCCESS", "HLS_CODE_VERIFIED", "HLS_SERVER_ONLINE", "HLS_SERVER_OFFLINE", "HLS_SERVER_REGISTERED", "HLS_NICKNAME_FIND", "HLS_PROFILE_LOADED", "HLS_PROFILE_SAVE", "HLS_FALLBACK_DEFAULT", "HLS_ROUTING_LOCAL", "HLS_PACKET_RELAY", "AGENT_SPAWN", "AGENT_DISPATCH", "AGENT_SLEEP", "AGENT_TERMINATE", "AGENT_SWARM", "AGENT_HANDOFF", "AGENT_QUERY", "AGENT_RESPONSE", "AGENT_STATUS", "AGENT_HEARTBEAT", "AGENT_MIGRATE", "AGENT_REPLICATE", "SUB_AGENT_TASK", "AGENT_COORDINATOR", "AGENT_BROKER", "TASK_QUEUE", "TASK_INITIATE", "TASK_COMPLETE", "TASK_FAILED", "TASK_PRIORITY", "TASK_DELEGATE", "TASK_EXECUTION", "TASK_MONITOR", "GOAL_DEFINE", "GOAL_ACHIEVED", "OBJECTIVE_SET", "OBJECTIVE_MET", "SUB_GOAL_PROCESS", "PLAN_GENERATE", "PLAN_EXECUTE", "ACTION_ITEM", "WORKFLOW_START", "WORKFLOW_END", "SUPABASE_SYNC", "SUPABASE_QUERY", "SUPABASE_RPC", "SUPABASE_AUTH", "SUPABASE_REALTIME", "SUPABASE_STORAGE", "SUPABASE_CHANNEL", "POSTGRES_FETCH", "POSTGREST_ROUTE", "ROW_LEVEL_SECURITY", "RLS_POLICY_CHECK", "JSONB_PARSE", "TABLE_SCAN", "EDGE_FUNCTION_CALL", "ANON_KEY_AUTH", "SESSION_TOKEN_SYNC"];
@@ -15,13 +18,14 @@
   };
   function parse(text) {
     const m = RX.exec(String(text || ''));
-    if (!m) return NEAR.test(text) ? { error: 'Agent Task format: Nex\u2014plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[hh:mm:ss], for example [00:05:00].' } : null;
-    const [h, mi, s] = m.slice(1).map(Number);
+    if (!m) return NEAR.test(text) ? { error: 'Agent Task format: Nex\u2014plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[hh:mm:ss], for example [00:05:00]. Put an agent\'s name in place of Agent to pick it, like {lentintity_findNeodela}.' } : null;
+    const who = m[1].toLowerCase() === 'agent' ? '' : m[1].toLowerCase();
+    const [h, mi, s] = m.slice(2).map(Number);
     if (mi > 59 || s > 59) return { error: 'Minutes and seconds go up to 59, e.g. [00:05:00].' };
     const ms = (h * 3600 + mi * 60 + s) * 1000;
     if (!ms) return { error: 'Give it some time, e.g. [00:01:00].' };
     if (ms > 24 * 3600e3) return { error: 'Agent Tasks run for 24 hours at most.' };
-    return { ms, label: [h, mi, s].map(n => String(n).padStart(2, '0')).join(':') };
+    return { ms, label: [h, mi, s].map(n => String(n).padStart(2, '0')).join(':'), agent: who };
   }
   // One line of the stream (the same four kinds of line as the original)
   function line(agent, rnd = Math.random) {

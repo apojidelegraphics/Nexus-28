@@ -5,8 +5,8 @@ let n = 0; const ok = (name, fn) => { fn(); n++; console.log('  ✓ ' + name); }
 const main = R('main.js');
 ok('widgets: nothing saved while asleep or settling; put back at 260 wide on wake; early sizes keep the top', () => {
   assert.ok(main.includes("powerMonitor.on('suspend', () => deskFreeze(") && main.includes("deskSettle('woke'") && main.includes("'display-metrics-changed'"));
-  assert.ok(main.includes("if (Date.now() < deskFrozenUntil && why !== 'quit') return false;") && main.includes('width: DESK_W, height: h') && main.includes("w.on('resize'"));
-  assert.ok(main.includes("Date.now() - (me.w._placed || 0) < 3000") && R('test/widgets-smoke.js').includes('WSMOKE4'));
+  assert.ok(main.includes("if (Date.now() < deskFrozenUntil && why !== 'quit') return false;") && (main.includes('width: DESK_W, height: h') || main.includes('width: DESK_W, height: it.h')) && main.includes("w.on('resize'"));
+  assert.ok((main.includes("Date.now() - (me.w._placed || 0) < 3000") || main.includes('DS.stack(items)')) && R('test/widgets-smoke.js').includes('WSMOKE4'));
 });
 ok('chat menu scrolls on small windows; export file types line up', () => {
   const css = R('renderer/hud.css'); assert.ok(css.includes('.chat-menu { max-height: calc(100vh - 110px); overflow-y: auto;') && css.includes(':not(:has(> .ico, > svg)) small { margin-left: 0; }'));

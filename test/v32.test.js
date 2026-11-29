@@ -29,7 +29,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
   // ---------- Agent Task
   const AT = require('../renderer/agenttask.js');
-  assert.deepStrictEqual(AT.parse('Nex—plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[00:05:00]'), { ms: 300000, label: '00:05:00' });
+  assert.deepStrictEqual(AT.parse('Nex—plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[00:05:00]'), { ms: 300000, label: '00:05:00', agent: '' });   // 4.4.3: + which agent ('' = the one you're on)
   assert.ok(AT.parse('nex--PLEXIAGENT{lentintity_findagent}\\sudo.cloudgather.task^[1:0:0]').ms === 3600000);
   assert.ok(AT.parse('Nex—plexiagent{nope}').error && AT.parse('hello there') === null && AT.parse('Nex—plexiagent{lentintity_findAgent}\\sudo.cloudgather.TASK[00:00:00]').error);
   assert.ok(AT.WORDS.length > 200 && AT.AGENT_WORDS.paragon.length > 20 && AT.AGENT_WORDS.axiom.length > 20);

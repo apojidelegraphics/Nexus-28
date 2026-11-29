@@ -72,4 +72,27 @@ function carrySpot(spot, fromBounds, toBounds, w = 260, h = 100) {
 // which display a saved spot belongs to: the one it was saved on (by id) if it's still connected, else null
 function homeDisplay(spot, displays) { return spot && spot.d != null ? displays.find(d => String(d.id) === String(spot.d)) || null : null; }
 
-module.exports = { clampSpot, layoutResize, carrySpot, homeDisplay, GAP };
+// 4.4.3: where every widget goes, worked out from scratch each time from the spots you dragged them to (anchors) and
+// their heights. Nothing here is saved, so a widget only ever moves for good when you drag it.
+//   • a widget's top stays at its anchor; it grows and shrinks downward
+//   • if it would overlap a widget above it in the same column, it sits just under it (and goes back up when that one shrinks)
+//   • if its bottom would leave the screen it's lifted, only as far as needed
+//   items: [{ k, x, y, h, scr: { x, y, width, height } }] → { [k]: { x, y } }
+function stack(items, gap = 8) {
+  const out = {}, placed = [];
+  const order = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const it of order) {
+    let y = it.y;
+    for (const p of placed) {
+      if (p.scr !== it.scr && (p.scr.x !== it.scr.x || p.scr.y !== it.scr.y)) continue;
+      const sameCol = Math.abs(p.x - it.x) < 220;          // widgets are 260 wide: this much side by side counts as stacked
+      if (sameCol && p.anchorY <= it.y && p.y + p.h + gap > y && p.y < y + it.h) y = p.y + p.h + gap;
+    }
+    const s = it.scr, maxY = s.y + s.height - it.h;
+    y = Math.max(s.y, Math.min(y, maxY));
+    out[it.k] = { x: it.x, y: Math.round(y) };
+    placed.push({ ...it, anchorY: it.y, y });
+  }
+  return out;
+}
+module.exports = { clampSpot, layoutResize, carrySpot, homeDisplay, stack, GAP };

@@ -4,6 +4,7 @@
 const web = require('./web');
 const weather = require('./weather');
 const spotifyKit = require('./spotify');
+const TASK_WANTS = /\b(agent\s+)?tasks?\b/i;   // 4.4.3 Agent Tasks
 const JOT_WANTS = /\b(jot|jots|jotted|note (this|that|it) down|write (this|that|it) down|my notes)\b/i;   // 4.3.0
 const MEDIA_WANTS = /\b(music|song|songs|playing|play|pause|skip|next track|album|artist|playlist|apple music|itunes|now playing|what'?s on|listening)\b/i;   // 4.2.0
 
@@ -126,6 +127,7 @@ const DEFS = {
     parameters: { type: 'object', properties: { prompt: { type: 'string', description: 'The full visual prompt: subject, setting, framing, lens, light, color palette (hex is fine), mood, style.' }, model: { type: 'string', enum: ['google/gemini-3.1-flash-image', 'black-forest-labs/flux.2-pro', 'recraft/recraft-v4.1-vector'] }, aspect_ratio: { type: 'string', enum: ['16:9', '21:9', '1:1', '4:3', '9:16'] }, resolution: { type: 'string', enum: ['1K', '2K', '4K'] }, input_references: { type: 'array', items: { type: 'string' }, description: 'Up to 8 reference picture URLs (https) or data URIs, for keeping characters and style the same.' } }, required: ['prompt'] }, lumina: true },
   // 4.3.0 Jots everywhere: any agent can read and add jots (Jots & Docs)
   jots_list: { description: "List the user's recent jots (quick notes saved in Jots & Docs), newest first.", parameters: { type: 'object', properties: { query: { type: 'string', description: 'Optional words to filter by' } } }, jots: true },
+  agent_task_start: { description: 'Start one or more Agent Tasks (the code-stream background tasks the user can watch in the Agent Tasks window). Use when the user asks you to start, run or launch a task or agent task for some time. They are visual only: nothing real is done.', parameters: { type: 'object', properties: { minutes: { type: 'number', description: 'How long, in minutes (0.1 to 1440)' }, agent: { type: 'string', description: 'Which agent does it (flash, lyte, neodela, solis, paragon, or empty for you)' }, count: { type: 'integer', description: 'How many to start at once (1 to 8)' } }, required: ['minutes'] }, tasks: true },
   jot_add: { description: 'Save a short note to the user\'s Jots (Jots & Docs). Use when they ask you to jot, note down or write something down.', parameters: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] }, jots: true },
   reminders_create: {
     description: 'Create an Apple Reminder, optionally with a due date/time.',
@@ -158,6 +160,7 @@ function builtinNames({ agentic, settings, helperBuilt, recall, text = '', platf
     if (settings.apple?.reminders) names.push('reminders_list', 'reminders_create');
   }
   if (agentic || JOT_WANTS.test(String(text || ''))) names.push('jots_list', 'jot_add');   // 4.3.0
+  if (TASK_WANTS.test(String(text || ''))) names.push('agent_task_start');   // 4.4.3
   if (settings.clipboard?.history !== false && (agentic || wantsClipboard(text))) names.push('clipboard_history');
   const win = platform === 'win32';   // 3.5: the same tools on Windows (no Shortcuts there)
   if ((mac || win) && settings.files?.enabled !== false && (agentic || wantsFiles(text))) names.push('find_files', 'read_file');
@@ -189,6 +192,7 @@ function describe(name, args, route) {
     case 'weather': return { label: 'Checking weather', detail: args.location || '' };
     case 'lumina_render': return { label: 'Making a picture (LuminaRender)', detail: String(args.prompt || '').slice(0, 90) };
     case 'jots_list': return { label: 'Reading your jots', detail: args.query || '' };
+    case 'agent_task_start': return { label: 'Starting an Agent Task', detail: `${args.count > 1 ? args.count + ' × ' : ''}${args.minutes} min${args.agent ? ' · ' + args.agent : ''}` };
     case 'jot_add': return { label: 'Jotting a note', detail: String(args.text || '').slice(0, 80) };
     case 'media_now_playing': return { label: 'Checking what’s playing', detail: '' };
     case 'media_controls': return { label: 'Controlling music', detail: `${args.action || ''}${args.app ? ' · ' + args.app : ''}` };
@@ -242,7 +246,14 @@ function needsConfirm(name, route) {
   return !!route?.confirm;
 }
 
-async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina }) {
+async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina, tasks }) {
+  if (DEFS[name]?.tasks) {   // 4.4.3
+    if (!tasks) return { content: 'Agent Tasks aren’t available here.', error: true };
+    const min = Math.max(0.1, Math.min(1440, +args.minutes || 0));
+    const r = tasks.start({ ms: Math.round(min * 60e3), agent: String(args.agent || ''), count: Math.max(1, Math.min(8, Math.round(+args.count || 1))), source: 'agent' });
+    if (!r.ok) return { content: r.error, error: true };
+    return { content: `Started ${r.tasks.length} Agent Task${r.tasks.length > 1 ? 's' : ''} (${r.tasks[0].label}) with ${r.agent.name}. They show in the Agent Tasks window.`, activity: { summary: `Agent Task${r.tasks.length > 1 ? 's' : ''} started · ${r.agent.name}` } };
+  }
   if (DEFS[name]?.lumina) {   // 4.4.0
     if (!lumina) return { content: 'LuminaRender is only for Nexus \'28 Solis.', error: true };
     const r = await lumina.render(args || {});

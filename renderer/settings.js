@@ -84,7 +84,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['developers', 'Developers: Ask Nexus for your site', 'developers embed website chat box button widget api snippet code site'],
       ['terms', 'Terms & Conditions', 'terms conditions legal privacy rules agreement policy'],
       ['subscription', 'Subscription', 'subscription plan order renew renews billing seats people members invite family team pro max paragon key pricing'],
-      ['subscription', 'People in your plan', 'invite add people members seats share plan remove'], ['subscription', 'Paragon on the Nexus key', 'paragon axiom premium key tasks a day pro max']
+      ['subscription', 'People in your plan', 'invite add people members seats share plan remove'], ['subscription', 'Paragon on the Nexus key', 'paragon axiom premium key tasks a day pro max'], ['subscription', 'Where your data lives', 'local connection data folder storage move documents hls private']
     ];
     const TAB_NAME = t => document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
     function searchSettings(q) {
@@ -1499,7 +1499,40 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       el.innerHTML = invites + key + (plans.length ? plans.map(planCard).join('') : `<div class="card"><div class="card-head"><b>Your plans</b></div><div class="note">No plan yet. Buy one on the aArgon3 site, then redeem its order number in Account → Redeem an order.</div><div class="row"><button class="ghost-btn primary" data-ext="${PRICING}">See pricing</button><button class="ghost-btn" data-gotab="account">Redeem an order</button></div></div>`)
         + (extra.length ? `<div class="card"><div class="card-head"><b>Other orders</b></div>${extra.map(o => `<div class="note"><span class="mono">${esc(o.orderId)}</span> · ${esc(o.plan || '')} · ${esc(o.status || '')}</div>`).join('')}</div>` : '')
         + `<div class="note sub-foot">Changes to billing and refunds are handled by the store you bought from. <a href="#" data-ext="${PRICING}">See pricing</a></div>`;
+      el.insertAdjacentHTML('afterbegin', '<div id="dlCard"></div>'); paintDataLoc();
     }
+    // 4.4.3 Where your data lives: a plan with a Local connection keeps everything in a folder on this computer
+    async function paintDataLoc() {
+      const host = $('dlCard'); if (!host) return;
+      const d = await api.dataLoc?.state().catch(() => null); if (!d || !$('dlCard')) return;
+      const where = d.custom ? d.dir : 'Nexus\'s own app folder';
+      host.innerHTML = `<div class="card" id="dlInner"><div class="card-head"><b>Where your data lives</b><span class="badge ${d.local ? 'ok' : ''}">${d.local ? 'LOCAL CONNECTION' : d.custom ? 'YOUR FOLDER' : 'APP FOLDER'}</span></div>
+        <div class="note">${d.local ? 'Your plan uses a Local connection, so Nexus keeps all your data (chats, Spaces, decks, notes, settings and attachments) in one folder on this computer, and chat sync stays off.' : 'Nexus keeps your chats, Spaces, decks, notes, settings and attachments on this computer. You can keep them in a folder of your own.'}</div>
+        <div class="kv sub-kv"><span>Now</span><span class="mono" style="word-break:break-all">${esc(where)}</span>
+          ${d.pending ? `<span>Next start</span><span class="mono" style="word-break:break-all">${esc(d.next)} <small>(${d.next === d.home ? 'back to the app folder' : 'moves there when Nexus restarts'})</small></span>` : ''}
+          ${d.missing ? `<span>Missing</span><span>${esc(d.missing)} isn't there (an unplugged drive?), so Nexus is using its own folder for now.</span>` : ''}
+          ${d.error ? `<span>Problem</span><span>${esc(d.error)}</span>` : ''}</div>
+        <div class="row">${d.custom ? '<button class="ghost-btn" data-dl="show">Show in Finder</button>' : ''}
+          ${!d.custom && !d.pending ? `<button class="ghost-btn primary" data-dl="default">Use ${esc(d.defaultName)}</button>` : ''}
+          <button class="ghost-btn" data-dl="pick">Choose a folder…</button>
+          ${d.pending ? '<button class="ghost-btn primary" data-dl="now">Restart and move now</button><button class="link-btn" data-dl="cancel">Cancel the move</button>' : ''}
+          ${d.custom && !d.local && !d.pending ? '<button class="link-btn" data-dl="home">Back to the app folder</button>' : ''}</div>
+        <div class="note">Moving copies your data and restarts Nexus. The old copy stays where it was, so you can delete it yourself afterwards.</div></div>`;
+    }
+    $('tab-subscription').addEventListener('click', async e => {
+      const b = e.target.closest('[data-dl]'); if (!b) return;
+      const k = b.dataset.dl; let r = null;
+      if (k === 'show') return api.dataLoc.show();
+      if (k === 'default') r = await api.dataLoc.useDefault();
+      if (k === 'pick') r = await api.dataLoc.choose();
+      if (k === 'home') r = await api.dataLoc.reset();
+      if (k === 'cancel') r = await api.dataLoc.cancel();
+      if (k === 'now') return api.dataLoc.restart();
+      const tell = m => { const n = $('dlInner')?.querySelector('.note:last-child'); if (n) n.textContent = m; ctx.toast?.(m); };
+      await paintDataLoc();
+      if (r?.error) tell(r.error);
+      else if (r?.pending && k !== 'cancel') tell('Your data moves there when Nexus restarts. Choose "Restart and move now" to do it right away.');
+    });
     $('tab-subscription').addEventListener('click', async e => {
       const t = e.target.closest('button, a'); if (!t) return;
       if (t.dataset.ext) { e.preventDefault(); return api.openExternal?.(t.dataset.ext); }

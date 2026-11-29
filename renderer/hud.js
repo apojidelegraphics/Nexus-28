@@ -579,7 +579,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (force || f.scrollHeight - f.scrollTop - f.clientHeight < 140) f.scrollTop = f.scrollHeight;
   }
   View.wireLinks($('feed'), api);
-  setTimeout(() => window.NexusAgentTask?.resume($('feed')), 600);      // v3.2: an Agent Task carries on after reopening
+  // 4.4.3: Agent Tasks live in their own window now (they keep running in the background either way)
   window.addEventListener('nexus:grew', () => scrollDown());
 
   // ---------- Attachments (files, images, screen)
@@ -681,8 +681,10 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (at?.error) { const h = document.createElement('div'); h.className = 'agent-task done at-hint'; h.textContent = at.error; $('feed').appendChild(h); h.scrollIntoView({ block: 'end' }); setTimeout(() => h.remove(), 9000); return; }
     if (at) {
       input.value = ''; autosize(); hideMentions(); $('empty').hidden = true;
-      const p = active();
-      window.NexusAgentTask.start($('feed'), { ms: at.ms, label: at.label, agent: { id: p.id, name: p.name.replace(/^Nexus '28 /, ''), color: p.color } });
+      // 4.4.3: tasks run in their own window (several at once); {lentintity_findNeodela} picks the agent
+      const r = await api.agentTasks.start({ ms: at.ms, agent: at.agent, current: active().id, source: 'command' });
+      if (!r?.ok) { const h = document.createElement('div'); h.className = 'agent-task done at-hint'; h.textContent = r?.error || 'Couldn\'t start that Agent Task.'; $('feed').appendChild(h); h.scrollIntoView({ block: 'end' }); setTimeout(() => h.remove(), 9000); return; }
+      toast(`Agent Task started: ${r.agent.name}, ${at.label}`);
       return;
     }
 
@@ -1299,6 +1301,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ...state.cloud.announcements.filter(a => a.pinned || !dismissed.includes(a.id)).map(a => ({ id: a.id, kind: 'info', text: a.message, title: a.title, style: a.style, url: a.url, label: a.label, pinned: a.pinned })),   // 4.0.3: styles, a button, pinned ones can't be dismissed
       // 3.10: the Terms (once per version) and "help train Nexus?" (asked once; beta testers aren't asked, they always share)
       ...(state.settings.onboarded && window.NexusTerms && state.settings.termsSeen !== window.NexusTerms.TERMS.version ? [{ id: 'terms', kind: 'act', text: state.settings.termsSeen ? `📜 We updated the Terms (version ${window.NexusTerms.TERMS.version}). Take a look when you have a minute.` : "📜 Using Nexus '28 means agreeing to the Terms & Conditions.", btns: [{ act: 'terms-read', label: 'Read', ghost: true }, { act: 'terms-ok', label: 'OK' }] }] : []),
+      ...(dlAsk ? [{ id: 'dlask', kind: 'act', text: `Your plan uses a Local connection, so Nexus will keep all your data in ${dlAsk.defaultName} on this computer, starting the next time it opens.`, btns: [{ act: 'dl-now', label: 'Move now' }, { act: 'dl-pick', label: 'Choose a folder' }, { act: 'dl-ok', label: 'OK' }] }] : []),   // 4.4.3
       ...(trainAsk ? [{ id: 'trainask', kind: 'act', text: '🧠 Help make Nexus smarter? Share your chats (personal details removed) to train Nexus. You can stop any time. +100 Cirkts and the Trainer achievement.', btns: [{ act: 'train-more', label: 'Learn more', ghost: true }, { act: 'train-no', label: 'No thanks', ghost: true }, { act: 'train-yes', label: 'Yes, help' }] }] : []),
       // v2.3: broadcasts from the Apoji Team
       ...(state.cloud.broadcasts || []).filter(b => !dismissed.includes('bc-' + b.id)).map(b => ({ id: 'bc-' + b.id, kind: 'info', text: `📡 ${b.title}${b.body ? ' · ' + b.body : ''}`, url: b.url }))
@@ -1312,12 +1315,18 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (/^https?:\/\//i.test(href || '')) { e.preventDefault(); api.openExternal(href); }
   });
   let trainAsk = false;   // 3.10
+  let dlAsk = null;   // 4.4.3
+  api.agentTasks?.onCount?.(n => { const b = $('taskBadge'); if (b) { b.hidden = !n; b.textContent = n; } });
+  api.dataLoc?.onAsk?.(d => { dlAsk = d; renderBanners(); });
   api.training?.onAsk?.(() => { trainAsk = true; renderBanners(); });
   $('banners').addEventListener('click', async e => {
     const act = e.target.closest('[data-bact]')?.dataset.bact;
     if (act === 'terms-read') return settings.open('terms');
     if (act === 'terms-ok') { const r = await api.terms.accept(); if (r?.settings) state.settings = r.settings; return renderBanners(); }
     if (act === 'train-more') return settings.open('training');
+    if (act === 'dl-now') { dlAsk = null; renderBanners(); return api.dataLoc.restart(); }
+    if (act === 'dl-pick') { dlAsk = null; renderBanners(); return settings.open('subscription'); }
+    if (act === 'dl-ok') { dlAsk = null; return renderBanners(); }
     if (act === 'train-yes' || act === 'train-no') {
       trainAsk = false; renderBanners();
       await api.training.consent(act === 'train-yes');   // yes: +100 points and the Trainer achievement (its toast says so)
@@ -1545,6 +1554,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (a === 'inbox') return inboxModal();
     if (a === 'study') return openStudy();
     if (a === 'mindmap') return api.mindmap.open();
+    if (a === 'tasks') return api.agentTasks.open();   // 4.4.3
     if (a === 'focus') return openFocus(b);
     if (a === 'write') return writePanel.open();
     if (a === 'meeting') return meetingPanel.open();
@@ -1919,6 +1929,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Check for updates', () => api.update.check().then(u => { state.update = u; renderBanners(); setTopStatus(u.newer ? `v${u.latest} AVAILABLE` : 'UP TO DATE'); setTimeout(() => setTopStatus('STANDBY'), 2500); }), { icon: '⇪', words: 'update version' });
     if (betaOn('incognito')) add('Actions', 'New incognito chat', () => api.conv.newChat({ incognito: true }), { icon: '🕶', words: 'private incognito secret temporary' });
     add('Actions', 'Mind map of my chats', () => api.mindmap.open(), { icon: '🗺', words: 'mind map graph chats topics overview connections' });
+    add('Actions', 'Agent Tasks', () => api.agentTasks.open(), { icon: '⚡', words: 'agent task tasks running code stream background plexiagent' });
     add('Actions', 'Backlinks for this chat', () => showBacklinks(state.conv.active), { icon: '🔗', words: 'backlinks links related similar chats obsidian' });   // 3.10
     add('Actions', 'Classes…', () => openClasses(), { icon: '🎓', words: 'class classroom teacher student code join teach school' });
     add('Actions', 'Weekly report card', () => openReport(), { icon: '🅰', words: 'report card grade week weekly grades' });

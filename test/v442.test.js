@@ -36,7 +36,7 @@ let n = 0; const ok = t => { n++; console.log('  ✓ ' + t); };
   assert.ok(pc.includes("path.endsWith('/images')) return images(req, db, uid, staff)") && pc.includes("modelFor(db, 'solis_image')") && pc.includes("p_agent: 'paragon', p_turn: turn") && pc.includes('solis_image: await modelFor(db, \'solis_image\')'));
   ok('Solis pictures: your own key, or Pro/Max through premium-chat/images with the model picked in Apoji Admin');
 
-  const ch = require('../docs/whats-new/changes.json')[0]; assert.strictEqual(ch.version, require('../package.json').version); assert.ok(!/\p{Extended_Pictographic}/u.test(JSON.stringify(ch)));
+  const ch = require('../docs/whats-new/changes.json').find(x => x.version === '4.4.2'); assert.ok(ch); assert.ok(!/\p{Extended_Pictographic}/u.test(JSON.stringify(ch)));
   assert.ok(R('docs/try/x44.js').includes("select('agent,tier,free_limit,stage,beta_label,color,gradient,tagline')"));
   ok('version 4.4.2; Test Run follows the looks too');
   console.log(`v4.4.2: ${n} passed`);

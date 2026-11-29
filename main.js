@@ -81,6 +81,10 @@ const COMPANION_URL = 'https://apojidelegraphics.github.io/Nexus-28/companion/';
 // Keychain-encrypted keys from earlier versions stay readable.
 app.setName('Nexus');
 if (!process.env.NEXUS_KEEP_USERDATA) app.setPath('userData', path.join(app.getPath('appData'), 'Nexus'));
+// 4.4.3: a plan with a Local connection keeps all your data in a folder you can see (Documents/Nexus 28 Data or one you
+// pick). This runs before anything reads the data folder, and finishes a move you asked for.
+const dataLoc = require('./src/datalocation');
+const dataLocAtStart = dataLoc.apply(app);
 
 // ---------------- Diagnostics: ~/Library/Logs/Nexus/main.log
 const fsLog = require('fs'), fs = fsLog;   // 4.0.6: video processing used fs without it (videos with sound failed)
@@ -103,7 +107,7 @@ app.on('child-process-gone', (_e, d) => {
   log('child-process-gone', d);
   if (d.type === 'GPU' && ++gpuCrashes >= 2) { try { fsLog.writeFileSync(gpuFlag, '1'); } catch {} }
 });
-log('starting', { version: app.getVersion(), packaged: app.isPackaged, electron: process.versions.electron, exe: process.execPath });
+log('starting', { version: app.getVersion(), packaged: app.isPackaged, electron: process.versions.electron, exe: process.execPath, ...(dataLocAtStart.custom || dataLocAtStart.missing || dataLocAtStart.error ? { data: dataLocAtStart } : {}) });
 
 let tray = null, hud = null, quick = null, quickChat = null;
 const hotkeys = { toggle: null, quick: null, quickChat: null, screen: null, explain: null, jot: null };
@@ -1399,7 +1403,7 @@ async function runChatCore(args) {
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
         const prior = rollback?.tracked(name) ? await rollback.before(name, a || {}) : null;
-        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
+        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
       },
@@ -1474,6 +1478,17 @@ ipcMain.handle('chat:send', async (e, { requestId, personaId, messages, voice: v
     send('agent:confirm', { callId, label, detail, tool, persona: personaId });
   });
   try {
+    // 4.4.3: the Agent Task command, or "start a task for 5 minutes", is handled right here, no AI
+    { const lu = [...messages].reverse().find(m => m.role === 'user'), q = typeof lu?.content === 'string' ? lu.content.trim() : '';
+      const cmd = q && require('./renderer/agenttask').parse(q);
+      const ask = !cmd && q.length < 160 && ATask.intent(q, allPersonas().filter(p => !p.legacy).map(p => p.handle || p.id));
+      if (cmd?.error) return { ok: true, local: true, persona: personaId, provider: '', model: 'Agent Tasks', text: cmd.error };
+      if (cmd || ask) {
+        const r0 = startAgentTasks({ ms: (cmd || ask).ms, agent: (cmd || ask).agent, current: personaId, count: ask?.count || 1, source: cmd ? 'command' : 'asked' });
+        const n = r0.tasks?.length || 0;
+        return { ok: true, local: true, persona: personaId, provider: '', model: 'Agent Tasks', agentTasks: r0.tasks?.map(t => t.id) || [],
+          text: r0.ok ? `Started ${n > 1 ? n + ' Agent Tasks' : 'an Agent Task'} with ${r0.agent.name} (${humanMs((cmd || ask).ms)}${n > 1 ? ' each' : ''}). ${n > 1 ? 'They run' : 'It runs'} in the Agent Tasks window (☰ → Agent Tasks), even if you close it.` : r0.error };
+      } }
     // 3.12: "remind me about this tomorrow at 9" is handled right here, no AI
     { const lu = [...messages].reverse().find(m => m.role === 'user'), q = typeof lu?.content === 'string' ? lu.content : '';
       const rm = q && remind.parse(q);
@@ -1547,12 +1562,37 @@ function notify(title, body, onClick, { force = false } = {}) {
   n.show();
 }
 const liveNotes = new Set();
+// 4.4.3 Where your data lives (Settings → Subscription). A plan with a Local connection keeps it all in one folder.
+const localPlan = () => (cloud?.extras?.subscription?.plans || []).some(p => /\blocal\b/i.test(String(p.connection || '')));
+function dataLocState() { const d = dataLoc.state(); return { ...d, local: localPlan(), defaultDir: dataLoc.defaultFolder(app), defaultName: 'Documents/Nexus 28 Data' }; }
+const dataLocSet = (dir, reason) => { try { dataLoc.set(dir, reason); log('data location', { next: dir, reason }); return dataLocState(); } catch (e) { return { ...dataLocState(), error: e.message }; } };
+ipcMain.handle('dataloc:state', () => dataLocState());
+ipcMain.handle('dataloc:default', () => dataLocSet(dataLoc.defaultFolder(app), localPlan() ? 'local plan' : 'you'));
+ipcMain.handle('dataloc:choose', async e => {
+  const out = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Where should Nexus keep your data?', buttonLabel: 'Use this folder', defaultPath: dataLoc.defaultFolder(app), properties: ['openDirectory', 'createDirectory', 'promptToCreate'] });
+  if (out.canceled || !out.filePaths?.[0]) return dataLocState();
+  return dataLocSet(out.filePaths[0], localPlan() ? 'local plan' : 'you');
+});
+ipcMain.handle('dataloc:reset', () => { if (localPlan()) return { ...dataLocState(), error: 'Your plan uses a Local connection, so your data stays in a folder you can see. Pick another folder instead.' }; dataLoc.reset(); return dataLocState(); });
+ipcMain.handle('dataloc:cancel', () => { dataLoc.cancel(); return dataLocState(); });
+ipcMain.handle('dataloc:show', () => shell.openPath(dataLoc.state().dir));
+ipcMain.handle('dataloc:restart', () => { log('data location: restarting to move', dataLoc.state()); for (const [k, w] of deskWins) deskKeep(k, w, 'quit'); try { convos?.save?.(); } catch {} app.relaunch(); app.exit(0); return true; });
+// A Local plan found and no folder yet: the default one is used from the next start, and you're asked once
+function checkLocalPlan() {
+  if (!localPlan()) return;
+  const s = store.getSettings();
+  if (s.chatSync?.enabled) { store.setSettings({ chatSync: { ...s.chatSync, enabled: false } }); log('chat sync off: local plan'); }
+  const d = dataLoc.state(); if (d.custom || d.pending || d.missing) return;
+  dataLocSet(dataLoc.defaultFolder(app), 'local plan');
+  broadcast('dataloc:ask', dataLocState());
+}
 var chatSync = null;
 var spend = null;   // 3.7 beta key spend tracker (src/spend.js)
 ipcMain.handle('spend:summary', () => (flagOn('spend_tracker') && betaEvent('spend_tracker'), spend) ? { ok: true, on: flagOn('spend_tracker'), ...spend.summary() } : { ok: false });
 ipcMain.handle('spend:reset', () => { spend?.reset(); return true; });   // var: broadcastConvos may run before this line is reached
 ipcMain.handle('chatsync:state', () => chatSync?.state() || { enabled: false });
 ipcMain.handle('chatsync:set', async (_e, on) => {
+  if (on && localPlan()) return { ...(chatSync?.state() || {}), enabled: false, error: 'Your plan uses a Local connection, so your chats stay on this computer and aren\'t synced.' };   // 4.4.3
   store.setSettings({ chatSync: { ...(store.getSettings().chatSync || {}), enabled: !!on, ...(on ? { pushed: {}, pulledUntil: '' } : {}) } });
   if (on && chatSync) { await chatSync.cycle(); broadcastConvos(); }
   return chatSync?.state() || { enabled: !!on };
@@ -2140,6 +2180,56 @@ function betaEvent(feature, kind = 'use', note = null) {
   } catch {}
 }
 ipcMain.on('win:ctl', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w === hud) return; if (a === 'close') w.close(); else if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize(); });
+// 4.4.3 Agent Tasks: several at once, run by this process (src/agenttasks.js), shown in their own window like the mind
+// map (renderer/tasks.html). Started by the command (Nex—plexiagent{lentintity_findNeodela}\sudo.cloudgather.TASK[00:05:00]),
+// by asking ("Hey Nexus, start a task for 5 minutes"), or by an agent (agent_task_start).
+let agentTasks = null, tasksWin = null;
+const humanMs = ms => { const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return [h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minute${m > 1 ? 's' : ''}`, sc && `${sc} second${sc > 1 ? 's' : ''}`].filter(Boolean).join(' ') || '0 seconds'; };
+const ATask = require('./src/agenttasks');
+function agentTasksInit() {
+  if (agentTasks) return agentTasks;
+  agentTasks = new ATask.AgentTasks({ file: path.join(store.dir(), 'agenttasks.json'),
+    onChange: list => { if (tasksWin && !tasksWin.isDestroyed()) tasksWin.webContents.send('tasks:changed', list); broadcast('tasks:count', list.filter(t => ['run', 'verify'].includes(t.status.k)).length); },
+    onEnd: t => { if (tasksWin && !tasksWin.isDestroyed() && tasksWin.isVisible() && tasksWin.isFocused()) return;
+      const ok = t.status.k === 'ok'; notify(`${t.agent.name} Agent Task ${ok ? 'succeeded' : 'failed'}`, `${t.label} task${ok ? '' : ' (it didn\'t pass its checks)'}. Open Agent Tasks to see it.`); } });
+  return agentTasks;
+}
+// which agent: '' = the one you're on; otherwise a name or @handle ("neodela", "Neodela", "@lyte", "Nexus '28 Paragon")
+function taskAgent(name, currentId) {
+  const all = allPersonas().filter(p => !p.legacy || name);
+  const n = String(name || '').toLowerCase().replace(/^@/, '').replace(/^nexus\s*'?28\s*/, '').replace(/[^a-z0-9]/g, '');
+  const p = n ? all.find(x => x.id === n || x.handle?.toLowerCase().replace(/[^a-z0-9]/g, '') === n || String(x.name || '').toLowerCase().replace(/^nexus\s*'?28\s*/, '').replace(/[^a-z0-9]/g, '') === n)
+    : all.find(x => x.id === currentId) || all.find(x => x.id === (store.getSettings().activePersona || '')) || all[0];
+  return p ? { id: p.id, name: String(p.name || p.handle).replace(/^Nexus '28 /, ''), color: p.color, ...(p.gradient ? { gradient: p.gradient } : {}) } : null;
+}
+function startAgentTasks({ ms, agent = '', current = '', count = 1, source = 'command' } = {}) {
+  const a = taskAgent(agent, current); if (!a) return { ok: false, error: agent ? `There's no agent called ${agent}.` : 'Pick an agent first.' };
+  const out = [];
+  try { for (let i = 0; i < Math.max(1, Math.min(ATask.MAX_RUNNING, +count || 1)); i++) out.push(agentTasksInit().start({ ms, agent: a, source })); }
+  catch (e) { if (!out.length) return { ok: false, error: e.message }; }
+  openTasksWindow(true);
+  recordMetric('feature', {});
+  return { ok: true, tasks: out, agent: a };
+}
+function openTasksWindow(inactive = false) {
+  if (tasksWin && !tasksWin.isDestroyed()) { if (!tasksWin.isVisible()) inactive ? tasksWin.showInactive() : tasksWin.show(); else if (!inactive) tasksWin.focus(); return true; }
+  const b = store.getSettings().tasksBounds, ok = b && screen.getAllDisplays().some(d => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width - 100 && b.y < d.bounds.y + d.bounds.height - 60);
+  tasksWin = new BrowserWindow({ width: ok ? b.width : 760, height: ok ? b.height : 620, ...(ok ? { x: b.x, y: b.y } : {}), minWidth: 460, minHeight: 360, title: 'Agent Tasks', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences });
+  tasksWin.loadFile(path.join(__dirname, 'renderer', 'tasks.html'));
+  tasksWin.once('ready-to-show', () => { if (tasksWin && !tasksWin.isDestroyed()) inactive ? tasksWin.showInactive() : tasksWin.show(); });
+  let keepT = null; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { if (tasksWin && !tasksWin.isDestroyed()) store.setSettings({ tasksBounds: tasksWin.getBounds() }); }, 400); };
+  tasksWin.on('resize', keep); tasksWin.on('move', keep);
+  tasksWin.on('closed', () => { tasksWin = null; });
+  return true;
+}
+ipcMain.handle('tasks:list', () => ({ tasks: agentTasksInit().list(), settings: store.getSettings(), now: Date.now() }));
+ipcMain.handle('tasks:start', (_e, o = {}) => startAgentTasks(o));
+ipcMain.handle('tasks:stop', (_e, id) => agentTasksInit().stop(String(id)));
+ipcMain.handle('tasks:stopAll', () => agentTasksInit().stopAll());
+ipcMain.handle('tasks:dismiss', (_e, id) => agentTasksInit().dismiss(String(id)));
+ipcMain.handle('tasks:clear', () => { agentTasksInit().clear(); return true; });
+ipcMain.handle('tasks:open', () => openTasksWindow(false));
+ipcMain.handle('tasks:agents', () => allPersonas().filter(p => !p.legacy).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color, gradient: p.gradient || null })));
 // 3.9: a mind map of your chats, in its own window (src/mindmap.js builds it; renderer/mindmap.html draws it)
 let mindWin = null;
 ipcMain.handle('mindmap:open', () => {
@@ -3593,12 +3683,14 @@ function deskKeep(k, w, why = 'move') {
   if (!w || w.isDestroyed() || w._sizing || Date.now() - (w._placed || 0) < 1500) return false;
   const b = w.getBounds(), cur = store.getSettings().deskWidgets || {}, old = (cur.spots || {})[k];
   // 4.0.7: the 2-second check only saves a move you made. Where Nexus (or the system) put it isn't a move you made.
-  if (why === 'check' && w._want && Math.abs(w._want.x - b.x) <= 2 && Math.abs(w._want.y - b.y) <= 2) return false;
+  // 4.4.3: and never where Nexus put it, for any reason (a late 'moved' after a layout used to save a lifted spot as yours)
+  if (w._want && Math.abs(w._want.x - b.x) <= 2 && Math.abs(w._want.y - b.y) <= 2) return false;
   if (old && old.x === b.x && old.y === b.y && (w._carried || old.d != null)) return false;
   if (w._carried && why === 'check') return false;   // 4.2.0: carried to another monitor by Nexus: keep the spot on its own monitor
   const dsp = screen.getDisplayMatching(b);
   store.setSettings({ deskWidgets: { ...cur, spots: { ...(cur.spots || {}), [k]: deskSpotOf(b, dsp) } } }); w._carried = false;
   log('desk widget saved', { k, x: b.x, y: b.y, why });
+  if (why !== 'quit') deskLayoutSoon(700);
   return true;
 }
 // 4.2.0: a saved spot remembers its monitor (id + its size then), so it can go back there
@@ -3607,17 +3699,14 @@ const deskSpotOf = (b, dsp) => ({ x: b.x, y: b.y, d: dsp.id, fb: { x: dsp.bounds
 function deskReplace(why) {
   if (!deskWins.size) return;
   const c = deskCfg();
-  [...deskWins.entries()].forEach(([k, w], i) => {
-    if (w.isDestroyed()) return;   // 4.2.1: ones you never moved go back to their first spot too
-    const at = deskSpot(k, c.items.indexOf(k), c), b = w.getBounds();
-    const home = require('./src/deskspot').homeDisplay(c.spots[k], screen.getAllDisplays());
-    w._carried = !home;
-    const h = w._pendingH ? Math.max(50, Math.ceil(w._pendingH) + 4) : b.height; w._pendingH = 0;
-    if (Math.abs(b.x - at.x) > 2 || Math.abs(b.y - at.y) > 2 || b.width !== DESK_W || b.height !== h) { w._sizing = true; w._want = { x: at.x, y: at.y }; w.setBounds({ x: at.x, y: at.y, width: DESK_W, height: h }); setTimeout(() => { if (!w.isDestroyed()) w._sizing = false; }, 400); }
-  });
+  for (const [k, w] of deskWins) {
+    if (w.isDestroyed()) continue;
+    w._carried = !require('./src/deskspot').homeDisplay(c.spots[k], screen.getAllDisplays());
+    if (w._pendingH) { w._h = Math.max(50, Math.ceil(w._pendingH) + 4); w._pendingH = 0; }
+  }
+  deskLayout(true);   // 4.4.3: every widget back where it belongs (same layout as any size change)
   log('desk widgets replaced', { why, displays: screen.getAllDisplays().length });
-}
-let deskSettleT = null;
+}let deskSettleT = null;
 const deskSettle = (why, ms = 2500) => { deskFreeze(ms + 1500); clearTimeout(deskSettleT); deskSettleT = setTimeout(() => deskReplace(why), ms); };
 app.whenReady().then(() => {
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, () => deskSettle(ev));
@@ -3649,7 +3738,7 @@ function syncDeskWidgets() {
     w.on('moved', keep); w.on('move', () => { clearTimeout(moveT); moveT = setTimeout(keep, 500); });
     // 4.2.1: a widget is always 260 wide (after waking, macOS sometimes stretched them)
     w.on('resize', () => { if (w.isDestroyed() || w._sizing) return; const b = w.getBounds(); if (b.width !== DESK_W) { w._sizing = true; w.setBounds({ ...b, width: DESK_W }); setTimeout(() => { if (!w.isDestroyed()) w._sizing = false; }, 300); } });
-    w._placed = Date.now(); w._want = { x: Math.round(at.x), y: Math.round(at.y) }; w._fresh = true;   // 4.2.0: its first size keeps the top (that's the saved spot)
+    w._placed = Date.now(); w._want = { x: Math.round(at.x), y: Math.round(at.y) };
     w._carried = !!(c.spots[k] && c.spots[k].d != null && !require('./src/deskspot').homeDisplay(c.spots[k], screen.getAllDisplays()));
     // 4.0.7: if the system moved it while opening (it likes to keep new windows out of the Stage Manager / Dock strip), put it back
     w.once('show', () => setTimeout(() => { if (w.isDestroyed()) return; const b = w.getBounds(); if (Math.abs(b.x - w._want.x) > 2 || Math.abs(b.y - w._want.y) > 2) { w._sizing = true; w.setPosition(w._want.x, w._want.y); setTimeout(() => { if (!w.isDestroyed()) w._sizing = false; }, 300); log('desk widget put back', { k, from: { x: b.x, y: b.y }, to: w._want }); } }, 120));
@@ -3665,27 +3754,37 @@ ipcMain.handle('deskw:arrange', () => { const cur = store.getSettings().deskWidg
 ipcMain.on('deskw:size', (e, h) => {
   const me = deskOf(e.sender); if (!me) return;
   if (Date.now() < deskFrozenUntil) { me.w._pendingH = +h; return; }   // 4.2.1: settles after wake / a monitor change
-  const b = { ...me.w.getBounds(), width: DESK_W }, sb = screen.getDisplayMatching(b).bounds, want = Math.max(50, Math.ceil(+h) + 4), nh = Math.min(want, sb.height - 20);
-  if (Math.abs(b.height - nh) <= 2) { me.w._fresh = false; return; }
-  const settle = (w, nb) => { if (w._want) w._want = { x: nb.x, y: nb.y }; w._sizing = true; w.setBounds(nb); setTimeout(() => { if (!w.isDestroyed()) w._sizing = false; }, 300); };
-  if (me.w._fresh || Date.now() - (me.w._placed || 0) < 3000) {
-    // first sizes after opening (it can measure twice while its font loads): the top stays (it's the saved spot); only a widget that would run off the bottom of the screen moves up
-    me.w._fresh = false;
-    const ny = b.y + nh > sb.y + sb.height ? Math.max(sb.y, sb.y + sb.height - nh) : b.y;
-    return settle(me.w, { ...b, y: ny, height: nh });
-  }
-  // 4.2.0: after that, the bottom stays where it is and the top moves (Spotify's song name got longer → the widget grows
-  // upward), and widgets stacked on it in the same column move with it so nothing overlaps and the gaps stay the same.
-  const others = [...deskWins.entries()].filter(([k, w]) => k !== me.k && !w.isDestroyed()).map(([k, w]) => { const o = w.getBounds(); return { k, x: o.x, y: o.y, w: o.width, h: o.height }; })
-    .filter(o => { const d = screen.getDisplayMatching({ x: o.x, y: o.y, width: o.w, height: o.h }); return String(d.id) === String(screen.getDisplayMatching(b).id); });
-  const r = require('./src/deskspot').layoutResize({ k: me.k, x: b.x, y: b.y, w: b.width, h: b.height }, nh, others, sb);
-  settle(me.w, { ...b, y: r.me.y, height: nh });
-  const cur = store.getSettings().deskWidgets || {}, spots = { ...(cur.spots || {}) };
-  for (const m of r.moved) { const w = deskWins.get(m.k); if (!w || w.isDestroyed()) continue; const ob = w.getBounds(); settle(w, { ...ob, width: DESK_W, y: m.y }); if (!w._carried) spots[m.k] = deskSpotOf({ x: ob.x, y: m.y }, screen.getDisplayMatching(ob)); }
-  if (!me.w._carried) spots[me.k] = deskSpotOf({ x: b.x, y: r.me.y }, screen.getDisplayMatching(b));
-  store.setSettings({ deskWidgets: { ...cur, spots } });
-  if (r.moved.length) log('desk widgets made room', { k: me.k, grew: nh - b.height, moved: r.moved.map(m => m.k) });
+  const nh = Math.max(50, Math.ceil(+h) + 4);
+  if (me.w._h && Math.abs(me.w._h - nh) <= 2) return;
+  me.w._h = nh; deskLayoutSoon();
 });
+// 4.4.3: widgets are laid out from scratch from where you put them (the saved spots) and their heights, every time
+// something changes size. A widget grows downward from its top, sits under one above it if they'd overlap, is lifted
+// if it would run off the bottom of the screen, and goes back when there's room again. None of that is saved: a
+// widget's spot only changes when you drag it. (Before, a size change moved the widget and the ones under it and
+// saved that, so changing a frame or a song title slowly shuffled everything.)
+let deskLayoutT = null;
+const deskLayoutSoon = (ms = 60) => { clearTimeout(deskLayoutT); deskLayoutT = setTimeout(deskLayout, ms); };
+function deskLayout(force = false) {
+  if (!deskWins.size || (!force && Date.now() < deskFrozenUntil)) return;
+  const c = deskCfg(), DS = require('./src/deskspot'), items = [];
+  for (const [k, w] of deskWins) {
+    if (w.isDestroyed()) continue;
+    const at = deskSpot(k, c.items.indexOf(k), c), b = w.getBounds();
+    const h = w._h || b.height, scr = screen.getDisplayNearestPoint({ x: Math.round(at.x + 130), y: Math.round(at.y + 20) }).bounds;
+    items.push({ k, w, x: Math.round(at.x), y: Math.round(at.y), h: Math.min(h, scr.height - 20), scr });
+  }
+  const pos = DS.stack(items);
+  for (const it of items) {
+    const p = pos[it.k], b = it.w.getBounds();
+    it.w._want = { x: p.x, y: p.y };
+    if (Math.abs(b.x - p.x) > 1 || Math.abs(b.y - p.y) > 1 || b.width !== DESK_W || Math.abs(b.height - it.h) > 1) {
+      it.w._sizing = true; it.w.setBounds({ x: p.x, y: p.y, width: DESK_W, height: it.h });
+      setTimeout(() => { if (!it.w.isDestroyed()) it.w._sizing = false; }, 300);
+    }
+  }
+}
+
 // 4.3.0 Widget layouts: save which widgets are on and where (like "School", "Home", "Gaming") and switch with one click,
 // on a schedule (a time of day on some weekdays), or when a set of monitors is plugged in.
 const monitorsSig = () => screen.getAllDisplays().map(d => `${d.size.width}x${d.size.height}`).sort().join('+');
@@ -4312,6 +4411,7 @@ app.whenReady().then(() => {
   if (process.platform === 'darwin') app.dock.hide();
   adoptLoginPath();
   convos = new Conversations(store.dir());
+  try { agentTasksInit(); } catch (e) { log('agent tasks', e.message); }   // 4.4.3: tasks carry on after a restart
   convos.onFirstAnswer = c => autoSortConv(c);   // v2.7 auto-sorted Spaces
   // People updating from an earlier version skip the first-run tour (they get a "what's new" banner instead).
   if (!store.getSettings().onboarded && convos.summary().list.length) store.setSettings({ onboarded: true });
@@ -4525,6 +4625,7 @@ app.whenReady().then(() => {
   // v2.2: maintenance + announcements (v2.3: + broadcasts) every minute, check-in for the admin dashboard every 3 hours
   setInterval(() => refreshApex(true), 5 * 60e3);
   setInterval(() => { const day = axiomData?.briefingDue(); if (day && apexOn()) { axiomData.setBriefing({ lastDay: day }); runAxiomBriefing({ why: 'schedule' }).catch(e => log('briefing', e.message)); } }, 60e3);
+  setTimeout(checkLocalPlan, 20e3); setInterval(checkLocalPlan, 5 * 60e3);   // 4.4.3 Local connection → your own data folder
   setInterval(() => cloud.syncLive(app.getVersion()).then(changed => { if (changed) { broadcastCloud(); companion?.mark('status'); } deliverBroadcasts(); }), 60e3);
   setTimeout(() => cloud.syncLive(app.getVersion()).then(changed => { if (changed) broadcastCloud(); deliverBroadcasts(); }), 15e3);
   setInterval(() => cloud.logActivity('desktop', app.getVersion()).then(r => { if (r) broadcastCloud(); }), 3 * 3600e3);

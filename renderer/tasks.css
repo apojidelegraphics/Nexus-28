@@ -1,0 +1,51 @@
+/* 4.4.3 Agent Tasks window: a Nexus-style window (rounded, themed, draggable by the top bar, its own buttons) */
+html { background: transparent !important; height: 100%; }
+html, body { margin: 0; color: var(--text, #dcffee); font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+body { height: 100%; display: grid; grid-template-rows: auto auto 1fr; box-sizing: border-box; border: 1px solid rgba(var(--accent-rgb, 61,255,160), .22); border-radius: 16px;
+  background: radial-gradient(120% 70% at 0% 0%, rgba(var(--accent-rgb, 61,255,160), .08), transparent 60%), linear-gradient(var(--bg, rgba(4,16,11,.95)), var(--bg, rgba(4,16,11,.95))), #05090a; }
+:root { --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.tk-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 12px 16px; border-bottom: 1px solid rgba(var(--accent-rgb, 61,255,160), .15); -webkit-app-region: drag; flex-wrap: wrap; }
+.tk-top b { font-size: 14px; letter-spacing: .02em; } .tk-sub { color: var(--muted, #6fa88e); font-size: 12px; } .sp { flex: 1; }
+.tk-top button, .tk-new button { -webkit-app-region: no-drag; border: 1px solid rgba(var(--accent-rgb, 61,255,160), .3); background: rgba(0,0,0,.25); color: inherit; border-radius: 9px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.tk-top button:hover, .tk-new button:hover { border-color: var(--accent, #3dffa0); }
+button.pri { background: var(--accent, #3dffa0) !important; color: #04140c !important; border-color: var(--accent, #3dffa0) !important; font-weight: 600; }
+.tk-win { display: flex; gap: 4px; margin-left: 4px; -webkit-app-region: no-drag; }
+.tk-win button { width: 28px; height: 28px; padding: 0 !important; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent !important; background: none !important; color: var(--muted, #6fa88e); }
+.tk-win button:hover { color: var(--accent, #3dffa0); background: rgba(var(--accent-rgb, 61,255,160), .1) !important; }
+.tk-win button.x:hover { color: #ff6b7d; background: rgba(255, 90, 110, .12) !important; }
+.tk-win svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tk-new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; padding: 12px 16px; border-bottom: 1px solid rgba(var(--accent-rgb, 61,255,160), .12); background: rgba(0,0,0,.18); }
+.tk-new[hidden] { display: none; }
+.tk-new label { display: grid; gap: 5px; font-size: 11.5px; color: var(--muted, #6fa88e); }
+.tk-new select, .tk-new input { background: rgba(0,0,0,.3); border: 1px solid rgba(var(--accent-rgb, 61,255,160), .3); color: var(--text, #dcffee); border-radius: 8px; padding: 6px 9px; font: inherit; }
+.tk-new #nTime { width: 82px; font-family: var(--mono); } .tk-new #nCount { width: 60px; }
+.tk-chips { display: flex; gap: 5px; flex-wrap: wrap; } .tk-chips button { padding: 4px 9px; font-size: 12px; }
+.tk-chips button.on { border-color: var(--accent, #3dffa0); color: var(--accent, #3dffa0); }
+.tk-hint { flex-basis: 100%; margin: 0; color: #ff8a98; font-size: 12px; min-height: 0; } .tk-hint:empty { display: none; }
+.tk-main { overflow: auto; padding: 14px 16px 18px; min-height: 0; }
+.tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.tk-empty { max-width: 560px; margin: 40px auto; text-align: center; color: var(--muted, #6fa88e); line-height: 1.55; }
+.tk-empty b { color: var(--text, #dcffee); font-size: 15px; } .tk-empty code { display: inline-block; margin: 4px 0; padding: 4px 8px; border-radius: 7px; background: rgba(0,0,0,.35); color: var(--accent, #3dffa0); font: 12px var(--mono); word-break: break-all; }
+/* a task (same look as the old one in the chat) */
+.task { --at: var(--accent, #3dffa0); border: 1px solid color-mix(in srgb, var(--at) 35%, transparent); border-radius: 12px; background: rgba(0,0,0,.35); overflow: hidden; }
+.task .at-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; font: 600 11.5px var(--mono); letter-spacing: .05em; color: var(--at); border-bottom: 1px solid color-mix(in srgb, var(--at) 20%, transparent); }
+.task .at-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.task .at-head b i.g { font-style: normal; background: var(--atg); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.task .at-pct { font-variant-numeric: tabular-nums; }
+.task .at-stop { border: 1px solid color-mix(in srgb, var(--at) 45%, transparent); background: none; color: var(--at); border-radius: 7px; padding: 1px 8px; font: inherit; cursor: pointer; }
+.task .at-x { border: 0; background: none; color: var(--muted, #6fa88e); font: 14px sans-serif; line-height: 1; padding: 2px 5px; border-radius: 6px; cursor: pointer; }
+.task .at-x:hover { color: var(--text, #fff); background: rgba(255,255,255,.08); }
+.task pre { margin: 0; height: 200px; overflow: hidden; padding: 8px 12px; font: 11px/1.45 var(--mono); color: var(--at); text-shadow: 0 0 5px color-mix(in srgb, var(--at) 55%, transparent); white-space: pre-wrap; word-break: break-all; }
+.task .at-bar { height: 3px; background: color-mix(in srgb, var(--at) 15%, transparent); } .task .at-bar i { display: block; height: 100%; width: 0; background: var(--at); box-shadow: 0 0 8px var(--at); transition: width .4s linear; }
+.task .at-meta { display: flex; gap: 10px; padding: 7px 12px; font: 11px var(--mono); color: var(--muted, #6fa88e); }
+.task .at-meta span:last-child { margin-left: auto; }
+.task .at-done { padding: 8px 12px; font: 12px var(--mono); color: var(--at); }
+.task .at-status { font: 700 9.5px var(--mono); letter-spacing: .14em; padding: 2px 7px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+.task .s-run { color: var(--at); opacity: .85; } .task .s-verify { color: #ffd166; animation: atBlink 1s steps(2) infinite; }
+.task .s-ok { color: #3dffa0; } .task .s-fail { color: #ff5b6e; } .task .s-stop { color: var(--muted, #6fa88e); }
+@keyframes atBlink { 50% { opacity: .35; } }
+.task.verify .at-bar i { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+.task.fail { border-color: rgba(255, 91, 110, .55); } .task.fail .at-bar i { background: #ff5b6e; box-shadow: 0 0 8px #ff5b6e; } .task.fail .at-done { color: #ff5b6e; }
+.task.ok .at-done { color: #3dffa0; } .task.stop .at-done { color: var(--muted, #6fa88e); }
+.task.ended pre { height: 90px; opacity: .65; }
+.task .at-head b { flex: 0 1 auto; } .task .at-len { flex: 1; min-width: 0; color: var(--muted, #6fa88e); font-weight: 500; letter-spacing: .04em; white-space: nowrap; }

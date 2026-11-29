@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+  <title>Agent Tasks</title>
+  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="tasks.css">
+</head>
+<body>
+  <header class="tk-top">
+    <b>Agent Tasks</b><span class="tk-sub" id="sub"></span>
+    <span class="sp"></span>
+    <button id="newBtn" class="pri">New task</button>
+    <button id="stopAll" hidden>Stop all</button>
+    <button id="clear" hidden>Clear finished</button>
+    <span class="tk-win"><button data-win="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button data-win="max" title="Zoom" aria-label="Zoom"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button data-win="close" class="x" title="Close (tasks keep running)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span>
+  </header>
+  <form class="tk-new" id="newForm" hidden>
+    <label>Agent<select id="nAgent"></select></label>
+    <label>How long<span class="tk-chips" id="nChips"></span><input id="nTime" value="00:05:00" maxlength="8" spellcheck="false" title="hh:mm:ss"></label>
+    <label>How many<input id="nCount" type="number" min="1" max="8" value="1"></label>
+    <button class="pri" id="nGo">Start</button><button type="button" id="nX">Cancel</button>
+    <p class="tk-hint" id="nHint"></p>
+  </form>
+  <main class="tk-main"><div class="tk-grid" id="grid"></div>
+    <div class="tk-empty" id="empty" hidden>
+      <b>No Agent Tasks right now</b>
+      <p>Start one with <b>New task</b>, ask Nexus (“start a task for 5 minutes”, “run 3 tasks for 10 minutes with Neodela”), or type the command in the chat box:</p>
+      <code>Nex—plexiagent{lentintity_findAgent}\sudo.cloudgather.TASK[00:05:00]</code>
+      <p>Put an agent's name in place of <i>Agent</i> to pick who does it, like <code>{lentintity_findNeodela}</code>. Several can run at once, and they keep running when this window is closed.</p>
+    </div>
+  </main>
+  <script src="theme.js"></script>
+  <script src="icons.js"></script>
+  <script src="agenttask.js"></script>
+  <script src="tasks.js"></script>
+</body>
+</html>

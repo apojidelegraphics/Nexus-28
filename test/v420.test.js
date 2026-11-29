@@ -12,7 +12,7 @@ ok('widgets: a widget that grows keeps its bottom, stacked widgets move with it,
   assert.deepStrictEqual(D.layoutResize(B, 80, [A, C], scr), { me: { y: 232, h: 80 }, moved: [{ k: 'a', y: 120 }] });   // shrinks: both move down, the gap stays
   const T = { k: 't', x: 1160, y: 10, w: 260, h: 100 }, U = { k: 'u', x: 1160, y: 122, w: 260, h: 100 }, V = { k: 'v', x: 1160, y: 234, w: 260, h: 100 };
   const r = D.layoutResize(U, 200, [T, V], scr); assert.strictEqual(r.moved.find(m => m.k === 't').y, 0); assert.strictEqual(r.moved.find(m => m.k === 'v').y, 324);   // hits the top → shifts down, pushes V
-  assert.ok(main.includes("require('./src/deskspot').layoutResize(") && main.includes('w._fresh = true') && main.includes('if (me.w._fresh ||'));
+  assert.ok(main.includes('const pos = DS.stack(items);'), '4.4.3: sizes go through the stack layout');
 });
 ok('widgets: carried to another monitor (same corner), back when theirs returns, "move them all there"', () => {
   const D = require('../src/deskspot');

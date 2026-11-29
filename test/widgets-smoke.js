@@ -31,16 +31,20 @@ app.whenReady().then(async () => {
   } else {
     console.log('WSMOKE2', JSON.stringify(out));
     if (out.streak?.x !== 200 || out.streak?.y !== 270 || out.clock?.x !== 420 || out.clock?.y !== 330) { console.log('WSMOKE FAIL reopen'); app.exit(1); }
-    // 4.2.0: stack the clock right on top of the streak, then make the streak grow (like a longer song name): its
-    // bottom stays put, its top moves up, and the clock moves up the same amount
+    // 4.4.3: streak on top, clock right under it. The streak grows (a longer song name, a new frame): its top stays,
+    // the clock slides down under it; it shrinks back: the clock goes back up. Nothing of that is saved.
     const st = ws.find(w => key(w) === 'streak'), ck = ws.find(w => key(w) === 'clock');
-    st.setPosition(900, 500); ck.setPosition(900, 500 - ck.getBounds().height - 12); await wait(2600);
-    const before = { st: st.getBounds(), ck: ck.getBounds() };
+    st.setPosition(900, 400); await wait(2600); ck.setPosition(900, 400 + st.getBounds().height + 8); await wait(2600);
+    const before = { st: st.getBounds(), ck: ck.getBounds() }, spots0 = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).deskWidgets.spots;
     require('electron').ipcMain.emit('deskw:size', { sender: st.webContents }, before.st.height - 4 + 60);   // its content got 60px taller
     await wait(700);
     const after = { st: st.getBounds(), ck: ck.getBounds() };
-    console.log('WSMOKE3', JSON.stringify({ before, after }));
-    if (after.st.y + after.st.height !== before.st.y + before.st.height || after.st.height !== before.st.height + 60 || after.ck.y !== before.ck.y - 60) { console.log('WSMOKE FAIL grow'); app.exit(1); }
+    st.emit('moved'); ck.emit('moved'); await wait(900);   // a late 'moved' from the system must not save the slid spot
+    require('electron').ipcMain.emit('deskw:size', { sender: st.webContents }, before.st.height - 4);   // and back
+    await wait(700);
+    const back0 = { st: st.getBounds(), ck: ck.getBounds() }, spots1 = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).deskWidgets.spots;
+    console.log('WSMOKE3', JSON.stringify({ before, after, back0, saved: [spots0.clock, spots1.clock] }));
+    if (after.st.y !== before.st.y || after.st.height !== before.st.height + 60 || after.ck.y !== before.ck.y + 60 || back0.ck.y !== before.ck.y || back0.st.y !== before.st.y || spots1.clock.y !== spots0.clock.y || spots1.streak.y !== spots0.streak.y) { console.log('WSMOKE FAIL grow'); app.exit(1); }
     // 4.2.1: sleep → the system moves and stretches widgets → wake: nothing of that is saved, and they go back
     const { powerMonitor } = require('electron');
     const keep = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).deskWidgets.spots;

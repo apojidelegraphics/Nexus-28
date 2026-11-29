@@ -11,7 +11,7 @@ ok('a widget at the left edge of a Mac with Stage Manager opens where you left i
   const far = clampSpot({ x: -900, y: 5000 }, mac); assert.ok(far.x >= -200 && far.y <= 982 - 40);
   assert.ok(main.includes("require('./src/deskspot').clampSpot(saved"));
   // the 2-second check never saves where Nexus itself put the widget, and the system moving it on open is undone
-  assert.ok(main.includes("if (why === 'check' && w._want") && main.includes("log('desk widget put back'"));
+  assert.ok((main.includes("if (why === 'check' && w._want") || main.includes("if (w._want && Math.abs(w._want.x - b.x)")) && main.includes("log('desk widget put back'"));
 });
 ok('the Profile jump bar stays on what you clicked', () => {
   assert.ok(set.includes('if (accJumping) return;') && set.includes("addEventListener('scrollend'") && set.includes('accJumping = id;'));
