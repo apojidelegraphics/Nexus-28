@@ -1,0 +1,35 @@
+/* 4.4.4 Hacker Typer: a Nexus terminal you "hack" in by mashing keys. Just for fun; nothing runs. */
+:root { --hk: #3dffa0; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #020504; color: var(--hk); font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+body { display: grid; grid-template-rows: auto 1fr; border: 1px solid color-mix(in srgb, var(--hk) 25%, transparent); border-radius: 14px; box-sizing: border-box; }
+html.win body { border-radius: 0; border: 0; }
+.hk-top { display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 16px; -webkit-app-region: drag; border-bottom: 1px solid color-mix(in srgb, var(--hk) 18%, transparent); flex-wrap: wrap; }
+html.mac .hk-top { padding-left: 16px; }
+.hk-top b { font: 700 13px var(--mono); letter-spacing: .14em; } .hk-top b span { opacity: .45; margin: 0 2px; }
+.sp { flex: 1; }
+.hk-agents { display: flex; gap: 5px; -webkit-app-region: no-drag; }
+.hk-agents button { width: 16px; height: 16px; border-radius: 50%; padding: 0; border: 2px solid transparent; background: var(--c); cursor: pointer; }
+.hk-agents button.on { border-color: #fff; }
+.hk-top button, .hk-speed { -webkit-app-region: no-drag; }
+.hk-top > button { border: 1px solid color-mix(in srgb, var(--hk) 35%, transparent); background: none; color: var(--hk); border-radius: 8px; padding: 4px 11px; font: 600 12px var(--mono); cursor: pointer; }
+.hk-top > button.on { background: var(--hk); color: #020504; }
+.hk-speed { font: 11px var(--mono); opacity: .8; display: flex; align-items: center; gap: 6px; } .hk-speed input { width: 80px; accent-color: var(--hk); }
+.hk-win { display: flex; gap: 2px; -webkit-app-region: no-drag; }
+.hk-win button { width: 28px; height: 26px; display: grid; place-items: center; border: 0; background: none; color: var(--hk); opacity: .7; border-radius: 7px; cursor: pointer; }
+.hk-win button:hover { opacity: 1; background: color-mix(in srgb, var(--hk) 14%, transparent); } .hk-win button.x:hover { color: #ff6b7d; background: rgba(255, 90, 110, .14); }
+.hk-win svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+html.win .hk-win button { width: 44px; height: 32px; border-radius: 0; } html.win .hk-win button.x:hover { background: #c42b1c; color: #fff; opacity: 1; }
+main { position: relative; overflow: auto; padding: 14px 18px 40px; outline: none; min-height: 0;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--hk) 7%, transparent), transparent 70%); }
+#out { display: inline; margin: 0; font: 13.5px/1.45 var(--mono); white-space: pre-wrap; word-break: break-all; text-shadow: 0 0 6px color-mix(in srgb, var(--hk) 55%, transparent); }
+.cur { display: inline-block; width: .6em; height: 1.1em; vertical-align: text-bottom; background: var(--hk); animation: blink 1s steps(1) infinite; box-shadow: 0 0 8px var(--hk); }
+@keyframes blink { 50% { opacity: 0; } }
+.hk-help { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; font: 12.5px/1.7 var(--mono); opacity: .7; pointer-events: none; }
+.hk-help b { font-size: 15px; display: block; margin-bottom: 4px; }
+.hk-help.gone { display: none; }
+.hk-pop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 22px 44px; font: 800 30px var(--mono); letter-spacing: .2em; border: 2px solid currentColor; background: rgba(2, 5, 4, .92); box-shadow: 0 0 40px currentColor, inset 0 0 30px color-mix(in srgb, currentColor 25%, transparent); animation: pop .25s ease-out; text-align: center; }
+.hk-pop small { display: block; font: 600 11px var(--mono); letter-spacing: .3em; opacity: .7; margin-top: 8px; }
+.hk-pop.ok { color: var(--hk); } .hk-pop.no { color: #ff4d64; animation: pop .25s ease-out, shake .4s .25s; }
+@keyframes pop { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+@keyframes shake { 25% { margin-left: -10px; } 75% { margin-left: 10px; } }
+@media (prefers-reduced-motion: reduce) { .cur, .hk-pop { animation: none !important; } }

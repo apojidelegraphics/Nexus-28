@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.4.4: Agents that know each other, Agent Tasks from your phone, and a better voice</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.4.4</link>
+    <guid isPermaLink="false">nexus28-4.4.4</guid>
+    <pubDate>Tue, 01 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Agents know the rest of the crew: each one knows who else is in Nexus, what they're good at and which plan they're on, and will point you to a better fit by name.&lt;/li&gt;&lt;li&gt;Agent Tasks from N28C: see what's running on your computer with live progress, stop a task, or start new ones (who does it, how long, how many).&lt;/li&gt;&lt;li&gt;Each agent works at its own pace: Flash finishes way early, Lyte is in the middle, and Neodela takes almost all the time it's given.&lt;/li&gt;&lt;li&gt;Text to Speech sounds more natural: emoji, symbols, tables and code are read the way a person would say them, long replies play in pieces so they start quickly and don't cut off, and two replies can no longer talk over each other.&lt;/li&gt;&lt;li&gt;New: Hacker Typer, a just-for-fun terminal in its own window (☰ → Hacker Typer or ⌘K). Mash keys to hack in.&lt;/li&gt;&lt;li&gt;New connector: Claude Code (Settings → Connectors), which lends Paragon and Solis Claude Code's file and command tools.&lt;/li&gt;&lt;li&gt;The Apoji Team can change the order of the agents in Nexus's menu from Apoji Admin.&lt;/li&gt;&lt;li&gt;Windows: the chat window has minimize and maximize buttons, and windows use Windows' own rounded corners and see-through effect (no more white corners or a grey window).&lt;/li&gt;&lt;li&gt;N28C keeps both your computers under Your computers, even when one is offline.&lt;/li&gt;&lt;li&gt;Fixed: Regenerate replaces the answer while the new one is written, instead of adding it underneath.&lt;/li&gt;&lt;li&gt;Fixed: Agent Task notifications no longer say failed when a task succeeded.&lt;/li&gt;&lt;li&gt;Fixed: Your reports only shows your own reports, the What's New box no longer overflows, an empty gold bar no longer shows in Feedback, and the Do Not Disturb dot stays round.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.4.3: Agent Tasks get their own window, and widgets that stay where you put them</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.4.3</link>
     <guid isPermaLink="false">nexus28-4.4.3</guid>
@@ -208,13 +215,6 @@
     <guid isPermaLink="false">nexus28-3.5.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🪟 Nexus '28 now runs on Windows 10 and 11. Download Nexus-28-Setup from the release: the whole crew, Quick Chat, Quick Ask, Explain this, Watch a window, missions, routines, study, N28C and more, in your system tray.&lt;/li&gt;&lt;li&gt;🎙 On Windows, voice, &amp;quot;Hey Nexus&amp;quot; and meeting notes use Windows' own speech recognition, reading aloud uses Windows voices, and text in screenshots and PDFs is read on your PC.&lt;/li&gt;&lt;li&gt;🖥 Paragon on Windows opens apps, files and links, sets the volume, switches dark mode, controls whatever is playing, sets timers and finds files with Windows Search. Calendar and reminders use Outlook if you have it.&lt;/li&gt;&lt;li&gt;⏰ Routines can run when you join Wi-Fi, connect headphones or open an app on Windows too.&lt;/li&gt;&lt;li&gt;🎨 Test Run: pick any accent color, not just the six presets.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.4.1: Pictures and profiles in Test Run, and fixes</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.4.1</link>
-    <guid isPermaLink="false">nexus28-3.4.1</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;🖼 Test Run: add pictures to your messages with 📎, or paste or drop them in, and ask about them.&lt;/li&gt;&lt;li&gt;📈 Test Run: 200 free answers a day (up from 100).&lt;/li&gt;&lt;li&gt;👤 Test Run: change your picture, name, username, email and password in Settings → Account. Your profile shows at the bottom of the sidebar.&lt;/li&gt;&lt;li&gt;👑 The Owner's crown now shows on the top-left of their picture (it was hidden on photos).&lt;/li&gt;&lt;li&gt;🛠 When an agent or an @feature is down for maintenance, Nexus now tells you instead of quietly leaving it out (Mac, N28C and Test Run).&lt;/li&gt;&lt;li&gt;🧹 Long chat titles no longer stretch past the Test Run sidebar.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

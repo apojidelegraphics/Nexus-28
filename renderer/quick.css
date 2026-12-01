@@ -74,3 +74,7 @@ body { font: 13px/1.45 "SF Mono", ui-monospace, Menlo, monospace; color: var(--t
 html.win { --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace; }
 html.win body { font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace; }
 html.win body, html.win .shell { -webkit-font-smoothing: auto; }
+
+/* 4.4.4: anything marked hidden stays hidden, whatever display a class gives it (the empty gold "We know about this" bar
+   under Send feedback was a .fb-known { display: flex } beating [hidden]) */
+[hidden] { display: none !important; }

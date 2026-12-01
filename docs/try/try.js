@@ -26,6 +26,9 @@
       prompt: "Act as Nexus '28 Neodela, the deep-thinking model from Apoji Delegraphics. Reason carefully, go deep, and still make the answer easy to read." }
   };
   const UNIVERSAL = ['Homework', 'Cite'];          // every agent gets these here, like the Mac app's school helpers
+  // 4.4.4: the agents know each other (the same [YOUR CREW] note as the app, for the agents Test Run has)
+  const crewNote = ag => { const o = Object.values(AGENTS).filter(a => a.id !== ag.id && !a.hidden); if (!o.length) return '';
+    return `\n\n[YOUR CREW] You are ${ag.full || ag.name}, one of the Nexus '28 agents. The others here: ${o.map(a => `${a.full || a.name} (@${a.id}): ${a.tag}`).join('; ')}. In the full Nexus app there is also Paragon (the agent that can act on the computer). When another agent fits better, say so by name; the user can switch with @name. Don't pretend to be them.`; };
   const WEB_NOTE = `\n\n[WHERE YOU ARE] You are running in Nexus '28 Test Run, the web version of Nexus, for people using a browser instead of the Mac or Windows app. You can't use the user's computer, files, calendar, email or apps, and you can't take actions. When the app gives you web results, use them and cite them by number like [1]. If something needs the full Nexus app for Mac (Paragon, Mac actions, missions, routines, study decks), say so briefly.`;
   const SCHOOL_NOTE = `\n[HONESTY] If the user seems to be doing homework, help them learn: explain, give hints and check their work. Don't just hand over answers to graded work without explaining them.`;
 
@@ -214,7 +217,7 @@
     const status = t => { msg.status = t; paintLast(); };
     try {
       const plan = K.kit.plan(feats, {});
-      let system = (S.prompts[ag.id]?.prompt || ag.prompt) + WEB_NOTE + SCHOOL_NOTE + (S.me.name ? `\nThe user's name is ${S.me.name}.` : '');
+      let system = (S.prompts[ag.id]?.prompt || ag.prompt) + crewNote(ag) + WEB_NOTE + SCHOOL_NOTE + (S.me.name ? `\nThe user's name is ${S.me.name}.` : '');
       if (!S.chat.incognito) system += window.TRX?.systemExtra?.(p.text) || '';   // 4.2.0: memory you control + the chat's Space
       system += K.features.featurePrompt(feats) + K.kit.blockPrompt(plan.blocks);
       // pictures go along with the latest message that has them (older ones are just mentioned, to keep it light)

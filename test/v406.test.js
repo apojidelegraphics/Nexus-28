@@ -60,7 +60,7 @@ ok('see-through: in App themes, smooth, on/off and frosted; General has no theme
   const html = R('renderer/index.html');
   assert.ok(!html.includes('id="themeSelect"') && !html.includes('id="glassRange"') && html.includes('id="teHome" hidden') && html.includes('id="goThemes"'));
   assert.ok(set.includes('id="glassRange" min="0" max="85" step="1"') && set.includes('id="frostOn"') && set.includes('id="glassOn"'));
-  assert.ok(main.includes("hud.setVibrancy(see > 0 && !frost ? null : 'under-window')") && main.includes("setBackgroundMaterial?.(frost ? 'acrylic' : 'none')"));
+  assert.ok(main.includes("hud.setVibrancy(see > 0 && !frost ? null : 'under-window')") && (main.includes("setBackgroundMaterial?.(frost ? 'acrylic' : 'none')") || /winMaterial\(hud, see > 0 \|\| frost\)/.test(main))   /* 4.4.4: acrylic for see-through too */);
   const root = { style: { props: {}, setProperty(k, v) { this.props[k] = v; }, removeProperty() {} }, dataset: {}, cls: new Set(), classList: { toggle(c, on) { on ? root.cls.add(c) : root.cls.delete(c); } } };
   const ctx = { window: {}, document: { documentElement: root, getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } } };
   vm.runInNewContext(R('renderer/theme.js'), ctx);

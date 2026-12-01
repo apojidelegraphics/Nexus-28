@@ -158,59 +158,86 @@
   }
 
   function createSpeaker(api, { onLevel = () => {}, getSettings = null } = {}) {
-    let audio = null, url = null, ac = null, raf = 0, stopped = false;
+    // 4.4.4: gen goes up on every speak/stop, so an older speak that was still waiting for audio can never start playing
+    // over a newer one (two replies at once was one of the "buggy" bits).
+    let audio = null, url = null, ac = null, raf = 0, gen = 0;
     const cleanup = () => {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); onLevel(0);
       if (audio) { audio.pause(); audio.src = ''; audio = null; }
       if (url) { URL.revokeObjectURL(url); url = null; }
       if (ac) { ac.close().catch(() => {}); ac = null; }
     };
+    function play(r, my, onStart) {
+      return new Promise(resolve => {
+        if (my !== gen) return resolve({ ok: true, interrupted: true });
+        url = URL.createObjectURL(new Blob([r.audio], { type: r.mime || 'audio/mpeg' }));
+        audio = new Audio(url);
+        onStart?.({ mode: 'audio', audio });
+        try {
+          ac = new AudioContext();
+          const an = ac.createAnalyser(); an.fftSize = 512;
+          const src = ac.createMediaElementSource(audio);
+          src.connect(an); an.connect(ac.destination);
+          const buf = new Uint8Array(an.fftSize);
+          const tick = () => {
+            an.getByteTimeDomainData(buf);
+            let sum = 0; for (const v of buf) { const d = (v - 128) / 128; sum += d * d; }
+            const lvl = Math.min(1, Math.sqrt(sum / buf.length) * 5);
+            onLevel(lvl);
+            // v3.1: when the first word is actually heard (read-along waits for this)
+            if (audio && audio._lead == null && lvl > 0.06) audio._lead = Math.max(0, audio.currentTime - 0.05);
+            raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
+        } catch {}
+        const end = interrupted => { cleanup(); resolve({ ok: true, interrupted }); };
+        audio.onended = () => end(false);
+        audio.onerror = () => end(false);
+        audio._end = () => end(true);
+        audio.play().catch(() => end(false));
+      });
+    }
     return {
       async speak(text, purpose, opts = {}) {
         this.stop();
-        stopped = false;
+        const my = ++gen;
         const v = getSettings?.()?.voice || {};
         const engine = purpose === 'read' && v.readAloud !== 'reply' ? 'system' : v.tts || 'system';
+        // 4.4.4: cloud voices (ElevenLabs, OpenAI) speak in pieces: the first short one starts quickly and the next one is
+        // fetched while the current one plays, so long replies no longer wait ages, cut off, or fail. (Not with read-along,
+        // whose highlight follows a single recording.)
+        if (engine !== 'system' && !opts.onStart && api.voice.chunks) {
+          const { chunks = [] } = await api.voice.chunks(text, purpose).catch(() => ({}));
+          if (my !== gen) return { ok: true, interrupted: true };
+          if (chunks.length > 1) {
+            const get = i => api.voice.speak(chunks[i], purpose, opts.persona, false, { clean: true, prev: chunks[i - 1] || '', next: chunks[i + 1] || '' });
+            let next = get(0);
+            for (let i = 0; i < chunks.length; i++) {
+              const r = await next;
+              if (my !== gen) return { ok: true, interrupted: true };
+              if (!r.ok) return r;
+              if (i + 1 < chunks.length) next = get(i + 1);
+              if (!r.audio) continue;
+              const p = await play(r, my);
+              if (p.interrupted || my !== gen) return { ok: true, interrupted: true };
+            }
+            return { ok: true };
+          }
+        }
         // v3.1: with read-along on, the macOS voice is rendered to audio first (Nexus then plays it), so the highlight
         // follows the real audio. Without read-along, `say` speaks straight away. If rendering fails, `say` still speaks
         // (and the highlight's timing is estimated).
         const render = engine === 'system' && !!opts.onStart;
         if (engine === 'system' && !render) opts.onStart?.({ mode: 'say', wpm: v.rate || 185 });
         let r = await api.voice.speak(text, purpose, opts.persona, render);
-        if (r.ok && r.renderFailed && !stopped) { opts.onStart?.({ mode: 'say', wpm: v.rate || 185 }); r = await api.voice.speak(text, purpose, opts.persona, false); }
-        if (stopped) return { ok: true, interrupted: true };
+        if (r.ok && r.renderFailed && my === gen) { opts.onStart?.({ mode: 'say', wpm: v.rate || 185 }); r = await api.voice.speak(text, purpose, opts.persona, false); }
+        if (my !== gen) return { ok: true, interrupted: true };
         if (!r.ok) return r;
         if (!r.audio) return r; // macOS `say` already finished speaking
-        return new Promise(resolve => {
-          url = URL.createObjectURL(new Blob([r.audio], { type: r.mime || 'audio/mpeg' }));
-          audio = new Audio(url);
-          opts.onStart?.({ mode: 'audio', audio });
-          try {
-            ac = new AudioContext();
-            const an = ac.createAnalyser(); an.fftSize = 512;
-            const src = ac.createMediaElementSource(audio);
-            src.connect(an); an.connect(ac.destination);
-            const buf = new Uint8Array(an.fftSize);
-            const tick = () => {
-              an.getByteTimeDomainData(buf);
-              let sum = 0; for (const v of buf) { const d = (v - 128) / 128; sum += d * d; }
-              const lvl = Math.min(1, Math.sqrt(sum / buf.length) * 5);
-              onLevel(lvl);
-              // v3.1: when the first word is actually heard (read-along waits for this)
-              if (audio && audio._lead == null && lvl > 0.06) audio._lead = Math.max(0, audio.currentTime - 0.05);
-              raf = requestAnimationFrame(tick);
-            };
-            raf = requestAnimationFrame(tick);
-          } catch {}
-          const end = interrupted => { cleanup(); resolve({ ok: true, interrupted }); };
-          audio.onended = () => end(false);
-          audio.onerror = () => end(false);
-          audio._end = () => end(true);
-          audio.play().catch(() => end(false));
-        });
+        return play(r, my, opts.onStart);
       },
       stop() {
-        stopped = true;
+        gen++;
         api.voice.stopSpeaking();
         if (audio) audio._end ? audio._end() : cleanup();
       }

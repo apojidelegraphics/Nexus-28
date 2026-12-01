@@ -100,7 +100,12 @@ async function loadRelay() {
   const st = data.find(r => r.kind === 'status');
   { const seen = new Map();
     for (const r of data) if (r.kind === 'status') { const dv = r.meta?.device || { id: 'legacy', name: 'Mac', platform: 'mac' }; if (!seen.has(dv.id)) seen.set(dv.id, { ...dv, seen: new Date(r.created_at).getTime(), version: r.meta?.version || '' }); }
-    S.devices = [...seen.values()].sort((a, b) => b.seen - a.seen); }
+    // 4.4.4: every computer you've used stays on the list (greyed out when it's off): the ones each computer saves for
+    // itself (companion_sync 'device:<id>'), plus the ones this phone has seen before
+    try { const { data: dv } = await sb.from('companion_sync').select('key,data').like('key', 'device:%'); for (const r of dv || []) { const d = r.data || {}; if (d.id && !seen.has(d.id)) seen.set(d.id, { id: d.id, name: d.name || '', platform: d.platform || 'mac', seen: +d.seen || 0, version: d.version || '' }); } } catch {}
+    for (const d of store.get('knownDevices', [])) if (d?.id && !seen.has(d.id) && d.id !== 'legacy') seen.set(d.id, d);
+    S.devices = [...seen.values()].sort((a, b) => b.seen - a.seen).slice(0, 8);
+    try { store.set('knownDevices', S.devices.filter(d => d.id !== 'legacy')); } catch {} }
   if (st) { S.lastSeen = new Date(st.created_at).getTime(); if (!S.status && st.meta?.agents) S.status = { agents: st.meta.agents, version: st.meta.version }; }
   S.relayRows = data.filter(r => r.kind !== 'error' || !r.meta?.op).reverse(); mergeRows();
   if (S.pendingReq.size) {
@@ -1732,7 +1737,7 @@ async function uploadPic(file) {
 // Feedback straight to the Apoji Team (the admin portal's inbox); their replies show here
 async function loadFeedback(notifyNew) {
   if (!S.user) return;
-  const { data, error } = await sb.from('feedback_reports').select('id,kind,title,body,status,created_at,reply_at,user_seen_at').order('updated_at', { ascending: false }).limit(20);
+  const { data, error } = await sb.from('feedback_reports').select('id,kind,title,body,status,created_at,reply_at,user_seen_at').eq('user_id', S.user.id).order('updated_at', { ascending: false }).limit(20);
   if (error) { S.fb = null; return; }
   const ids = data.map(r => r.id);
   const { data: rep } = ids.length ? await sb.from('feedback_replies').select('id,report_id,author_name,is_staff,body,created_at').in('report_id', ids).order('id') : { data: [] };

@@ -1,5 +1,24 @@
 [
   {
+    "version": "4.4.4",
+    "date": "2026-12-01",
+    "title": "Agents that know each other, Agent Tasks from your phone, and a better voice",
+    "highlights": [
+      "Agents know the rest of the crew: each one knows who else is in Nexus, what they're good at and which plan they're on, and will point you to a better fit by name.",
+      "Agent Tasks from N28C: see what's running on your computer with live progress, stop a task, or start new ones (who does it, how long, how many).",
+      "Each agent works at its own pace: Flash finishes way early, Lyte is in the middle, and Neodela takes almost all the time it's given.",
+      "Text to Speech sounds more natural: emoji, symbols, tables and code are read the way a person would say them, long replies play in pieces so they start quickly and don't cut off, and two replies can no longer talk over each other.",
+      "New: Hacker Typer, a just-for-fun terminal in its own window (☰ → Hacker Typer or ⌘K). Mash keys to hack in.",
+      "New connector: Claude Code (Settings → Connectors), which lends Paragon and Solis Claude Code's file and command tools.",
+      "The Apoji Team can change the order of the agents in Nexus's menu from Apoji Admin.",
+      "Windows: the chat window has minimize and maximize buttons, and windows use Windows' own rounded corners and see-through effect (no more white corners or a grey window).",
+      "N28C keeps both your computers under Your computers, even when one is offline.",
+      "Fixed: Regenerate replaces the answer while the new one is written, instead of adding it underneath.",
+      "Fixed: Agent Task notifications no longer say failed when a task succeeded.",
+      "Fixed: Your reports only shows your own reports, the What's New box no longer overflows, an empty gold bar no longer shows in Feedback, and the Do Not Disturb dot stays round."
+    ]
+  },
+  {
     "version": "4.4.3",
     "date": "2026-11-29",
     "title": "Agent Tasks get their own window, and widgets that stay where you put them",

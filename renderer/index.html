@@ -61,6 +61,10 @@
         <button class="icon-btn" id="btnSettings" title="Settings (⌘,)">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </button>
+        <span class="win-btns" id="winBtns"><!-- 4.4.4: minimize and maximize (Windows-style on Windows) -->
+          <button class="icon-btn win-min" id="btnMin" title="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <button class="icon-btn win-max" id="btnMax" title="Maximize"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+        </span>
         <button class="icon-btn" id="btnHide" title="Hide (Esc)">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -136,6 +140,7 @@
             <button class="act-btn" role="menuitem" data-act="focus" data-menufocus><i>◷</i><span>Focus timer<small>Work in blocks; notifications wait</small></span></button>
             <button class="act-btn" role="menuitem" data-act="mindmap"><i>🗺</i><span>Mind map<small>All your chats, connected by topic</small></span></button>
             <button class="act-btn" role="menuitem" data-act="tasks"><i>⚡</i><span>Agent Tasks<small>Running tasks, or start one</small><b class="act-badge" id="taskBadge" hidden></b></span></button>
+            <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Hacker Typer<small>Mash keys, look like a hacker</small></span></button>
             <button class="act-btn study-chip" role="menuitem" id="studyChip" data-act="study"><i>📚</i><span>Study<small>Flashcards and Shared Spaces</small></span><b id="studyDue" hidden>0</b></button>
           </div>
         </div>

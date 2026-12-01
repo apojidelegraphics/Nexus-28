@@ -75,24 +75,63 @@ function fmPrompt(messages) {
 }
 
 // ---------------- Speakable text
+// 4.4.4: cleaner speech. Emoji, markdown, tables, code and symbols are turned into what a person would say (that's what
+// made replies sound wrong: "smiling face", "dash dash", "arrow", "(code omitted)"), and macOS `say`'s [[commands]] can't
+// sneak in. Lines (headings, list items, table rows) still end with a short pause.
+const SAY_WORDS = [[/\be\.g\.,?/gi, 'for example,'], [/\bi\.e\.,?/gi, 'that is,'], [/\bvs\.?(?=\s)/gi, 'versus'], [/\betc\./gi, 'etcetera.'], [/\bw\/o\b/gi, 'without'], [/\bw\/(?=\s)/gi, 'with']];
 function speakable(md) {
-  return String(md || '')
-    .replace(/```[\s\S]*?```/g, ' (code omitted) ')
-    .replace(/`([^`]+)`/g, '$1')
+  let t = String(md || '').replace(/\r\n?/g, '\n');
+  t = t.replace(/```[\s\S]*?(```|$)/g, '\nThe code is on screen.\n')
+    .replace(/`([^`\n]+)`/g, (_m, c) => c.replace(/\(\)$/, '').replace(/[_/]+/g, ' '))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/https?:\/\/\S+/g, 'a link')
-    .replace(/^[\s:|-]+$/gm, '')
-    // 4.0: headings, list items and lines end with a pause, so the voice doesn't run them together (that sounded choppy)
-    .replace(/^(#{1,6}[ \t]+|[ \t]*(?:[-*•]|\d+[.)])[ \t]+)?(.+?)[ \t]*$/gm, (_m, _p, line) => /[.!?:;…]$/.test(line) ? line : line + '.')
-    .replace(/\|/g, ', ')
-    .replace(/[*_~>]/g, '')
+    .replace(/<?https?:\/\/[^\s)>]+>?/g, 'a link')
+    .replace(/\[\[[^\]]*\]\]/g, ' ').replace(/\[\[|\]\]/g, ' ')
+    .replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+    .replace(/^[ \t]*(?:[-*_=]\s*){3,}$/gm, '')       // --- rules
+    .replace(/^[\s:|-]+$/gm, '')                      // table separators
+    .replace(/^[ \t]*\|(.*)\|?[ \t]*$/gm, (_m, row) => row.split('|').map(c => c.trim()).filter(Boolean).join(', '))
+    .replace(/^(#{1,6}[ \t]+|[ \t]*(?:[-*+•]|\d+[.)])[ \t]+|[ \t]*>[ \t]?)?(.+?)[ \t]*$/gm, (_m, _p, line) => /[.!?:;…]$/.test(line) ? line : line + '.');
+  for (const [re, w] of SAY_WORDS) t = t.replace(re, w);
+  t = t.replace(/(\d)\s*%/g, '$1 percent')
+    .replace(/\s(?:->|=>|→|⟶)\s?/g, ' to ').replace(/(?:->|=>|→)/g, ' to ')
+    .replace(/(^|\s)[~≈](?=\d)/g, '$1about ')
+    .replace(/(\d)\s?[×x]\s?(\d)/g, '$1 by $2')
+    .replace(/\s&\s/g, ' and ')
+    .replace(/(^|\s)#(\d)/g, '$1number $2')
+    .replace(/(^|\s)@(\w)/g, '$1$2')
+    .replace(/([A-Za-z])\/(?=[A-Za-z])/g, '$1 ')
+    .replace(/'(\d\d)\b/g, '$1')                      // Nexus '28 → Nexus 28
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\s*\(([^()]{1,200})\)/g, ', $1,')       // (an aside) → a short pause either side
+    .replace(/[*_~>#|\\^]/g, ' ')
     .replace(/\s*\n+\s*/g, ' ')
     .replace(/\.{2,}(?!\.)/g, '.')
     .replace(/\s+([,.!?;:])/g, '$1')
-    .replace(/([.!?]),+/g, '$1').replace(/,+([.!?])/g, '$1').replace(/^,\s*|,\s*$/g, '')
+    .replace(/,{2,}/g, ',')
+    .replace(/([.!?:;]),+/g, '$1').replace(/,+([.!?:;])/g, '$1').replace(/^[,\s]+|,\s*$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  return t;
+}
+// 4.4.4: split spoken text at sentence ends into pieces, so cloud voices start quickly (a short first piece) and long
+// replies don't hit the engines' length limits (they cut off or failed). Never splits inside a sentence unless a
+// sentence alone is too long, then at a comma or a space.
+function speechChunks(text, { first = 220, max = 1400 } = {}) {
+  const parts = String(text || '').match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)\s*/g) || [];
+  const out = []; let cur = '';
+  const limit = () => out.length ? max : first;
+  const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ''; };
+  for (let s of parts) {
+    while (s.length > max) {   // one very long sentence
+      let cut = s.lastIndexOf(', ', max); if (cut < max / 2) cut = s.lastIndexOf(' ', max); if (cut < 1) cut = max;
+      push(); out.push(s.slice(0, cut + 1).trim()); s = s.slice(cut + 1);
+    }
+    if (cur && (cur + s).length > limit()) push();
+    cur += s;
+  }
+  push();
+  return out;
 }
 
 // ---------------- macOS `say` (3.5: on Windows, the same through Windows' own voices, System.Speech)
@@ -189,12 +228,12 @@ async function bad(res, label) {
   throw new Error(`${label} ${res.status}: ${msg.slice(0, 200)}`);
 }
 
-async function ttsElevenLabs({ key, voice, text, base = ELEVEN }) {
+async function ttsElevenLabs({ key, voice, text, prev = '', next = '', base = ELEVEN }) {
   if (!key) throw new Error('No ElevenLabs key set (Settings → Voice).');
   const res = await fetch(`${base}/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-    body: JSON.stringify({ text, model_id: 'eleven_turbo_v2_5' })
+    body: JSON.stringify({ text, model_id: 'eleven_turbo_v2_5', ...(prev ? { previous_text: prev.slice(-500) } : {}), ...(next ? { next_text: next.slice(0, 500) } : {}) })   // 4.4.4: the pieces join smoothly
   });
   await bad(res, 'ElevenLabs');
   return { audio: Buffer.from(await res.arrayBuffer()), mime: 'audio/mpeg' };
@@ -204,7 +243,7 @@ async function ttsOpenAI({ key, voice, text, base = OPENAI }) {
   const res = await fetch(`${base}/audio/speech`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice, input: text, response_format: 'mp3' })
+    body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice, input: text, response_format: 'mp3', instructions: 'Speak naturally and warmly, at a relaxed conversational pace, with natural pauses at commas and full stops.' })
   });
   await bad(res, 'OpenAI TTS');
   return { audio: Buffer.from(await res.arrayBuffer()), mime: 'audio/mpeg' };
@@ -250,7 +289,7 @@ const ELEVEN_VOICES = [
 const OPENAI_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova', 'onyx', 'sage', 'shimmer', 'verse'];
 
 module.exports = {
-  sttGroq, Helper, fmPrompt, speakable,
+  sttGroq, Helper, fmPrompt, speakable, speechChunks,
   speakSystem, renderSystem, stopSpeaking, listSystemVoices,
   ttsElevenLabs, ttsOpenAI, sttOpenAI, sttElevenLabs,
   ELEVEN_VOICES, OPENAI_VOICES

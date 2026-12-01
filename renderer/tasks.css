@@ -49,3 +49,9 @@ button.pri { background: var(--accent, #3dffa0) !important; color: #04140c !impo
 .task.ok .at-done { color: #3dffa0; } .task.stop .at-done { color: var(--muted, #6fa88e); }
 .task.ended pre { height: 90px; opacity: .65; }
 .task .at-head b { flex: 0 1 auto; } .task .at-len { flex: 1; min-width: 0; color: var(--muted, #6fa88e); font-weight: 500; letter-spacing: .04em; white-space: nowrap; }
+
+/* 4.4.4: anything marked hidden stays hidden, whatever display a class gives it (the empty gold "We know about this" bar
+   under Send feedback was a .fb-known { display: flex } beating [hidden]) */
+[hidden] { display: none !important; }
+/* 4.4.4 Windows: Windows 11 draws the rounded corners and the shadow (ours drew square corners on top) */
+html.win body { border-radius: 0 !important; border: 0 !important; }

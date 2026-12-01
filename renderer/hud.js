@@ -315,7 +315,9 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const feed = $('feed');
     feed.querySelectorAll('.msg:not(.streaming)').forEach(n => n.remove());
     const conv = state.conv.active;
-    const msgs = (conv?.messages || []).filter(m => !m.hidden);
+    let msgs = (conv?.messages || []).filter(m => !m.hidden);
+    // 4.4.4: Redo writes the new answer in place of the old one (it used to stream in underneath it)
+    if (current?.regen && current.convId === conv?.id && msgs.length && msgs[msgs.length - 1].role === 'assistant') msgs = msgs.slice(0, -1);
     $('empty').hidden = msgs.length > 0 || !!current;
     if (!$('empty').hidden && spaceFilter && Date.now() - (paintSpaceLive.at || 0) > 1500) { paintSpaceLive.at = Date.now(); paintSpaceLive(); }   // 4.3.0
     if (!msgs.length) $('greeting').textContent = greeting(conv?.id);
@@ -729,7 +731,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const b = binding(p);
     const requestId = Math.random().toString(36).slice(2);
     const view = View.streaming(p, b.model);
-    current = { requestId, view, text: '', persona: p, convId: conv.id };
+    current = { requestId, view, text: '', persona: p, convId: conv.id, regen: !!regenerate };
     renderFeed();
     $('feed').appendChild(view.el);
     view.setStatus(View.statusText({ status: 'connecting' }, b.providerLabel));
@@ -1231,6 +1233,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (/^[1-9]$/.test(k)) { const p = personas.filter(x => !x.legacy && !x.beta)[+k - 1]; if (p) { e.preventDefault(); setActive(p.id); } }
   });
   $('btnHide').addEventListener('click', () => api.hide());
+  $('btnMin')?.addEventListener('click', () => api.windowCtl('min'));   // 4.4.4
+  $('btnMax')?.addEventListener('click', () => api.windowCtl('max'));
 
   // ---------- Settings overlay
   const settings = window.NexusSettings.mount({
@@ -1555,6 +1559,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (a === 'study') return openStudy();
     if (a === 'mindmap') return api.mindmap.open();
     if (a === 'tasks') return api.agentTasks.open();   // 4.4.3
+    if (a === 'hacker') return api.hacker.open();      // 4.4.4
     if (a === 'focus') return openFocus(b);
     if (a === 'write') return writePanel.open();
     if (a === 'meeting') return meetingPanel.open();
@@ -1929,6 +1934,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Check for updates', () => api.update.check().then(u => { state.update = u; renderBanners(); setTopStatus(u.newer ? `v${u.latest} AVAILABLE` : 'UP TO DATE'); setTimeout(() => setTopStatus('STANDBY'), 2500); }), { icon: '⇪', words: 'update version' });
     if (betaOn('incognito')) add('Actions', 'New incognito chat', () => api.conv.newChat({ incognito: true }), { icon: '🕶', words: 'private incognito secret temporary' });
     add('Actions', 'Mind map of my chats', () => api.mindmap.open(), { icon: '🗺', words: 'mind map graph chats topics overview connections' });
+    add('Actions', 'Hacker Typer', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });
     add('Actions', 'Agent Tasks', () => api.agentTasks.open(), { icon: '⚡', words: 'agent task tasks running code stream background plexiagent' });
     add('Actions', 'Backlinks for this chat', () => showBacklinks(state.conv.active), { icon: '🔗', words: 'backlinks links related similar chats obsidian' });   // 3.10
     add('Actions', 'Classes…', () => openClasses(), { icon: '🎓', words: 'class classroom teacher student code join teach school' });

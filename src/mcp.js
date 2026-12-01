@@ -52,6 +52,10 @@ const PRESETS = [
     note: 'The time anywhere and conversions between time zones. Needs uv.' },
   { preset: 'thinking', name: 'Step-by-step thinking', type: 'stdio', command: 'npx', args: ['-y', '@modelcontextprotocol/server-sequential-thinking'], env: {},
     note: 'Gives the agent a scratchpad to break hard problems into steps and revise them.' },
+  // 4.4.4: Claude Code as a connector. It lends the agent Claude Code's own tools (read, edit and search files, run
+  // commands) in the folder Nexus starts it from; nothing goes through the Nexus keys.
+  { preset: 'claudecode', name: 'Claude Code', type: 'stdio', command: 'claude', args: ['mcp', 'serve'], env: {},
+    note: "Claude Code's tools (read, write and edit files, search, run commands) for Paragon and Solis, through Claude Code's own MCP server. Needs Claude Code installed and signed in (npm i -g @anthropic-ai/claude-code, then run claude once). Anything that changes files or runs a command still asks you first." },
   { preset: 'custom', name: 'Custom server', type: 'stdio', command: '', args: [], env: {}, note: 'Any MCP server: a local command, or a remote URL (switch type to HTTP).' }
 ];
 

@@ -22,6 +22,10 @@ function statusOf(t, now = Date.now()) {
   if (el < t.eff + t.verifyMs) return { k: 'verify', p: 100, endsAt: t.at + t.eff + t.verifyMs };
   return { k: t.fail ? 'fail' : 'ok', p: 100, endsAt: t.at + t.eff + t.verifyMs };
 }
+// 4.4.4: each agent works at its own pace: how much of the time asked for it really takes (Flash is quick and finishes
+// way early, Lyte is in the middle, Neodela is slow and thorough and almost never finishes early). [least, most]
+const PACE = { flash: [0.2, 0.45], lyte: [0.5, 0.75], neodela: [0.88, 1], paragon: [0.65, 0.9], solis: [0.45, 0.95], axiom: [0.7, 1], apex: [0.7, 1] };
+const paceOf = id => PACE[id] || [0.5, 1];
 const endTime = t => t.fail === 'mid' ? t.at + t.eff * t.failAt : t.at + t.eff + t.verifyMs;
 const label = ms => { const s = Math.round(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':'); };
 
@@ -41,7 +45,8 @@ class AgentTasks {
   arm(t) {
     clearTimeout(this.timers.get(t.id)); if (t.endedAt || t.stoppedAt) return;
     const wait = Math.max(0, endTime(t) - this.now());
-    this.timers.set(t.id, setTimeout(() => { t.endedAt = endTime(t); this.timers.delete(t.id); this.save(); this.onEnd({ ...t, status: statusOf(t, this.now()) }); this.changed(); }, Math.min(wait, 2 ** 31 - 1)));
+    // 4.4.4: the status at its end time (a timer can fire a few ms early, which read as "verifying" → "failed")
+    this.timers.set(t.id, setTimeout(() => { t.endedAt = endTime(t); this.timers.delete(t.id); this.save(); this.onEnd({ ...t, status: statusOf(t, endTime(t) + 1) }); this.changed(); }, Math.min(wait, 2 ** 31 - 1)));
   }
   changed() { this.onChange(this.list()); }
   start({ ms, agent, source = 'command' } = {}) {
@@ -50,7 +55,7 @@ class AgentTasks {
     if (ms > MAX_MS) throw new Error('Agent Tasks run for 24 hours at most.');
     if (!agent?.id) throw new Error('Which agent?');
     if (this.running().length >= MAX_RUNNING) throw new Error(`${MAX_RUNNING} Agent Tasks are already running. Stop one first.`);
-    const t = { id: 't' + this.now().toString(36) + Math.floor(this.rnd() * 1e6).toString(36), at: this.now(), ms, label: label(ms), eff: Math.max(1000, Math.round(ms * (0.5 + this.rnd() * 0.5))),
+    const t = { id: 't' + this.now().toString(36) + Math.floor(this.rnd() * 1e6).toString(36), at: this.now(), ms, label: label(ms), eff: Math.max(1000, Math.round(ms * (paceOf(agent.id)[0] + this.rnd() * (paceOf(agent.id)[1] - paceOf(agent.id)[0])))),
       verifyMs: Math.round(2500 + this.rnd() * 2500), agent: { id: String(agent.id), name: String(agent.name || agent.id).slice(0, 40), color: agent.color || '', ...(agent.gradient ? { gradient: agent.gradient } : {}) }, source, ...plan(agent.id, this.rnd) };
     this.tasks.push(t);
     // keep the list short: old finished ones go
@@ -80,4 +85,4 @@ function intent(text, agentNames = []) {
   return { ms: Math.round(ms), label: label(ms), count: count || 1, agent: who || '' };
 }
 
-module.exports = { AgentTasks, statusOf, plan, intent, label, MAX_RUNNING };
+module.exports = { AgentTasks, statusOf, plan, intent, label, MAX_RUNNING, PACE };

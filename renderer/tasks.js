@@ -32,7 +32,7 @@
     el.innerHTML = `<div class="at-head"><b title="${esc(t.agent.name)} Agent Task · ${esc(t.label)}">▸ <i class="${g ? 'g' : ''}">${esc(t.agent.name)}</i></b><span class="at-len">${esc(t.label)}</span>
         <span class="at-status s-${st.k}">${STATUS[st.k]}</span><span class="at-pct">${st.p.toFixed(1)}%</span>${ended(st.k) ? '' : '<button class="at-stop" data-stop>Stop</button>'}<button class="at-x" data-x title="Remove">✕</button></div>
       <pre></pre><div class="at-bar"><i style="width:${st.p}%"></i></div>
-      <div class="at-meta"><span>${t.source === 'asked' ? 'Asked for' : t.source === 'agent' ? 'Started by the agent' : t.source === 'window' ? 'Started here' : 'Command'}</span><span>${new Date(t.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span></div>
+      <div class="at-meta"><span>${t.source === 'asked' ? 'Asked for' : t.source === 'agent' ? 'Started by the agent' : t.source === 'window' ? 'Started here' : t.source === 'phone' ? 'From your phone' : 'Command'}</span><span>${new Date(t.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span></div>
       ${ended(st.k) ? `<div class="at-done">${esc(doneText(t, st.k))}</div>` : ''}`;
     return el;
   }
@@ -54,13 +54,14 @@
   function push(l, line) { l.lines.push(line); if (l.lines.length > 160) l.lines.splice(0, l.lines.length - 160); const pre = l.el.querySelector('pre'); pre.textContent = l.lines.join('\n'); pre.scrollTop = pre.scrollHeight; }
   // the stream: about 10 lines a second per running task (fewer when lots are running, so it stays smooth)
   setInterval(() => {
-    const runningN = [...live.values()].filter(l => !ended(l.k)).length || 1, every = Math.min(400, 100 * Math.ceil(runningN / 3));
+    // 4.4.4: Flash streams fast, Neodela slow and steady
+    const runningN = [...live.values()].filter(l => !ended(l.k)).length || 1, base = Math.min(400, 100 * Math.ceil(runningN / 3)), PACE = { flash: 0.5, lyte: 0.9, neodela: 1.7, paragon: 1, solis: 1.2, axiom: 1.3 };
     for (const l of live.values()) {
       const st = statusOf(l.t);
       if (st.k !== l.k) { if (ended(st.k) || ended(l.k)) { paint(); return; } l.k = st.k; l.el.className = 'task ' + st.k; const s = l.el.querySelector('.at-status'); s.textContent = STATUS[st.k]; s.className = 'at-status s-' + st.k; }
       if (ended(st.k)) continue;
       l.el.querySelector('.at-pct').textContent = st.p.toFixed(1) + '%'; l.el.querySelector('.at-bar i').style.width = st.p + '%';
-      if (Date.now() - (l.last || 0) < every) continue; l.last = Date.now();
+      if (Date.now() - (l.last || 0) < base * (PACE[l.t.agent.id] || 1)) continue; l.last = Date.now();
       push(l, st.k === 'verify' ? 'VERIFY ' + AT.line(l.t.agent.id).slice(0, 60) : AT.line(l.t.agent.id));
     }
   }, 100);

@@ -9,7 +9,7 @@ const main = read('main.js'), app = read('docs/companion/app.js'), comp = read('
 (async () => {
   // ---------- The reply being written stays in its own chat
   const hud = read('renderer/hud.js');
-  assert.ok(hud.includes("current = { requestId, view, text: '', persona: p, convId: conv.id };") && hud.includes('if (live) live.hidden = !!current?.convId && current.convId !== conv?.id;'));
+  assert.ok(/current = \{ requestId, view, text: '', persona: p, convId: conv\.id(, regen: !!regenerate)? \};/.test(hud) && hud.includes('if (live) live.hidden = !!current?.convId && current.convId !== conv?.id;'));
   ok('switching chats while one is answering no longer shows its typing in the other chat');
 
   // ---------- Typing on the phone

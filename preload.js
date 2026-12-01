@@ -206,6 +206,7 @@ contextBridge.exposeInMainWorld('nexus', {
   lumina: { image: id => call('lumina:image', id), save: id => call('lumina:save', id) },   // 4.4.0 Solis
   agentTasks: { list: () => call('tasks:list'), start: o => call('tasks:start', o), stop: id => call('tasks:stop', id), stopAll: () => call('tasks:stopAll'), dismiss: id => call('tasks:dismiss', id), clear: () => call('tasks:clear'), open: () => call('tasks:open'), agents: () => call('tasks:agents'), onChanged: on('tasks:changed'), onCount: on('tasks:count') },   // 4.4.3
   dataLoc: { state: () => call('dataloc:state'), choose: () => call('dataloc:choose'), useDefault: () => call('dataloc:default'), reset: () => call('dataloc:reset'), cancel: () => call('dataloc:cancel'), restart: () => call('dataloc:restart'), show: () => call('dataloc:show'), onAsk: on('dataloc:ask') },   // 4.4.3
+  hacker: { open: () => call('hacker:open') },   // 4.4.4
   lattice: { set: (convId, lattice) => call('lattice:set', { convId, lattice }) },
   report: { week: () => call('report:week'), save: rect => call('report:save', rect) },   // 4.3.0
   events: { state: () => call('events:state'), onChanged: on('events:changed') },   // 4.3.0
@@ -235,7 +236,8 @@ contextBridge.exposeInMainWorld('nexus', {
     cancel: id => call('voice:cancel', { id }),
     note: (audio, mime, seconds) => call('voice:note', { audio, mime, seconds }), noteAudio: id => call('voice:noteAudio', id),   // 3.12
     transcribe: (audio, mime, engine, seconds) => call('voice:transcribe', { audio, mime, engine, seconds }), speechInfo: () => call('voice:speechInfo'), speechUsage: () => call('voice:speechUsage'),
-    speak: (text, purpose, persona, render = false) => call('voice:speak', { text, purpose, persona, render }),
+    speak: (text, purpose, persona, render = false, more = {}) => call('voice:speak', { text, purpose, persona, render, ...more }),
+    chunks: (text, purpose) => call('voice:chunks', { text, purpose }),
     openSpokenContent: () => call('open:spokenContent'),
     stopSpeaking: () => call('voice:stopSpeaking'),
     systemVoices: () => call('voice:systemVoices'),

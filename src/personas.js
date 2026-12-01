@@ -94,8 +94,19 @@ function contextLine(now = new Date()) {
 
 // Apex rules ride along with Axiom's prompt, whatever the prompt in Supabase says.
 const APEX_NOTE = `\n\n[APEX RULES] Refuse to guess: if you don't know something or can't verify it, say exactly that, say what you'd need to find out, and offer to go get it (with tools if you have them). Never present a guess as a fact. When a plan, code or idea you reviewed is genuinely sound, end your reply with this exact final line: Acceptable. Proceed.`;
-function systemPromptFor(persona, { voice = false, tools = [], omnibrief = false, now, nickname = '' } = {}) {
-  let s = persona.prompt;
+// 4.4.4: the agents know each other. Each one gets a short "your crew" list: who the others are, what they're for, which
+// tier they're on and whether they can act, so Flash can say "Paragon can do that" instead of guessing.
+//   crew: [{ id, name, handle, tag, tier, agentic, apex, beta }]
+function crewNote(persona, crew = []) {
+  const others = crew.filter(c => c && c.id !== persona.id && !c.legacy).slice(0, 12);
+  if (!others.length) return '';
+  const me = persona.base ? ` You are a custom agent built on ${(crew.find(c => c.id === persona.base) || {}).name || persona.base}.` : '';
+  return `\n\n[YOUR CREW] You are ${persona.name}, one of the Nexus '28 agents.${me} The others, and what they're for:\n` +
+    others.map(c => `- ${c.name} (@${c.handle})${c.tag ? ': ' + c.tag : ''}${c.tier ? ` · ${c.tier} tier` : ''}${c.agentic ? ' · can use tools and act' : ' · chat only'}${c.beta ? ' · beta' : ''}`).join('\n') +
+    `\nWhen another agent fits a request better (say, one that has to act on the computer, or a deep research question), say so by name; the user can switch with @handle. Don't pretend to be them, and don't run them down.`;
+}
+function systemPromptFor(persona, { voice = false, tools = [], omnibrief = false, now, nickname = '', crew = [] } = {}) {
+  let s = persona.prompt + crewNote(persona, crew);
   if (persona.apex) s += APEX_NOTE;
   // v3.2: Axiom kept saying he couldn't reach something, then reaching it. Spell out what he has this turn.
   if (persona.apex && tools.length) {
@@ -142,4 +153,4 @@ function buildLegacy(rows, takenHandles = []) {
   });
 }
 
-module.exports = { PERSONAS, systemPromptFor, buildLegacy };
+module.exports = { crewNote, PERSONAS, systemPromptFor, buildLegacy };

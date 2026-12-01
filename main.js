@@ -143,6 +143,8 @@ function allPersonas() {
 }
 // 4.4.1 Model settings from Apoji Admin: who sees an agent (everyone / beta testers / admins / the owner / nobody) and
 // whether it carries the BETA label. Custom agents follow their base agent. Axiom keeps its own rules (the Axiom page).
+// 4.4.4 who's who, for each agent's [YOUR CREW] note
+const crewOf = all => all.filter(p => !p.legacy && !p.custom).map(p => ({ id: p.id, name: p.name, handle: p.handle, tag: p.tag, tier: access.tierOf(p).label, agentic: !!p.agentic, apex: !!p.apex, beta: !!p.beta, legacy: false }));
 function agentStage(list) {
   const AS = cloud?.agentSettings || {}; if (!Object.keys(AS).length) return list;
   const acc = cloud?.account?.() || {}, owner = !!acc.owner, admin = owner || !!acc.admin, tester = admin || !!acc.beta;
@@ -150,6 +152,9 @@ function agentStage(list) {
   // 4.4.2: classic models are matched by their prompt's name; custom agents follow their base agent
   const byPrompt = {}; for (const c of Object.values(AS)) if (c.prompt_name) byPrompt[c.prompt_name] = c;
   const cfgOf = p => p.legacy ? byPrompt[p.promptName || p.name] : AS[p.base || p.id];
+  // 4.4.4: the menu order set in Apoji Admin (agents without a place keep theirs, after the ones that have one)
+  const sortOf = (p, i) => { const c = cfgOf(p); return c && c.sort != null && !p.custom && !p.release ? c.sort : 1000 + i; };
+  list = list.map((p, i) => [p, sortOf(p, i)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   return list.filter(p => { const c = !p.apex && cfgOf(p); return !c || can(c.stage || 'all'); })
     .map(p => {
       const c = cfgOf(p); if (!c) return p;
@@ -422,11 +427,16 @@ function broadcast(channel, data) {
 // you see what's behind clearly (the same as on Windows), and the slider sets how much.
 // 4.0.6: Frosted keeps the blur (Mac vibrancy, Windows 11 acrylic) while still letting the slider decide how much shows.
 function glassState() { const st = store.getSettings(), on = st.glassOn === undefined ? (+st.glass || 0) > 0 : !!st.glassOn; const see = on ? +(st.glass || 0) : 0; return { see, frost: see > 0 && !!st.frost }; }
+// 4.4.4 Windows: a see-through (transparent) window there has no blur and Windows draws its own square corners and
+// shadow behind ours, which looked like corners on top of corners. So on Windows our big windows are normal windows
+// with Windows 11's own rounded corners, and see-through uses Windows' acrylic material (real frosted glass) instead.
+const winFrame = () => WIN ? { transparent: false, backgroundColor: '#05090a', roundedCorners: true } : {};
+function winMaterial(w, see) { if (!WIN || !w || w.isDestroyed()) return; try { w.setBackgroundMaterial?.(see ? 'acrylic' : 'none'); w.setBackgroundColor(see ? '#00000000' : '#05090a'); } catch (e) { log('windows material', e.message); } }
 function applyGlass() {
   if (!hud || hud.isDestroyed()) return;
   const { see, frost } = glassState();
   if (process.platform === 'darwin') { try { hud.setVibrancy(see > 0 && !frost ? null : 'under-window'); } catch {} }
-  else if (WIN) { try { hud.setBackgroundMaterial?.(frost ? 'acrylic' : 'none'); } catch {} }
+  else if (WIN) winMaterial(hud, see > 0 || frost);
 }
 // 4.3.1: the chat window remembers its size (and where it was) between launches. A saved spot that's no longer on any
 // screen (a monitor was unplugged) is ignored and the window opens centered at the saved size.
@@ -447,7 +457,7 @@ function createHud() {
     width, height, x, y,
     show: false, frame: false, transparent: true, resizable: true, minWidth: 620, minHeight: 440,
     hasShadow: true, fullscreenable: false, skipTaskbar: !WIN, alwaysOnTop: true,   // 3.6: Windows shows it in the taskbar while it's open
-    vibrancy: 'under-window', visualEffectState: 'active', backgroundColor: '#00000000', webPreferences
+    vibrancy: 'under-window', visualEffectState: 'active', backgroundColor: '#00000000', webPreferences, ...winFrame()
   });
   hud.on('resize', hudKeep); hud.on('move', hudKeep);   // 4.3.1
   hud.setAlwaysOnTop(true, 'floating');
@@ -1395,7 +1405,7 @@ async function runChatCore(args) {
       request: {
         provider: route.provider, model: route.model, baseUrl: route.baseUrl,
         key: route.key, extraHeaders: route.extraHeaders, appleFM,
-        system: systemPromptFor(persona, { voice: !!voiceMode, tools: toolset.labels, omnibrief: s.omnibrief, nickname: nicknameOf(s) }) + featureBlock + featurekit.handoffNote(targets) + systemExtra + (confOn ? CONF_NOTE : '')
+        system: systemPromptFor(persona, { voice: !!voiceMode, tools: toolset.labels, omnibrief: s.omnibrief, nickname: nicknameOf(s), crew: crewOf(all) }) + featureBlock + featurekit.handoffNote(targets) + systemExtra + (confOn ? CONF_NOTE : '')
       },
       messages, tools: toolset.tools, routes: toolset.routes,
       exec: async (name, a, { routes, signal }) => {
@@ -1769,17 +1779,17 @@ async function transcribeAudio({ audio, mime, engine = '', seconds = 0 }) {
     return { ok: true, text };
   } catch (err) { return { ok: false, error: err.message }; }
 }
-ipcMain.handle('voice:speak', async (_e, { text, purpose, persona, render = false }) => {
+ipcMain.handle('voice:speak', async (_e, { text, purpose, persona, render = false, clean = false, prev = '', next = '' }) => {
   const s = { ...store.getSettings().voice };
   if (purpose === 'read' && s.readAloud !== 'reply') s.tts = 'system'; // read-aloud → macOS System Voice (Siri)
   // Per-agent voice for whichever engine is speaking.
   const av = persona && s.agentVoices?.[persona]?.[s.tts];
   if (av) { if (s.tts === 'system') s.systemVoice = av; else if (s.tts === 'elevenlabs') s.elevenVoice = av; else if (s.tts === 'openai') s.openaiVoice = av; }
-  const say = voice.speakable(text);
+  const say = clean ? String(text || '').slice(0, 4000) : voice.speakable(text);   // 4.4.4: clean = one piece from voice:chunks
   if (!say) return { ok: true, done: true };
   try {
     if (s.tts === 'elevenlabs') {
-      const r = await voice.ttsElevenLabs({ key: store.getKey('elevenlabs'), voice: s.elevenVoice, text: say });
+      const r = await voice.ttsElevenLabs({ key: store.getKey('elevenlabs'), voice: s.elevenVoice, text: say, prev, next });
       return { ok: true, audio: new Uint8Array(r.audio), mime: r.mime };
     }
     if (s.tts === 'openai') {
@@ -1811,6 +1821,12 @@ async function phoneTts({ text, agent }) {
   return { id, mime: r.mime, bytes: r.audio.length };
 }
 const ttsLabel = () => { const s = store.getSettings().voice; return s.tts === 'elevenlabs' && store.getKey('elevenlabs') ? 'ElevenLabs' : s.tts === 'openai' && store.getKey('openai') ? `OpenAI · ${s.openaiVoice}` : `macOS · ${s.systemVoice || 'System Voice'}`; };
+// 4.4.4: the spoken text in pieces (cloud voices play them one after another, the next one fetched while one plays)
+ipcMain.handle('voice:chunks', (_e, { text, purpose }) => {
+  const s = store.getSettings().voice, engine = purpose === 'read' && s.readAloud !== 'reply' ? 'system' : s.tts;
+  const say = voice.speakable(text);
+  return { engine, chunks: engine === 'elevenlabs' || engine === 'openai' ? voice.speechChunks(say) : [say].filter(Boolean) };
+});
 ipcMain.handle('voice:stopSpeaking', () => { voice.stopSpeaking(); return true; });
 ipcMain.handle('voice:systemVoices', () => voice.listSystemVoices());
 
@@ -2062,7 +2078,8 @@ async function saveFeedback({ type, text, includeInfo, feature, channel = 'app' 
 ipcMain.handle('feedback:mine', async () => {
   if (!cloud.session) return { ok: true, reports: [], signedIn: false };
   try {
-    const reports = await cloud.authedGet('feedback_reports?select=id,kind,title,body,status,created_at,updated_at,reply_at,user_seen_at&order=updated_at.desc&limit=30');
+    // 4.4.4: only your own (admins can read everyone's, so "Your reports" listed other people's too)
+    const reports = await cloud.authedGet(`feedback_reports?select=id,kind,title,body,status,created_at,updated_at,reply_at,user_seen_at&user_id=eq.${encodeURIComponent(cloud.session.user.id)}&order=updated_at.desc&limit=30`);
     const ids = reports.map(r => r.id);
     const replies = ids.length ? await cloud.authedGet(`feedback_replies?select=id,report_id,author_name,is_staff,body,created_at&report_id=in.(${ids.join(',')})&order=id`) : [];
     return { ok: true, signedIn: true, reports: reports.map(r => ({ ...r, replies: replies.filter(x => x.report_id === r.id), unread: !!r.reply_at && (!r.user_seen_at || r.reply_at > r.user_seen_at) })) };
@@ -2179,7 +2196,15 @@ function betaEvent(feature, kind = 'use', note = null) {
     cloud.write('POST', 'beta_events', { feature, kind, platform: process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'other', note: note ? String(note).slice(0, 500) : null }, 'return=minimal').catch(() => {});
   } catch {}
 }
-ipcMain.on('win:ctl', (e, a) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w === hud) return; if (a === 'close') w.close(); else if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize(); });
+ipcMain.on('win:ctl', (e, a) => {
+  const w = BrowserWindow.fromWebContents(e.sender); if (!w) return;
+  if (w === hud) {   // 4.4.4: the chat window's own minimize / maximize (closing it still just hides it)
+    if (a === 'min') { if (process.platform === 'darwin' && !hud.isMinimizable()) hud.hide(); else hud.minimize(); }
+    else if (a === 'max') { hud.isMaximized() ? hud.unmaximize() : hud.maximize(); }
+    return;
+  }
+  if (a === 'close') w.close(); else if (a === 'min') w.minimize(); else if (a === 'max') w.isMaximized() ? w.unmaximize() : w.maximize();
+});
 // 4.4.3 Agent Tasks: several at once, run by this process (src/agenttasks.js), shown in their own window like the mind
 // map (renderer/tasks.html). Started by the command (Nex—plexiagent{lentintity_findNeodela}\sudo.cloudgather.TASK[00:05:00]),
 // by asking ("Hey Nexus, start a task for 5 minutes"), or by an agent (agent_task_start).
@@ -2189,9 +2214,10 @@ const ATask = require('./src/agenttasks');
 function agentTasksInit() {
   if (agentTasks) return agentTasks;
   agentTasks = new ATask.AgentTasks({ file: path.join(store.dir(), 'agenttasks.json'),
-    onChange: list => { if (tasksWin && !tasksWin.isDestroyed()) tasksWin.webContents.send('tasks:changed', list); broadcast('tasks:count', list.filter(t => ['run', 'verify'].includes(t.status.k)).length); },
+    onChange: list => { if (tasksWin && !tasksWin.isDestroyed()) tasksWin.webContents.send('tasks:changed', list); broadcast('tasks:count', list.filter(t => ['run', 'verify'].includes(t.status.k)).length); companion?.mark('status'); },
     onEnd: t => { if (tasksWin && !tasksWin.isDestroyed() && tasksWin.isVisible() && tasksWin.isFocused()) return;
-      const ok = t.status.k === 'ok'; notify(`${t.agent.name} Agent Task ${ok ? 'succeeded' : 'failed'}`, `${t.label} task${ok ? '' : ' (it didn\'t pass its checks)'}. Open Agent Tasks to see it.`); } });
+      if (t.status.k === 'stop') return;
+      const ok = t.status.k === 'ok'; notify(`${t.agent.name} Agent Task ${ok ? 'succeeded' : 'failed'}`, `${humanMs(t.ms)} task${ok ? '' : ' (it didn\'t pass its checks)'}. Open Agent Tasks to see it.`); } });
   return agentTasks;
 }
 // which agent: '' = the one you're on; otherwise a name or @handle ("neodela", "Neodela", "@lyte", "Nexus '28 Paragon")
@@ -2214,7 +2240,7 @@ function startAgentTasks({ ms, agent = '', current = '', count = 1, source = 'co
 function openTasksWindow(inactive = false) {
   if (tasksWin && !tasksWin.isDestroyed()) { if (!tasksWin.isVisible()) inactive ? tasksWin.showInactive() : tasksWin.show(); else if (!inactive) tasksWin.focus(); return true; }
   const b = store.getSettings().tasksBounds, ok = b && screen.getAllDisplays().some(d => b.x >= d.bounds.x - 50 && b.y >= d.bounds.y - 50 && b.x < d.bounds.x + d.bounds.width - 100 && b.y < d.bounds.y + d.bounds.height - 60);
-  tasksWin = new BrowserWindow({ width: ok ? b.width : 760, height: ok ? b.height : 620, ...(ok ? { x: b.x, y: b.y } : {}), minWidth: 460, minHeight: 360, title: 'Agent Tasks', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences });
+  tasksWin = new BrowserWindow({ width: ok ? b.width : 760, height: ok ? b.height : 620, ...(ok ? { x: b.x, y: b.y } : {}), minWidth: 460, minHeight: 360, title: 'Agent Tasks', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
   tasksWin.loadFile(path.join(__dirname, 'renderer', 'tasks.html'));
   tasksWin.once('ready-to-show', () => { if (tasksWin && !tasksWin.isDestroyed()) inactive ? tasksWin.showInactive() : tasksWin.show(); });
   let keepT = null; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => { if (tasksWin && !tasksWin.isDestroyed()) store.setSettings({ tasksBounds: tasksWin.getBounds() }); }, 400); };
@@ -2230,12 +2256,23 @@ ipcMain.handle('tasks:dismiss', (_e, id) => agentTasksInit().dismiss(String(id))
 ipcMain.handle('tasks:clear', () => { agentTasksInit().clear(); return true; });
 ipcMain.handle('tasks:open', () => openTasksWindow(false));
 ipcMain.handle('tasks:agents', () => allPersonas().filter(p => !p.legacy).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color, gradient: p.gradient || null })));
+// 4.4.4 Hacker Typer: a just-for-fun terminal in its own window (renderer/hacker.html). Nothing in it runs anything.
+let hackerWin = null;
+ipcMain.handle('hacker:open', () => {
+  if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); return true; }
+  hackerWin = new BrowserWindow({ width: 900, height: 600, minWidth: 480, minHeight: 320, title: 'Hacker Typer', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
+  hackerWin.loadFile(path.join(__dirname, 'renderer', 'hacker.html'));
+  hackerWin.once('ready-to-show', () => { if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); } });
+  hackerWin.on('closed', () => { hackerWin = null; });
+  recordMetric('feature', {});
+  return true;
+});
 // 3.9: a mind map of your chats, in its own window (src/mindmap.js builds it; renderer/mindmap.html draws it)
 let mindWin = null;
 ipcMain.handle('mindmap:open', () => {
   if (mindWin && !mindWin.isDestroyed()) { mindWin.show(); mindWin.focus(); return true; }
   // 4.0.4: looks like the Nexus window (rounded, no system title bar), not a standard window
-  mindWin = new BrowserWindow({ width: 1180, height: 780, minWidth: 640, minHeight: 460, title: 'Mind map of your chats', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences });
+  mindWin = new BrowserWindow({ width: 1180, height: 780, minWidth: 640, minHeight: 460, title: 'Mind map of your chats', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
   mindWin.loadFile(path.join(__dirname, 'renderer', 'mindmap.html'));
   mindWin.once('ready-to-show', () => mindWin.show());
   mindWin.on('closed', () => { mindWin = null; });
@@ -3343,7 +3380,10 @@ function phoneExtra() {
   return { approvals, missionLive: live, brief: dailyBriefCard(), report,
     spacesLive: spaces.filter(x => !x.builtin).slice(0, 8).map(x => spaceLive(x.id)).filter(Boolean),   // 4.3.1: your own Spaces (not Routines, Missions, Phone)
     focus: (() => { const f = focus.state(); return f.on ? { phase: f.phase, task: f.task || '', left: f.left, endsAt: f.endsAt, paused: f.paused, block: f.block, blocks: f.blocks, minutes: f.minutes } : null; })(),   // 4.3.1 Focus timer in N28C
-    remote: { on: !!ph.remote, peek: !!ph.peek, platform: process.platform } };
+    remote: { on: !!ph.remote, peek: !!ph.peek, platform: process.platform },
+    // 4.4.4 Agent Tasks on N28C: what's running (and the last few finished), plus who can do one
+    tasks: (() => { try { return agentTasksInit().list().slice(-10).map(t => ({ id: t.id, agent: t.agent, label: t.label, ms: t.ms, at: t.at, eff: t.eff, verifyMs: t.verifyMs, fail: t.fail || null, failAt: t.failAt || null, stoppedAt: t.stoppedAt || null, source: t.source, k: t.status.k })); } catch { return []; } })(),
+    taskAgents: allPersonas().filter(p => !p.legacy && !p.apex).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color })) };
 }
 const missionSteps = { id: null, list: [] };
 function missionStepLog(st) {
@@ -3383,6 +3423,9 @@ async function phoneAct(op, m) {
     if (m.event === 'chat' && n < 60) { store.setSettings({ phoneCredit: { day, n: n + 1 } }); recordMetric('chat', { phone: true }); }
     return {};
   }
+  // 4.4.4 Agent Tasks from N28C (they're only a show on your computer, so no "Remote actions" switch needed)
+  if (op === 'task_start') { const r = startAgentTasks({ ms: Math.round(Math.max(0.1, Math.min(1440, +m.minutes || 5)) * 60e3), agent: String(m.agent || ''), current: store.getSettings().activePersona || '', count: Math.max(1, Math.min(8, +m.count || 1)), source: 'phone' }); if (!r.ok) throw new Error(r.error); companion.mark('status'); return { n: r.tasks.length, agent: r.agent.name }; }
+  if (op === 'task_stop') { agentTasksInit().stop(String(m.id || '')); companion.mark('status'); return {}; }
   if (op === 'focus_start') { needRemote(); const r = focus.start({ minutes: Math.max(5, Math.min(120, +m.minutes || 25)), task: String(m.task || '').slice(0, 80) }); broadcast('focus:state', focus.state()); return { focus: !!r }; }
   if (op === 'focus_stop') { needRemote(); focus.stop(false); broadcast('focus:state', focus.state()); return {}; }
   if (op === 'music') { needRemote(); const a = ['play', 'pause', 'playpause', 'next', 'previous'].includes(m.action) ? m.action : 'playpause'; return { text: await mediaKit().control(a, '') }; }
@@ -4626,6 +4669,9 @@ app.whenReady().then(() => {
   setInterval(() => refreshApex(true), 5 * 60e3);
   setInterval(() => { const day = axiomData?.briefingDue(); if (day && apexOn()) { axiomData.setBriefing({ lastDay: day }); runAxiomBriefing({ why: 'schedule' }).catch(e => log('briefing', e.message)); } }, 60e3);
   setTimeout(checkLocalPlan, 20e3); setInterval(checkLocalPlan, 5 * 60e3);   // 4.4.3 Local connection → your own data folder
+  // 4.4.4: this computer keeps a card for N28C's "Your computers" list, so it stays listed (greyed out) while it's off
+  const deviceCheckIn = () => { try { if (!cloud?.session || !companion?.enabled?.()) return; const d = thisDevice(); companion.put('device:' + d.id, { ...d, seen: Date.now(), version: app.getVersion() }).catch(() => {}); } catch {} };
+  setTimeout(deviceCheckIn, 30e3); setInterval(deviceCheckIn, 10 * 60e3);
   setInterval(() => cloud.syncLive(app.getVersion()).then(changed => { if (changed) { broadcastCloud(); companion?.mark('status'); } deliverBroadcasts(); }), 60e3);
   setTimeout(() => cloud.syncLive(app.getVersion()).then(changed => { if (changed) broadcastCloud(); deliverBroadcasts(); }), 15e3);
   setInterval(() => cloud.logActivity('desktop', app.getVersion()).then(r => { if (r) broadcastCloud(); }), 3 * 3600e3);
