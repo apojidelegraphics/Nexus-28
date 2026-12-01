@@ -32,7 +32,7 @@
     el.innerHTML = `<div class="at-head"><b title="${esc(t.agent.name)} Agent Task · ${esc(t.label)}">▸ <i class="${g ? 'g' : ''}">${esc(t.agent.name)}</i></b><span class="at-len">${esc(t.label)}</span>
         <span class="at-status s-${st.k}">${STATUS[st.k]}</span><span class="at-pct">${st.p.toFixed(1)}%</span>${ended(st.k) ? '' : '<button class="at-stop" data-stop>Stop</button>'}<button class="at-x" data-x title="Remove">✕</button></div>
       <pre></pre><div class="at-bar"><i style="width:${st.p}%"></i></div>
-      <div class="at-meta"><span>${t.source === 'asked' ? 'Asked for' : t.source === 'agent' ? 'Started by the agent' : t.source === 'window' ? 'Started here' : t.source === 'phone' ? 'From your phone' : 'Command'}</span><span>${new Date(t.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span></div>
+      <div class="at-meta"><span>${t.source === 'asked' ? 'Asked for' : t.source === 'agent' ? 'Started by the agent' : t.source === 'window' ? 'Started here' : t.source === 'phone' ? 'From your phone' : t.source === 'handoff' ? `<span class="at-from">⇄ ${t.from ? 'Handed off from ' + esc(t.from) : 'Hand-off Delegation'}</span>` : 'Command'}</span><span>${new Date(t.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span></div>
       ${ended(st.k) ? `<div class="at-done">${esc(doneText(t, st.k))}</div>` : ''}`;
     return el;
   }
@@ -98,12 +98,35 @@
     $('newForm').hidden = true;
   };
 
+  // ---------- 4.5.0 Hand-off Delegation
+  let ho = { on: false, range: 'medium', agents: [] }, hoAll = [];
+  function paintHo() {
+    $('hoBtn').classList.toggle('on', !!ho.on);
+    $('hoBtn').lastChild.textContent = ho.on ? 'Hand-off on' : 'Hand-off';
+    $('hoToggle').textContent = ho.on ? 'Stop Hand-off' : 'Start Hand-off';
+    $('hoRange').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === ho.range));
+    $('hoAgents').innerHTML = hoAll.map(a => `<button type="button" class="ag ${!ho.agents.length || ho.agents.includes(a.id) ? 'on' : ''}" data-a="${esc(a.id)}" style="--c:${esc(a.color || 'var(--accent)')}">${esc(a.name)}</button>`).join('');
+  }
+  async function loadHo() { try { const r = await api.agentTasks.handoff(); ho = r.handoff || ho; hoAll = r.agents || []; paintHo(); } catch { /* older main */ } }
+  async function setHo(patch) { const r = await api.agentTasks.handoff(patch); if (r?.handoff) { ho = r.handoff; paintHo(); } }
+  $('hoBtn').onclick = () => { $('hoBar').hidden = !$('hoBar').hidden; if (!$('hoBar').hidden) loadHo(); };
+  $('hoToggle').onclick = () => setHo({ on: !ho.on });
+  $('hoRange').onclick = e => { const b = e.target.closest('[data-r]'); if (b) setHo({ range: b.dataset.r }); };
+  $('hoAgents').onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    let list = ho.agents.length ? [...ho.agents] : hoAll.map(a => a.id);
+    list = list.includes(b.dataset.a) ? list.filter(x => x !== b.dataset.a) : [...list, b.dataset.a];
+    if (!list.length) return;   // at least one
+    setHo({ agents: list.length === hoAll.length ? [] : list });
+  };
+  loadHo();
+
   async function load() {
     const r = await api.agentTasks.list(); skew = (r.now || Date.now()) - Date.now(); tasks = r.tasks || [];
     try { window.NexusTheme?.apply(r.settings || {}); } catch { /* default look */ }
     paint();
   }
-  api.agentTasks.onChanged(list => { tasks = list || []; paint(); });
+  api.agentTasks.onChanged(list => { tasks = list || []; paint(); loadHo(); });
   api.onSettings?.(s => { try { window.NexusTheme?.apply(s); } catch { /* fine */ } });
   load();
   window.addEventListener('focus', load);

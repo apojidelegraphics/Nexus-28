@@ -5,6 +5,8 @@ const web = require('./web');
 const weather = require('./weather');
 const spotifyKit = require('./spotify');
 const TASK_WANTS = /\b(agent\s+)?tasks?\b/i;   // 4.4.3 Agent Tasks
+const SMART_WANTS = /\b(lights?|lamp|switch|plug|thermostat|temperature|heat|cool|fan|garage|door|lock|unlock|alarm|scene|goodnight|good night|blinds|curtains?|vacuum|smart home|home assistant)\b/i;   // 4.5.0
+const smart = require('./smarthome');
 const JOT_WANTS = /\b(jot|jots|jotted|note (this|that|it) down|write (this|that|it) down|my notes)\b/i;   // 4.3.0
 const MEDIA_WANTS = /\b(music|song|songs|playing|play|pause|skip|next track|album|artist|playlist|apple music|itunes|now playing|what'?s on|listening)\b/i;   // 4.2.0
 
@@ -129,6 +131,11 @@ const DEFS = {
   jots_list: { description: "List the user's recent jots (quick notes saved in Jots & Docs), newest first.", parameters: { type: 'object', properties: { query: { type: 'string', description: 'Optional words to filter by' } } }, jots: true },
   agent_task_start: { description: 'Start one or more Agent Tasks (the code-stream background tasks the user can watch in the Agent Tasks window). Use when the user asks you to start, run or launch a task or agent task for some time. They are visual only: nothing real is done.', parameters: { type: 'object', properties: { minutes: { type: 'number', description: 'How long, in minutes (0.1 to 1440)' }, agent: { type: 'string', description: 'Which agent does it (flash, lyte, neodela, solis, paragon, or empty for you)' }, count: { type: 'integer', description: 'How many to start at once (1 to 8)' } }, required: ['minutes'] }, tasks: true },
   jot_add: { description: 'Save a short note to the user\'s Jots (Jots & Docs). Use when they ask you to jot, note down or write something down.', parameters: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] }, jots: true },
+  // 4.5.0 Smart home (high beta): Home Assistant
+  smart_home_list: { description: "List the user's smart home devices from Home Assistant (lights, switches, scenes, thermostats, locks, covers, sensors) with their current state. Filter by words like \"kitchen\" or \"light\".", parameters: { type: 'object', properties: { filter: { type: 'string' } } }, smart: true },
+  smart_home_control: { description: 'Control a Home Assistant device: on, off, toggle, open, close, stop, lock, unlock, arm_home, arm_away, disarm, activate (scene), run (script), set_temperature, brightness, play, pause, start, dock. Use the entity id from smart_home_list. Locks, garage doors, gates and alarms always ask the user first.',
+    parameters: { type: 'object', properties: { entity_id: { type: 'string' }, action: { type: 'string', enum: Object.keys(smart.ACTIONS) }, temperature: { type: 'number' }, brightness: { type: 'integer', description: '1-100 percent' }, name: { type: 'string', description: 'The device\'s friendly name' } }, required: ['entity_id', 'action'] },
+    smart: true, confirmIf: a => !a || smart.sensitive(a.entity_id, a.name) },
   reminders_create: {
     description: 'Create an Apple Reminder, optionally with a due date/time.',
     parameters: { type: 'object', properties: { title: { type: 'string' }, due: { type: 'string', description: 'ISO date/time, local time' }, notes: { type: 'string' } }, required: ['title'] },
@@ -161,6 +168,7 @@ function builtinNames({ agentic, settings, helperBuilt, recall, text = '', platf
   }
   if (agentic || JOT_WANTS.test(String(text || ''))) names.push('jots_list', 'jot_add');   // 4.3.0
   if (TASK_WANTS.test(String(text || ''))) names.push('agent_task_start');   // 4.4.3
+  if (settings.smartHome?.connected && settings.smartHome?.enabled !== false && settings.smartHome?.allowed && (agentic || SMART_WANTS.test(String(text || '')))) names.push('smart_home_list', 'smart_home_control');   // 4.5.0 (high beta)
   if (settings.clipboard?.history !== false && (agentic || wantsClipboard(text))) names.push('clipboard_history');
   const win = platform === 'win32';   // 3.5: the same tools on Windows (no Shortcuts there)
   if ((mac || win) && settings.files?.enabled !== false && (agentic || wantsFiles(text))) names.push('find_files', 'read_file');
@@ -193,6 +201,8 @@ function describe(name, args, route) {
     case 'lumina_render': return { label: 'Making a picture (LuminaRender)', detail: String(args.prompt || '').slice(0, 90) };
     case 'jots_list': return { label: 'Reading your jots', detail: args.query || '' };
     case 'agent_task_start': return { label: 'Starting an Agent Task', detail: `${args.count > 1 ? args.count + ' × ' : ''}${args.minutes} min${args.agent ? ' · ' + args.agent : ''}` };
+    case 'smart_home_list': return { label: 'Checking your smart home', detail: String(args.filter || '') };
+    case 'smart_home_control': return { label: `Smart home: ${String(args.action || '').replace(/_/g, ' ')}`, detail: String(args.name || args.entity_id || '') };
     case 'jot_add': return { label: 'Jotting a note', detail: String(args.text || '').slice(0, 80) };
     case 'media_now_playing': return { label: 'Checking what’s playing', detail: '' };
     case 'media_controls': return { label: 'Controlling music', detail: `${args.action || ''}${args.app ? ' · ' + args.app : ''}` };
@@ -241,12 +251,20 @@ function describe(name, args, route) {
     }
   }
 }
-function needsConfirm(name, route) {
+function needsConfirm(name, route, args) {
+  if (DEFS[name]?.confirmIf) return !!DEFS[name].confirmIf(args);   // 4.5.0: smart home asks only for locks, garage doors, gates and alarms
   if (DEFS[name]) return !!(DEFS[name].write || DEFS[name].confirm);
   return !!route?.confirm;
 }
 
-async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina, tasks }) {
+async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina, tasks, smartHome }) {
+  if (DEFS[name]?.smart) {   // 4.5.0
+    if (!smartHome) return { content: 'Smart home isn’t connected (Settings → Home → Smart home).', error: true };
+    try {
+      if (name === 'smart_home_list') { const l = await smartHome.list(args.filter); return { content: smart.describeList(l), activity: { summary: `${l.length} device${l.length === 1 ? '' : 's'}` } }; }
+      const r = await smartHome.control(args.entity_id, args.action, args); return { content: `Done: ${r.action} ${r.entity}.`, activity: { summary: `${r.action} · ${r.entity}` } };
+    } catch (e) { return { content: e.message, error: true }; }
+  }
   if (DEFS[name]?.tasks) {   // 4.4.3
     if (!tasks) return { content: 'Agent Tasks aren’t available here.', error: true };
     const min = Math.max(0.1, Math.min(1440, +args.minutes || 0));

@@ -140,7 +140,9 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     </div>`;
   }
   function renderAgentMenu() {
-    const beta = personas.filter(p => p.beta && !p.legacy), core = personas.filter(p => !p.legacy && !p.beta), legacy = personas.filter(p => p.legacy);
+    // 4.5.0: a classic model the Apoji Team moved above the last agent (Apoji Admin → Menu order) shows with the agents
+    const lastCore = personas.reduce((m, p, i) => !p.legacy && !p.beta ? i : m, -1);
+    const beta = personas.filter(p => p.beta && !p.legacy), core = personas.filter((p, i) => (!p.legacy && !p.beta) || (p.legacy && i < lastCore)), legacy = personas.filter((p, i) => p.legacy && i >= lastCore);
     const legacyActive = active().legacy;
     const open = legacyOpen == null ? legacyActive : legacyOpen;
     $('agentMenu').innerHTML = (beta.length ? `<div class="am-section beta">BETA AGENTS</div>${beta.map(p => agentRow(p, '')).join('')}<div class="am-section">AGENTS</div>` : '') +
@@ -1560,6 +1562,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (a === 'mindmap') return api.mindmap.open();
     if (a === 'tasks') return api.agentTasks.open();   // 4.4.3
     if (a === 'hacker') return api.hacker.open();      // 4.4.4
+    if (a === 'family') { window.NexusHome?.open('family'); return settings.open('home'); }   // 4.5.0
     if (a === 'focus') return openFocus(b);
     if (a === 'write') return writePanel.open();
     if (a === 'meeting') return meetingPanel.open();
@@ -1934,7 +1937,10 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Check for updates', () => api.update.check().then(u => { state.update = u; renderBanners(); setTopStatus(u.newer ? `v${u.latest} AVAILABLE` : 'UP TO DATE'); setTimeout(() => setTopStatus('STANDBY'), 2500); }), { icon: '⇪', words: 'update version' });
     if (betaOn('incognito')) add('Actions', 'New incognito chat', () => api.conv.newChat({ incognito: true }), { icon: '🕶', words: 'private incognito secret temporary' });
     add('Actions', 'Mind map of my chats', () => api.mindmap.open(), { icon: '🗺', words: 'mind map graph chats topics overview connections' });
-    add('Actions', 'Hacker Typer', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });
+    add('Actions', 'Family hub', () => { window.NexusHome?.open('family'); settings.open('home'); }, { icon: '❖', words: 'family hub chores lists calendar kids parent home server' });
+    add('Actions', 'Home Server', () => { window.NexusHome?.open('server'); settings.open('home'); }, { icon: '⌂', words: 'home server nas backup always on agents shared models smart home supabase' });
+    add('Actions', 'Nexus Terminal', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });
+    add('Actions', 'Hand-off Delegation (on/off)', async () => { const r = await api.agentTasks.handoff(); const x = await api.agentTasks.handoff({ on: !r.handoff?.on }); toast?.(x.handoff?.on ? `Hand-off Delegation is on${x.started ? ': ' + x.started.agent.name + ' took the first task' : ''}` : 'Hand-off Delegation is off'); if (x.handoff?.on) api.agentTasks.open(); }, { icon: '⇄', words: 'hand off handoff delegation auto agent tasks random chain' });
     add('Actions', 'Agent Tasks', () => api.agentTasks.open(), { icon: '⚡', words: 'agent task tasks running code stream background plexiagent' });
     add('Actions', 'Backlinks for this chat', () => showBacklinks(state.conv.active), { icon: '🔗', words: 'backlinks links related similar chats obsidian' });   // 3.10
     add('Actions', 'Classes…', () => openClasses(), { icon: '🎓', words: 'class classroom teacher student code join teach school' });

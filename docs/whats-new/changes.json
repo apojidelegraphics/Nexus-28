@@ -1,5 +1,24 @@
 [
   {
+    "version": "4.5.0",
+    "date": "2026-12-01",
+    "title": "Nexus at Home: a home server, always-on agents, backups, a family hub and Hand-off Delegation",
+    "highlights": [
+      "Home Server: make one Mac or PC (or a NAS, with node server/index.js) the home server. Your other computers pair with a 6-digit code, and your chats and Spaces live on it (Settings → Home).",
+      "Shared models: the home server shares its Ollama and LM Studio models with every computer. Pick Home Server (shared models) for an agent; if the server is off, Nexus uses this computer's own models.",
+      "Always-on agents keep working on the home server while your other computers sleep: every day at a time, every few minutes, when a folder changes, or from a webhook. They only use your own keys or local models, never the Nexus keys.",
+      "Backups to the home server and/or a folder like Dropbox, iCloud Drive or Google Drive, on a schedule and encrypted with your backup password. Restore one chat or everything.",
+      "Family hub: shared calendar, lists, chores, notes and announcements on the home server, a family screen for a spare tablet, and parent controls (which agents, minutes a day, kid-safe answers).",
+      "Home Supabase: sync your chats through your own supabase.com project with the SQL we include (supabase/home-supabase.sql). No Docker.",
+      "Smart home (high beta): connect Home Assistant and agents can see and control your devices. Locks, garage doors and alarms always ask first.",
+      "Nexus '28 for Safari: ask about a page, summarize it, send a selection, or save it to a Space (safari/README.md to build it).",
+      "Hand-off Delegation (Agent Tasks → Hand-off): when a task finishes, the next one starts on its own with a random agent and length. On N28C too.",
+      "N28C's Agent Tasks panel is redesigned: agent chips, a clean time picker, smaller cards that show how long a task really took, and Clear finished.",
+      "Nexus Terminal follows your app theme, has styled scrollbars, and can scan and open ports, crack, trace, bypass firewalls, decrypt, run matrix rain and a system monitor (all pretend). Auto does it all on its own. Type /help.",
+      "The Apoji Team can place classic models anywhere in the agent menu."
+    ]
+  },
+  {
     "version": "4.4.4",
     "date": "2026-12-01",
     "title": "Agents that know each other, Agent Tasks from your phone, and a better voice",

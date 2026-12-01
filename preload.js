@@ -204,9 +204,12 @@ contextBridge.exposeInMainWorld('nexus', {
   spaceLive: id => call('space:live', id),   // 4.3.0
   jotWindow: { close: () => ipcRenderer.send('jotwin:close') },
   lumina: { image: id => call('lumina:image', id), save: id => call('lumina:save', id) },   // 4.4.0 Solis
-  agentTasks: { list: () => call('tasks:list'), start: o => call('tasks:start', o), stop: id => call('tasks:stop', id), stopAll: () => call('tasks:stopAll'), dismiss: id => call('tasks:dismiss', id), clear: () => call('tasks:clear'), open: () => call('tasks:open'), agents: () => call('tasks:agents'), onChanged: on('tasks:changed'), onCount: on('tasks:count') },   // 4.4.3
+  agentTasks: { list: () => call('tasks:list'), start: o => call('tasks:start', o), stop: id => call('tasks:stop', id), stopAll: () => call('tasks:stopAll'), dismiss: id => call('tasks:dismiss', id), clear: () => call('tasks:clear'), open: () => call('tasks:open'), agents: () => call('tasks:agents'), handoff: patch => call('tasks:handoff', patch), onChanged: on('tasks:changed'), onCount: on('tasks:count') },   // 4.4.3
   dataLoc: { state: () => call('dataloc:state'), choose: () => call('dataloc:choose'), useDefault: () => call('dataloc:default'), reset: () => call('dataloc:reset'), cancel: () => call('dataloc:cancel'), restart: () => call('dataloc:restart'), show: () => call('dataloc:show'), onAsk: on('dataloc:ask') },   // 4.4.3
   hacker: { open: () => call('hacker:open') },   // 4.4.4
+  // 4.5.0 Nexus at Home (src/home.js): home server, Home Supabase, backups, always-on agents, family hub, smart home
+  home: Object.assign(Object.fromEntries(['state', 'role', 'discover', 'pair', 'leave', 'code', 'revoke', 'rename', 'screen', 'sync', 'status', 'models', 'backupSet', 'backupNow', 'backups', 'restore', 'agents', 'agentSave', 'agentDelete', 'agentRun', 'agentsPause', 'family', 'familyOp', 'member', 'sbSave', 'sbSetup', 'sbCheck', 'sbKey', 'sbSync', 'sbCopyNow', 'sbWipe', 'smartSave', 'smartOff', 'smartList', 'pickFolder', 'restart']
+    .map(k => [k, a => call('home:' + k, a)])), { onChanged: on('home:changed') }),
   lattice: { set: (convId, lattice) => call('lattice:set', { convId, lattice }) },
   report: { week: () => call('report:week'), save: rect => call('report:save', rect) },   // 4.3.0
   events: { state: () => call('events:state'), onChanged: on('events:changed') },   // 4.3.0

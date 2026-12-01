@@ -122,7 +122,7 @@ async function runAgent({ chat, request, messages, tools = [], routes = {}, exec
         if (call.args) { const d2 = describe(realName, call.args, route); act.label = d2.label; act.detail = d2.detail; d.label = d2.label; d.detail = d2.detail; }
       }
       let approved = true;
-      if (needsConfirm(realName, route)) {
+      if (needsConfirm(realName, route, call.args || {})) {
         act.status = 'awaiting';
         onEvent({ type: 'activity', activity: { ...act } });
         onEvent({ type: 'status', status: 'awaiting', label: d.label, detail: d.detail });

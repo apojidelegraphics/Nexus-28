@@ -49,14 +49,14 @@ class AgentTasks {
     this.timers.set(t.id, setTimeout(() => { t.endedAt = endTime(t); this.timers.delete(t.id); this.save(); this.onEnd({ ...t, status: statusOf(t, endTime(t) + 1) }); this.changed(); }, Math.min(wait, 2 ** 31 - 1)));
   }
   changed() { this.onChange(this.list()); }
-  start({ ms, agent, source = 'command' } = {}) {
+  start({ ms, agent, source = 'command', from = '' } = {}) {
     ms = Math.round(+ms || 0);
     if (!(ms >= 1000)) throw new Error('Give it some time, e.g. 1 minute.');
     if (ms > MAX_MS) throw new Error('Agent Tasks run for 24 hours at most.');
     if (!agent?.id) throw new Error('Which agent?');
     if (this.running().length >= MAX_RUNNING) throw new Error(`${MAX_RUNNING} Agent Tasks are already running. Stop one first.`);
     const t = { id: 't' + this.now().toString(36) + Math.floor(this.rnd() * 1e6).toString(36), at: this.now(), ms, label: label(ms), eff: Math.max(1000, Math.round(ms * (paceOf(agent.id)[0] + this.rnd() * (paceOf(agent.id)[1] - paceOf(agent.id)[0])))),
-      verifyMs: Math.round(2500 + this.rnd() * 2500), agent: { id: String(agent.id), name: String(agent.name || agent.id).slice(0, 40), color: agent.color || '', ...(agent.gradient ? { gradient: agent.gradient } : {}) }, source, ...plan(agent.id, this.rnd) };
+      verifyMs: Math.round(2500 + this.rnd() * 2500), agent: { id: String(agent.id), name: String(agent.name || agent.id).slice(0, 40), color: agent.color || '', ...(agent.gradient ? { gradient: agent.gradient } : {}) }, source, ...(from ? { from: String(from).slice(0, 40) } : {}), ...plan(agent.id, this.rnd) };
     this.tasks.push(t);
     // keep the list short: old finished ones go
     const done = this.tasks.filter(x => x.endedAt || x.stoppedAt); if (done.length > KEEP_DONE) { const drop = new Set(done.slice(0, done.length - KEEP_DONE).map(x => x.id)); this.tasks = this.tasks.filter(x => !drop.has(x.id)); }
@@ -67,6 +67,20 @@ class AgentTasks {
   stopAll() { let n = 0; for (const t of this.running()) { t.stoppedAt = this.now(); clearTimeout(this.timers.get(t.id)); n++; } if (n) { this.save(); this.changed(); } return n; }
   dismiss(id) { const t = this.tasks.find(x => x.id === id); if (!t) return false; if (!t.endedAt && !t.stoppedAt) { t.stoppedAt = this.now(); clearTimeout(this.timers.get(id)); } t.dismissed = true; this.save(); this.changed(); return true; }
   clear() { this.tasks = this.tasks.filter(t => !t.endedAt && !t.stoppedAt); this.save(); this.changed(); }
+}
+
+// 4.5.0 Hand-off Delegation: when a task finishes, the next one starts on its own with a random agent (never the same
+// one twice in a row, if there's a choice), a random length from the chosen range and, now and then, two at once.
+const HANDOFF_TIMES = [30e3, 45e3, 60e3, 90e3, 120e3, 180e3, 300e3, 600e3, 900e3, 1200e3, 1800e3];
+const HANDOFF_RANGES = { short: [30e3, 120e3], medium: [60e3, 600e3], long: [300e3, 1800e3] };
+function handoffPick({ agents = [], prev = '', range = 'medium', rnd = Math.random } = {}) {
+  if (!agents.length) return null;
+  const pool = agents.length > 1 ? agents.filter(a => a.id !== prev) : agents;
+  const agent = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
+  const [lo, hi] = HANDOFF_RANGES[range] || HANDOFF_RANGES.medium;
+  const times = HANDOFF_TIMES.filter(t => t >= lo && t <= hi);
+  const ms = times[Math.min(times.length - 1, Math.floor(rnd() * times.length))];
+  return { agent, ms, count: rnd() < 0.15 ? 2 : 1 };
 }
 
 // "start a task for 5 min", "run an agent task for 90 seconds with Neodela", "Hey Nexus start a 2 hour task"
@@ -85,4 +99,4 @@ function intent(text, agentNames = []) {
   return { ms: Math.round(ms), label: label(ms), count: count || 1, agent: who || '' };
 }
 
-module.exports = { AgentTasks, statusOf, plan, intent, label, MAX_RUNNING, PACE };
+module.exports = { AgentTasks, statusOf, plan, intent, label, MAX_RUNNING, PACE, handoffPick, HANDOFF_RANGES };

@@ -3,23 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
-  <title>Hacker Typer</title>
+  <title>Nexus Terminal</title>
+  <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="hacker.css">
 </head>
 <body>
   <header class="hk-top">
     <b>NEXUS<span>//</span>TERMINAL</b>
-    <span class="hk-agents" id="agents" title="Whose colors"></span>
+    <span class="hk-tools" id="tools">
+      <button data-run="scan" title="Scan for open ports">Scan</button>
+      <button data-run="open" title="Open a port">Open port</button>
+      <button data-run="crack" title="Crack a password">Crack</button>
+      <button data-run="trace" title="Trace the route">Trace</button>
+      <button data-run="firewall" title="Bypass the firewall">Firewall</button>
+      <button data-run="matrix" title="Matrix rain">Matrix</button>
+      <button data-run="monitor" title="System monitor">Monitor</button>
+    </span>
     <span class="sp"></span>
     <label class="hk-speed" title="Characters per key">Speed <input id="speed" type="range" min="1" max="12" value="4"></label>
-    <button id="auto" title="Type on its own">Auto</button>
-    <button id="clear" title="Start over">Clear</button>
+    <button id="auto" class="tg" title="Hacks on its own: types code and runs scans, port openings and the rest">Auto</button>
+    <button id="sound" class="tg" title="Key sounds">Sound</button>
     <span class="hk-win"><button data-win="min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button data-win="max" title="Zoom" aria-label="Zoom"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button data-win="close" class="x" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></span>
   </header>
-  <main id="screen" tabindex="0"><pre id="out"></pre><i class="cur" id="cur"></i>
-    <div class="hk-help" id="help"><b>Just start typing.</b> Any key writes code.<br>Alt ×3 → access granted · Caps Lock ×3 → access denied · Esc closes</div>
-  </main>
+  <div class="hk-body">
+    <main id="screen" tabindex="0"><div id="out"></div><i class="cur" id="cur"></i>
+      <div class="hk-help" id="help"><b>Just start typing.</b> Any key writes code.<br>Type a command after <kbd>/</kbd> (try <kbd>/help</kbd>) or use the buttons up top.<br>Alt ×3 → access granted · Caps Lock ×3 → access denied · Esc closes</div>
+    </main>
+    <aside class="hk-mon" id="mon" hidden>
+      <b>SYSTEM MONITOR</b>
+      <div class="m"><span>CPU</span><i id="mCpu">0%</i><canvas id="gCpu" width="200" height="38"></canvas></div>
+      <div class="m"><span>NET ↓</span><i id="mNet">0 MB/s</i><canvas id="gNet" width="200" height="38"></canvas></div>
+      <div class="m"><span>MEM</span><i id="mMem">0%</i><canvas id="gMem" width="200" height="38"></canvas></div>
+      <div class="ports"><span>OPEN PORTS</span><div id="mPorts">none</div></div>
+    </aside>
+  </div>
+  <form class="hk-cmd" id="cmdForm" hidden><span>&gt;</span><input id="cmd" spellcheck="false" autocomplete="off" placeholder="help · scan · open 2828 · crack · trace · firewall · download · decrypt · matrix · monitor · selfdestruct · clear"></form>
+  <canvas id="rain" hidden></canvas>
   <div class="hk-pop" id="pop" hidden></div>
+  <script src="theme.js"></script>
   <script src="hacker.js"></script>
 </body>
 </html>

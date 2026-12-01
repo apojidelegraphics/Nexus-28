@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.5.0: Nexus at Home: a home server, always-on agents, backups, a family hub and Hand-off Delegation</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.5.0</link>
+    <guid isPermaLink="false">nexus28-4.5.0</guid>
+    <pubDate>Tue, 01 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Home Server: make one Mac or PC (or a NAS, with node server/index.js) the home server. Your other computers pair with a 6-digit code, and your chats and Spaces live on it (Settings → Home).&lt;/li&gt;&lt;li&gt;Shared models: the home server shares its Ollama and LM Studio models with every computer. Pick Home Server (shared models) for an agent; if the server is off, Nexus uses this computer's own models.&lt;/li&gt;&lt;li&gt;Always-on agents keep working on the home server while your other computers sleep: every day at a time, every few minutes, when a folder changes, or from a webhook. They only use your own keys or local models, never the Nexus keys.&lt;/li&gt;&lt;li&gt;Backups to the home server and/or a folder like Dropbox, iCloud Drive or Google Drive, on a schedule and encrypted with your backup password. Restore one chat or everything.&lt;/li&gt;&lt;li&gt;Family hub: shared calendar, lists, chores, notes and announcements on the home server, a family screen for a spare tablet, and parent controls (which agents, minutes a day, kid-safe answers).&lt;/li&gt;&lt;li&gt;Home Supabase: sync your chats through your own supabase.com project with the SQL we include (supabase/home-supabase.sql). No Docker.&lt;/li&gt;&lt;li&gt;Smart home (high beta): connect Home Assistant and agents can see and control your devices. Locks, garage doors and alarms always ask first.&lt;/li&gt;&lt;li&gt;Nexus '28 for Safari: ask about a page, summarize it, send a selection, or save it to a Space (safari/README.md to build it).&lt;/li&gt;&lt;li&gt;Hand-off Delegation (Agent Tasks → Hand-off): when a task finishes, the next one starts on its own with a random agent and length. On N28C too.&lt;/li&gt;&lt;li&gt;N28C's Agent Tasks panel is redesigned: agent chips, a clean time picker, smaller cards that show how long a task really took, and Clear finished.&lt;/li&gt;&lt;li&gt;Nexus Terminal follows your app theme, has styled scrollbars, and can scan and open ports, crack, trace, bypass firewalls, decrypt, run matrix rain and a system monitor (all pretend). Auto does it all on its own. Type /help.&lt;/li&gt;&lt;li&gt;The Apoji Team can place classic models anywhere in the agent menu.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.4.4: Agents that know each other, Agent Tasks from your phone, and a better voice</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.4.4</link>
     <guid isPermaLink="false">nexus28-4.4.4</guid>
@@ -208,13 +215,6 @@
     <guid isPermaLink="false">nexus28-3.6.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;✦ A new guided tour: after a quick setup, a spotlight walks you through every part of Nexus (take it again from ⌘K → Take the tour).&lt;/li&gt;&lt;li&gt;🔁 Move to another computer: Settings → General. Upload from your Mac, then copy it onto your PC (or the other way round): chats, Spaces, study decks, memory, docs, routines, stats and settings come with you.&lt;/li&gt;&lt;li&gt;🪟 Windows: clicking the tray icon opens Nexus every time, it shows in the taskbar while open, notifications work, dictation keeps your last words, and the highlight orb is here too.&lt;/li&gt;&lt;li&gt;⬆ Windows updates itself: new versions download in the background and install when you restart Nexus.&lt;/li&gt;&lt;li&gt;🌐 Test Run: the first web search after a while no longer fails.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.5.0: Nexus '28 for Windows</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.5.0</link>
-    <guid isPermaLink="false">nexus28-3.5.0</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;🪟 Nexus '28 now runs on Windows 10 and 11. Download Nexus-28-Setup from the release: the whole crew, Quick Chat, Quick Ask, Explain this, Watch a window, missions, routines, study, N28C and more, in your system tray.&lt;/li&gt;&lt;li&gt;🎙 On Windows, voice, &amp;quot;Hey Nexus&amp;quot; and meeting notes use Windows' own speech recognition, reading aloud uses Windows voices, and text in screenshots and PDFs is read on your PC.&lt;/li&gt;&lt;li&gt;🖥 Paragon on Windows opens apps, files and links, sets the volume, switches dark mode, controls whatever is playing, sets timers and finds files with Windows Search. Calendar and reminders use Outlook if you have it.&lt;/li&gt;&lt;li&gt;⏰ Routines can run when you join Wi-Fi, connect headphones or open an app on Windows too.&lt;/li&gt;&lt;li&gt;🎨 Test Run: pick any accent color, not just the six presets.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

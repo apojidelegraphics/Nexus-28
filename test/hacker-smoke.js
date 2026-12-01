@@ -25,12 +25,16 @@ app.whenReady().then(async () => {
   const typed = await w.webContents.executeJavaScript(`document.getElementById('out').textContent.length`);
   for (let i = 0; i < 3; i++) { key('Alt'); await wait(80); }
   await wait(300);
-  const pop = await w.webContents.executeJavaScript(`({ shown: !document.getElementById('pop').hidden, text: document.getElementById('pop').textContent, agents: document.querySelectorAll('#agents button').length })`);
+  const pop = await w.webContents.executeJavaScript(`({ shown: !document.getElementById('pop').hidden, text: document.getElementById('pop').textContent, dots: document.querySelectorAll('#agents button').length })`);
+  // 4.5.0: open a port, the monitor, a command, the theme
+  const ports = await w.webContents.executeJavaScript(`(async () => { document.getElementById('pop').hidden = true; await NexusTerminal.run('monitor'); await NexusTerminal.run('open', '2828'); await NexusTerminal.run('scan', 'sector28.lentos.net'); return { open: [...NexusTerminal.openPorts], mon: !document.getElementById('mon').hidden, text: document.getElementById('out').textContent.includes('PORT 2828/plexi-uplink OPEN'), hk: getComputedStyle(document.documentElement).getPropertyValue('--hk').trim(), accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }; })()`);
+  for (let i = 0; i < 30; i++) key('a');
+  await wait(1200);
   if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'hacker.png'), (await w.capturePage()).toPNG());
   key('Escape'); key('Escape');
   await wait(800);
   const closed = !find(/hacker\.html/);
-  console.log('HKSMOKE', JSON.stringify({ typed, pop, closed }));
-  if (typed < 100 || !pop.shown || !/ACCESS GRANTED/.test(pop.text) || !closed) return fail('checks', { typed, pop, closed });
+  console.log('HKSMOKE', JSON.stringify({ typed, pop, ports, closed }));
+  if (typed < 100 || !pop.shown || !/ACCESS GRANTED/.test(pop.text) || pop.dots || !ports.open.includes(2828) || !ports.mon || !ports.text || !ports.accent || !closed) return fail('checks', { typed, pop, ports, closed });
   console.log('HKSMOKE OK'); app.exit(0);
 });

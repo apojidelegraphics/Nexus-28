@@ -14,7 +14,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const P = () => ctx.personas;
     const core = () => P().filter(p => !p.legacy), legacyList = () => P().filter(p => p.legacy);
     const modelCache = {};
-    const TABS = ['account', 'subscription', 'personal', 'providers', 'personas', 'axiom', 'features', 'voice', 'training', 'mac', 'permissions', 'connectors', 'phone', 'general', 'beta', 'activity', 'developers', 'terms'];   // v2.10: grouped sidebar
+    const TABS = ['account', 'subscription', 'personal', 'providers', 'personas', 'axiom', 'features', 'voice', 'training', 'mac', 'permissions', 'connectors', 'phone', 'home', 'general', 'beta', 'activity', 'developers', 'terms'];   // v2.10: grouped sidebar
     let current = 'providers';
 
     function open(tab, anchor) {
@@ -49,12 +49,15 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       const tb = $('tabs'), btn = tb.querySelector(`[data-tab="${name}"]`);
       if (btn) { const l = btn.offsetLeft - tb.offsetLeft, r = l + btn.offsetWidth; const to = l < tb.scrollLeft ? Math.max(0, l - 12) : r > tb.scrollLeft + tb.clientWidth ? r - tb.clientWidth + 12 : null; if (to !== null) tb.scrollTo({ left: to, behavior: 'instant' }); }   // instant: smooth scrolling stalls in a background window
       TABS.forEach(t => $('tab-' + t).hidden = t !== name);
-      ({ permissions: renderPermissions, account: renderAccount, providers: renderProviders, axiom: renderAxiom, personas: renderAgents, personal: renderPersonal, connectors: renderConnectors, voice: renderVoice, training: renderTraining, terms: renderTerms, subscription: renderSubscription, mac: renderMac, phone: renderPhone, features: renderFeatures, beta: renderBeta, general: fillGeneral, activity: renderActivity, developers: renderDevelopers })[name]();
+      ({ permissions: renderPermissions, account: renderAccount, providers: renderProviders, axiom: renderAxiom, personas: renderAgents, personal: renderPersonal, connectors: renderConnectors, voice: renderVoice, training: renderTraining, terms: renderTerms, subscription: renderSubscription, mac: renderMac, phone: renderPhone, home: () => window.NexusHome?.render($('tab-home')), features: renderFeatures, beta: renderBeta, general: fillGeneral, activity: renderActivity, developers: renderDevelopers })[name]();
     }
     $('tabs').addEventListener('click', e => { const h = e.target.closest('[data-hit]'); if (h) return goHit(h.dataset.hit, h.dataset.q); const b = e.target.closest('button[data-tab]'); if (b) switchTab(b.dataset.tab); });
     // ---------- v3.4 searchable settings: every setting has a few words to find it by; picking one opens its tab and
     // highlights it. Tabs that are already open are searched too, so anything you can see can be found.
     const FIND = [
+      ['home', 'Home Server', 'home server nas pair code devices household'], ['home', 'Shared models', 'shared local models ollama lm studio home server'], ['home', 'Always-on agents', 'always on agents schedule webhook folder background'],
+      ['home', 'Backups', 'backup backups restore dropbox icloud google drive encrypted password'], ['home', 'Family hub', 'family hub kids parent controls chores lists calendar screen tablet'],
+      ['home', 'Home Supabase', 'home supabase own project database sql sync'], ['home', 'Smart home', 'smart home home assistant lights locks garage thermostat'],
       ['account', 'Profile & Cirkts', 'profile cirkts points shop frame theme font color banner bio buy'], ['account', 'Cirkts shop', 'shop buy frames themes fonts colors banners skins'], ['account', 'Apoji account', 'apoji account aargon3 link code'],
       ['account', 'Nexus account', 'sign in sign out log in email password username'], ['account', 'Profile picture', 'avatar photo pfp picture'],
       ['account', 'Request access', 'axiom features beta request'], ['account', 'Redeem an order', 'mexel aargon3 order redeem unredeem system config'],

@@ -31,6 +31,7 @@ const PROVIDERS = {
   nvidia:     { label: 'NVIDIA NIM',         kind: 'openai',    base: 'https://integrate.api.nvidia.com/v1', needsKey: true, defaultModel: 'meta/llama-3.3-70b-instruct', keyUrl: 'https://build.nvidia.com', blurb: 'NVIDIA-hosted open models (free credits to start)', more: true },
   ollama:     { label: 'Ollama (local)',     kind: 'openai',    base: 'http://localhost:11434/v1',    needsKey: false, local: true, defaultModel: 'llama3.2' },
   lmstudio:   { label: 'LM Studio (local)',  kind: 'openai',    base: 'http://localhost:1234/v1',     needsKey: false, local: true, defaultModel: '' },
+  home:       { label: 'Home Server (shared models)', kind: 'openai', base: 'http://127.0.0.1:28280/v1', needsKey: false, local: true, defaultModel: '' },   // 4.5.0: ollama/<model> or lmstudio/<model> on your home server
   apple:      { label: 'Apple Foundation Models (local)', kind: 'apple', base: '', needsKey: false, local: true, defaultModel: 'system', noTools: true }
 };
 

@@ -50,8 +50,8 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
 
   // ---------- N28C: Agent Tasks, both computers kept
   const n444 = R('docs/companion/n444.js'), idx = R('docs/companion/index.html'), sw = R('docs/companion/sw.js');
-  assert.ok(idx.indexOf('n43.js') < idx.indexOf('n444.js')); assert.match(sw, /'\.\/n444\.js'/); assert.match(sw, /n28c-shell-v4\.4\.4/);
-  assert.match(n444, /request\('task_start'/); assert.match(n444, /request\('task_stop'/); assert.doesNotMatch(n444, /const CSS\b/);
+  assert.ok(idx.indexOf('n43.js') < idx.indexOf('n444.js')); assert.match(sw, /'\.\/n444\.js'/); assert.match(sw, /n28c-shell-v4\.(4\.4|5\.\d)/);
+  assert.match(n444, /request\('task_start'/); assert.match(n444, /request\('task_stop'/); assert.doesNotMatch(n444, /const CSS\b/);   // 4.5.0 redesign keeps request ops
   assert.match(main, /task_start/); assert.match(main, /source: 'phone'/); assert.match(main, /companion\.put\('device:' \+ d\.id/); assert.match(main, /setInterval\(deviceCheckIn/);
   assert.match(R('docs/companion/app.js'), /knownDevices/);
   new vm.Script(n444);
@@ -74,7 +74,7 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
   // ---------- Hacker Typer
   const hk = R('renderer/hacker.js'); new vm.Script(hk);
   assert.match(main, /ipcMain\.handle\('hacker:open'/); assert.match(preload, /hacker: \{ open: \(\) => call\('hacker:open'\) \}/);
-  assert.match(R('renderer/index.html'), /data-act="hacker"/); assert.match(hud, /a === 'hacker'/); assert.match(hud, /'Hacker Typer'/);
+  assert.match(R('renderer/index.html'), /data-act="hacker"/); assert.match(hud, /a === 'hacker'/); assert.match(hud, /'Hacker Typer'|'Nexus Terminal'/);
   assert.match(hk, /ACCESS GRANTED/); assert.match(hk, /ACCESS DENIED/); assert.match(hk, /Escape/);
   assert.doesNotMatch(R('renderer/hacker.html'), /https?:\/\/(?!www\.w3)/, 'nothing loads from the web');
   ok('Hacker Typer opens in its own window (☰ and ⌘K), types made-up code, Esc closes');
@@ -92,8 +92,8 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
   ok('menu order from Apoji Admin; Axiom escape and capture notifications');
 
   // ---------- version
-  assert.strictEqual(require('../package.json').version, '4.4.4');
-  assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.4.4');
+  assert.match(require('../package.json').version, /^4\.(4\.4|5\.\d+)$/);
+  assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.4.4'));
   assert.match(R('docs/try/sw.js'), /nexus-try-4\.4\.4/);
   ok('version 4.4.4');
   console.log(`\n${n} 4.4.4 checks passed`); process.exit(0);   // the tasks above hold timers

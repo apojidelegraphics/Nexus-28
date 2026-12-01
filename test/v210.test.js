@@ -25,7 +25,7 @@ ok('Settings → Permissions: 8 permissions, status, Ask now, Open System Settin
 
 // ---------- Grouped sidebar
 const html = read('renderer/index.html');
-assert.deepStrictEqual([...html.matchAll(/<div class="tab-group">([^<]+)</g)].map(m => m[1]), ['YOU', 'AI', 'MAC &amp; PHONE', 'APP']);
+assert.deepStrictEqual([...html.matchAll(/<div class="tab-group">([^<]+)</g)].map(m => m[1]), ['YOU', 'AI', 'MAC &amp; PHONE', 'HOME', 'APP']);   // 4.5.0: + HOME
 assert.ok(/\.settings \{ display: grid; grid-template-columns: 172px/.test(read('renderer/hud.css')));
 assert.ok(!read('renderer/settings.js').includes("addEventListener('wheel'"), 'no sideways wheel scrolling left over');
 const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map(m => m[1]), TABS = read('renderer/settings.js').match(/const TABS = (\[[^\]]+\])/)[1];

@@ -11,6 +11,7 @@
   <header class="tk-top">
     <b>Agent Tasks</b><span class="tk-sub" id="sub"></span>
     <span class="sp"></span>
+    <button id="hoBtn" class="ho-btn" title="Hand-off Delegation: when a task finishes, a new one starts with a random agent and length"><i class="ho-dot"></i>Hand-off</button>
     <button id="newBtn" class="pri">New task</button>
     <button id="stopAll" hidden>Stop all</button>
     <button id="clear" hidden>Clear finished</button>
@@ -23,6 +24,12 @@
     <button class="pri" id="nGo">Start</button><button type="button" id="nX">Cancel</button>
     <p class="tk-hint" id="nHint"></p>
   </form>
+  <div class="tk-ho" id="hoBar" hidden>
+    <b>Hand-off Delegation</b><span class="tk-ho-sub" id="hoSub">When a task finishes, the next one starts on its own: a random agent, a random length.</span>
+    <label>Length<span class="tk-chips" id="hoRange"><button type="button" data-r="short">Short · 30s–2m</button><button type="button" data-r="medium">Medium · 1–10m</button><button type="button" data-r="long">Long · 5–30m</button></span></label>
+    <label>Who can take a hand-off<span class="tk-chips" id="hoAgents"></span></label>
+    <button type="button" id="hoToggle" class="pri">Start Hand-off</button>
+  </div>
   <main class="tk-main"><div class="tk-grid" id="grid"></div>
     <div class="tk-empty" id="empty" hidden>
       <b>No Agent Tasks right now</b>

@@ -22,6 +22,8 @@ const DEFAULTS = {
   ask_map: { stage: 'all', title: 'Ask the map', description: 'Ask Nexus about a branch of your mind map: "What have I been working on in School?"', minVersion: '3.10.0' },
   continue_on: { stage: 'all', title: 'Continue on my other computer', description: 'Send the chat you have open to your other Mac or PC in one click.', minVersion: '3.10.0' },
   // 4.0.6 beta: make your own picture frames, profile frames and effects (and upload your own, checked by the Apoji Team)
+  // 4.5.0 Nexus at Home: smart home (Home Assistant) starts as a high beta; the Apoji Team opens it up from Apoji Admin → Flags
+  smart_home: { stage: 'beta', title: 'Smart home (Home Assistant)', description: 'Agents can see and control your Home Assistant devices. Locks, garage doors and alarms always ask first.', minVersion: '4.5.0' },
   make_your_own: { stage: 'beta', title: 'Make your own', description: 'Build your own picture frame, profile frame and profile effect in the shop, or upload your own image for the team to check.', minVersion: '4.0.6' }
 };
 // Features that graduated out of beta (v1.9: the N28C phone app is for everyone). Old cloud rows for them are ignored.

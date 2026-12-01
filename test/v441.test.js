@@ -44,7 +44,7 @@ const n43 = R('docs/companion/n43.js'), ic = R('renderer/icons.js');
 assert.ok(n43.includes("empty.querySelector('.n43-po')") && !n43.includes('📱 Phone-only'));
 assert.ok(ic.includes("'📖': 'book'") && ic.includes("'ℹ': 'info'") && /\n    book: '/.test(ic) && /\n    info: '/.test(ic));
 assert.ok(R('renderer/hud.css').includes('html.win .acc-jump { background: linear-gradient(rgba(var(--accent-rgb), .04)'));
-assert.ok(/n28c-shell-v4\.4\.\d+/.test(R('docs/companion/sw.js')));
+assert.ok(/n28c-shell-v4\.(4|5)\.\d+/.test(R('docs/companion/sw.js')));
 const g2 = {}; vm.runInNewContext(R('renderer/terms-data.js'), g2); assert.strictEqual(g2.NexusTerms.TERMS.history[0].version, g2.NexusTerms.TERMS.version);
 const ch = require('../docs/whats-new/changes.json').find(x => x.version === '4.4.1'); assert.ok(ch);
 assert.ok(!/\p{Extended_Pictographic}/u.test(JSON.stringify(ch)));

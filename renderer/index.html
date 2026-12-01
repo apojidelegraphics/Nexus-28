@@ -140,7 +140,8 @@
             <button class="act-btn" role="menuitem" data-act="focus" data-menufocus><i>◷</i><span>Focus timer<small>Work in blocks; notifications wait</small></span></button>
             <button class="act-btn" role="menuitem" data-act="mindmap"><i>🗺</i><span>Mind map<small>All your chats, connected by topic</small></span></button>
             <button class="act-btn" role="menuitem" data-act="tasks"><i>⚡</i><span>Agent Tasks<small>Running tasks, or start one</small><b class="act-badge" id="taskBadge" hidden></b></span></button>
-            <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Hacker Typer<small>Mash keys, look like a hacker</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="family"><i>❖</i><span>Family hub<small>Lists, chores, calendar on your home server</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Nexus Terminal<small>Hacker Typer: mash keys, open ports</small></span></button>
             <button class="act-btn study-chip" role="menuitem" id="studyChip" data-act="study"><i>📚</i><span>Study<small>Flashcards and Shared Spaces</small></span><b id="studyDue" hidden>0</b></button>
           </div>
         </div>
@@ -321,6 +322,8 @@
         <button data-tab="permissions">Permissions</button>
         <button data-tab="connectors">Connectors</button>
         <button data-tab="phone">Phone</button>
+        <div class="tab-group">HOME</div>
+        <button data-tab="home">Home</button>
         <div class="tab-group">APP</div>
         <button data-tab="general">General</button>
         <button data-tab="beta">Beta</button>
@@ -348,6 +351,7 @@
       <div class="tab-body" id="tab-permissions" hidden></div>
       <div class="tab-body" id="tab-mac" hidden></div>
       <div class="tab-body" id="tab-phone" hidden></div>
+      <div class="tab-body" id="tab-home" hidden></div>
       <div class="tab-body" id="tab-features" hidden></div>
       <div class="tab-body" id="tab-beta" hidden></div>
       <div class="tab-body" id="tab-training" hidden></div>
@@ -472,6 +476,7 @@
   <script src="orb.js"></script>
   <script src="cosmetics.js"></script>
   <script src="terms-data.js"></script>
+  <script src="homeui.js"></script>
   <script src="settings.js"></script>
   <script src="study.js"></script>
   <script src="project.js"></script>

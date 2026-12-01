@@ -116,6 +116,10 @@ const inflight = new Map();       // requestId -> AbortController
 const listeners = new Map();      // speech session id -> webContents
 const pendingConfirms = new Map(); // callId -> { resolve, requestId }
 let convos = null;
+let home = null;   // 4.5.0 Nexus at Home (src/home.js)
+function smartHomeClient() { try { return home?.smart() || null; } catch { return null; } }
+ipcMain.handle('home:pickFolder', async () => { const r = await dialog.showOpenDialog({ title: 'Where should backups go?', message: 'Pick a folder (your Dropbox, iCloud Drive or Google Drive folder works well)', properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? { ok: false } : { ok: true, folder: r.filePaths[0] }; });
+ipcMain.handle('home:restart', () => { app.relaunch(); app.exit(0); });
 let cloud = null, statSync = null;
 // 3.8: training data for Nexus models (beta testers agree to share; src/training.js). Uses `cloud` once it exists.
 const training = require('./src/training').createTraining({ cloud: { get session() { return cloud?.session; }, rpc: (...a) => cloud.rpc(...a), write: (...a) => cloud.write(...a) }, log: (...a) => log(...a) });
@@ -802,7 +806,7 @@ ipcMain.handle('update:open', () => {
 ipcMain.handle('update:skip', (_e, version) => { store.setSettings({ updates: { skip: version } }); updateState.skipped = true; broadcast('update:state', updateState); return true; });
 
 // ---------------- Conversations
-function broadcastConvos() { broadcast('conv:changed', { summary: convos.summary(), active: convos.active() }); companion?.mark('chats'); chatSync?.changed(); }
+function broadcastConvos() { broadcast('conv:changed', { summary: convos.summary(), active: convos.active() }); companion?.mark('chats'); chatSync?.changed(); home?.changed(); }
 ipcMain.handle('conv:state', () => ({ summary: convos.summary(), active: convos.active() }));
 ipcMain.handle('conv:append', (_e, msg, convId) => { const c = convos.appendTo(convId, msg); broadcastConvos(); return c; });
 // Widget state saved on a reply (checklist ticks, quiz answers, starred ideas). Only the `widget` field can change.
@@ -878,7 +882,7 @@ ipcMain.handle('project:addFiles', async (e, id) => {
 ipcMain.handle('spaces:remove', (_e, id) => { convos.removeSpace(id); broadcastConvos(); return true; });
 ipcMain.handle('conv:setVersion', (_e, { convId, index }) => { const c = convos.setVersion(convId, index); broadcastConvos(); return c; });
 ipcMain.handle('conv:select', (_e, id) => { convos.select(id); broadcastConvos(); return convos.active(); });
-ipcMain.handle('conv:delete', (_e, id) => { const inc = convos.get(id)?.incognito; convos.remove(id); if (!inc) chatSync?.deleted(id); broadcastConvos(); companion?.mark('chats'); return convos.active(); });
+ipcMain.handle('conv:delete', (_e, id) => { const inc = convos.get(id)?.incognito; convos.remove(id); if (!inc) { chatSync?.deleted(id); home?.deleted(id); } broadcastConvos(); companion?.mark('chats'); return convos.active(); });
 // v3.3.2: edit / delete your own messages
 ipcMain.handle('conv:editMessage', (_e, { convId, ts, content, truncate }) => {
   if (busyConvs.has(convId)) return { ok: false, error: 'Nexus is answering in this chat. Try again when it’s done.' };
@@ -1229,6 +1233,8 @@ async function runChatCore(args) {
   // v2.2: maintenance switched on in the admin portal actually stops chats (admins can keep going unless turned off)
   const down = maint.blockFor(cloud.maintenance, 'chat', { persona, admin: cloud.isAdmin() });
   if (down) return { ok: false, error: maint.message(down, persona.base || /^(global|all|app|everything|desktop|mac)$/.test(down.scope) ? "Nexus '28" : persona.name), blocked: true, fatal: true, maintenance: true };
+  // 4.5.0 family hub: a kid's agents, daily time and kid-safe answers (set by a parent on the home server)
+  if (home && interactive) { const fam = await home.guard(persona.id).catch(() => ({ ok: true })); if (!fam.ok) return { ok: false, error: fam.error, blocked: true, fatal: true }; if (fam.kids) persona = { ...persona, prompt: persona.prompt + home.KIDS_NOTE }; }
   // A suspended or banned account can't use the free Nexus key (its own API keys still work)
   const mod = cloud.moderation();
   if (mod && decision.mode === 'free') return { ok: false, error: `${maint.moderationText(mod)} You can still chat with your own API keys (Settings → Models & keys).`, blocked: true, fatal: true };
@@ -1241,6 +1247,7 @@ async function runChatCore(args) {
     apexStart = Date.now();
   }
   let route = { provider: binding.provider, model: binding.model, key: store.getKey(binding.provider), baseUrl: s.baseUrls[binding.provider] };
+  if (route.provider === 'home' && home) route = await home.modelRoute(route);   // 4.5.0: the home server is off → this computer's own Ollama / LM Studio
   if (offlineLocal) route = { provider: offlineLocal.provider, model: offlineLocal.model, key: '', baseUrl: s.baseUrls[offlineLocal.provider] };
   else if (decision.mode === 'free') {
     const fk = await cloud.freeKey();
@@ -1276,7 +1283,7 @@ async function runChatCore(args) {
   const recall = chatsearch.wantsRecall(lastUser?.content);
 
   const toolset = noTools || prov.noTools ? { tools: [], routes: {}, labels: [] }
-    : tools.buildToolset({ agentic: persona.agentic, settings: s, helperBuilt: !!helperCaps.eventkit, mcp, recall, text: lastUser?.content || '' });
+    : tools.buildToolset({ agentic: persona.agentic, settings: { ...s, smartHome: { ...(s.smartHome || {}), allowed: flagOn('smart_home') } }, helperBuilt: !!helperCaps.eventkit, mcp, recall, text: lastUser?.content || '' });
   // Feature tools (read-only), even on chat-only agents: Seek/Integrate → web, Echo/Integrate → past chats, Knowledge → encyclopedia.
   if (!noTools && !prov.noTools) {
     const add = names => { for (const n of names) if (!toolset.labels.includes(n)) { toolset.tools.push({ name: n, description: tools.DEFS[n].description, parameters: tools.DEFS[n].parameters }); toolset.labels.push(n); } };
@@ -1413,11 +1420,11 @@ async function runChatCore(args) {
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
         const prior = rollback?.tracked(name) ? await rollback.before(name, a || {}) : null;
-        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
+        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
       },
-      describe: (n, a, r) => axiomTools.DEFS[n] ? axiomTools.describe(n, a) : tools.describe(n, a, r), needsConfirm: (n, r) => axiomTools.DEFS[n] ? axiomTools.needsConfirm(n) : tools.needsConfirm(n, r), confirm: confirm || (async () => false),
+      describe: (n, a, r) => axiomTools.DEFS[n] ? axiomTools.describe(n, a) : tools.describe(n, a, r), needsConfirm: (n, r, a) => axiomTools.DEFS[n] ? axiomTools.needsConfirm(n) : tools.needsConfirm(n, r, a), confirm: confirm || (async () => false),
       precheck: (n, a) => persona.apex && axiomTools.DEFS[n] ? axiomTools.precheck(n, a, { run: runCmd }) : '',
       signal, maxSteps,
       onText: textOut,
@@ -2215,11 +2222,39 @@ function agentTasksInit() {
   if (agentTasks) return agentTasks;
   agentTasks = new ATask.AgentTasks({ file: path.join(store.dir(), 'agenttasks.json'),
     onChange: list => { if (tasksWin && !tasksWin.isDestroyed()) tasksWin.webContents.send('tasks:changed', list); broadcast('tasks:count', list.filter(t => ['run', 'verify'].includes(t.status.k)).length); companion?.mark('status'); },
-    onEnd: t => { if (tasksWin && !tasksWin.isDestroyed() && tasksWin.isVisible() && tasksWin.isFocused()) return;
-      if (t.status.k === 'stop') return;
+    onEnd: t => { if (t.status.k !== 'stop') handoffAfter(t);   // 4.5.0
+      if (tasksWin && !tasksWin.isDestroyed() && tasksWin.isVisible() && tasksWin.isFocused()) return;
+      if (t.status.k === 'stop' || t.source === 'handoff') return;   // hand-offs would be a notification every few minutes
       const ok = t.status.k === 'ok'; notify(`${t.agent.name} Agent Task ${ok ? 'succeeded' : 'failed'}`, `${humanMs(t.ms)} task${ok ? '' : ' (it didn\'t pass its checks)'}. Open Agent Tasks to see it.`); } });
   return agentTasks;
 }
+// 4.5.0 Hand-off Delegation (Agent Tasks → Hand-off): when a task finishes, a new one starts with a random agent and
+// length. settings.taskHandoff = { on, range: short|medium|long, agents: [ids] (empty = all) } (settings.handoff is the
+// older chat hand-off between agents, a different thing). Stopping a task by hand
+// doesn't hand off; turning it off stops the chain (running tasks finish).
+const handoffCfg = () => { const c = store.getSettings().taskHandoff || {}; return { on: !!c.on, range: ATask.HANDOFF_RANGES[c.range] ? c.range : 'medium', agents: Array.isArray(c.agents) ? c.agents : [] }; };
+const handoffPool = () => { const c = handoffCfg(); const all = allPersonas().filter(p => !p.legacy && !p.apex && !p.custom).map(p => ({ id: p.id, name: String(p.name || p.handle).replace(/^Nexus '28 /, ''), color: p.color, ...(p.gradient ? { gradient: p.gradient } : {}) })); const pick = all.filter(a => c.agents.includes(a.id)); return pick.length ? pick : all; };
+function handoffStart(prev = null) {
+  const c = handoffCfg(); if (!c.on) return null;
+  const T = agentTasksInit(); if (T.running().length >= ATask.MAX_RUNNING) return null;
+  const n = ATask.handoffPick({ agents: handoffPool(), prev: prev?.agent?.id || '', range: c.range }); if (!n) return null;
+  const out = [];
+  for (let i = 0; i < n.count && T.running().length < ATask.MAX_RUNNING; i++) { try { out.push(T.start({ ms: n.ms, agent: n.agent, source: 'handoff', from: prev?.agent?.name || '' })); } catch { break; } }
+  return out.length ? { agent: n.agent, ms: n.ms, n: out.length } : null;
+}
+function handoffAfter(t) { if (handoffCfg().on) setTimeout(() => { try { handoffStart(t); } catch (e) { log('handoff: ' + e.message); } }, 1500); }
+function handoffSet(patch = {}) {
+  const c = handoffCfg(), next = { ...c };
+  if (typeof patch.on === 'boolean') next.on = patch.on;
+  if (ATask.HANDOFF_RANGES[patch.range]) next.range = patch.range;
+  if (Array.isArray(patch.agents)) next.agents = patch.agents.map(String).slice(0, 20);
+  store.setSettings({ taskHandoff: next });
+  let started = null;
+  if (next.on && !c.on && agentTasksInit().running().length === 0) started = handoffStart(null);   // turned on with nothing running: start the first one
+  agentTasksInit().changed();
+  return { ok: true, handoff: next, started };
+}
+ipcMain.handle('tasks:handoff', (_e, patch) => patch ? handoffSet(patch) : { handoff: handoffCfg(), agents: handoffPool().length ? allPersonas().filter(p => !p.legacy && !p.apex && !p.custom).map(p => ({ id: p.id, name: String(p.name || p.handle).replace(/^Nexus '28 /, ''), color: p.color })) : [] });
 // which agent: '' = the one you're on; otherwise a name or @handle ("neodela", "Neodela", "@lyte", "Nexus '28 Paragon")
 function taskAgent(name, currentId) {
   const all = allPersonas().filter(p => !p.legacy || name);
@@ -2260,7 +2295,7 @@ ipcMain.handle('tasks:agents', () => allPersonas().filter(p => !p.legacy).map(p 
 let hackerWin = null;
 ipcMain.handle('hacker:open', () => {
   if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); return true; }
-  hackerWin = new BrowserWindow({ width: 900, height: 600, minWidth: 480, minHeight: 320, title: 'Hacker Typer', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
+  hackerWin = new BrowserWindow({ width: 900, height: 600, minWidth: 480, minHeight: 320, title: 'Nexus Terminal', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
   hackerWin.loadFile(path.join(__dirname, 'renderer', 'hacker.html'));
   hackerWin.once('ready-to-show', () => { if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); } });
   hackerWin.on('closed', () => { hackerWin = null; });
@@ -3382,8 +3417,9 @@ function phoneExtra() {
     focus: (() => { const f = focus.state(); return f.on ? { phase: f.phase, task: f.task || '', left: f.left, endsAt: f.endsAt, paused: f.paused, block: f.block, blocks: f.blocks, minutes: f.minutes } : null; })(),   // 4.3.1 Focus timer in N28C
     remote: { on: !!ph.remote, peek: !!ph.peek, platform: process.platform },
     // 4.4.4 Agent Tasks on N28C: what's running (and the last few finished), plus who can do one
-    tasks: (() => { try { return agentTasksInit().list().slice(-10).map(t => ({ id: t.id, agent: t.agent, label: t.label, ms: t.ms, at: t.at, eff: t.eff, verifyMs: t.verifyMs, fail: t.fail || null, failAt: t.failAt || null, stoppedAt: t.stoppedAt || null, source: t.source, k: t.status.k })); } catch { return []; } })(),
-    taskAgents: allPersonas().filter(p => !p.legacy && !p.apex).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color })) };
+    tasks: (() => { try { return agentTasksInit().list().slice(-10).map(t => ({ id: t.id, agent: t.agent, label: t.label, ms: t.ms, at: t.at, eff: t.eff, verifyMs: t.verifyMs, fail: t.fail || null, failAt: t.failAt || null, stoppedAt: t.stoppedAt || null, source: t.source, from: t.from || '', k: t.status.k })); } catch { return []; } })(),
+    taskAgents: allPersonas().filter(p => !p.legacy && !p.apex).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color })),
+    handoff: (() => { const c = handoffCfg(); return { on: !!c.on, range: c.range }; })() };   // 4.5.0
 }
 const missionSteps = { id: null, list: [] };
 function missionStepLog(st) {
@@ -3425,6 +3461,8 @@ async function phoneAct(op, m) {
   }
   // 4.4.4 Agent Tasks from N28C (they're only a show on your computer, so no "Remote actions" switch needed)
   if (op === 'task_start') { const r = startAgentTasks({ ms: Math.round(Math.max(0.1, Math.min(1440, +m.minutes || 5)) * 60e3), agent: String(m.agent || ''), current: store.getSettings().activePersona || '', count: Math.max(1, Math.min(8, +m.count || 1)), source: 'phone' }); if (!r.ok) throw new Error(r.error); companion.mark('status'); return { n: r.tasks.length, agent: r.agent.name }; }
+  if (op === 'task_handoff') { const r = handoffSet({ on: !!m.on, ...(m.range ? { range: String(m.range) } : {}) }); companion.mark('status'); return { on: r.handoff.on, started: r.started ? r.started.agent.name : '' }; }   // 4.5.0
+  if (op === 'task_clear') { agentTasksInit().clear(); companion.mark('status'); return {}; }   // 4.5.0
   if (op === 'task_stop') { agentTasksInit().stop(String(m.id || '')); companion.mark('status'); return {}; }
   if (op === 'focus_start') { needRemote(); const r = focus.start({ minutes: Math.max(5, Math.min(120, +m.minutes || 25)), task: String(m.task || '').slice(0, 80) }); broadcast('focus:state', focus.state()); return { focus: !!r }; }
   if (op === 'focus_stop') { needRemote(); focus.stop(false); broadcast('focus:state', focus.state()); return {}; }
@@ -3990,6 +4028,13 @@ function handleNexusUrl(raw) {
   const text = [u.searchParams.get('text'), u.searchParams.get('url')].filter(Boolean).join('\n').slice(0, 20000);
   if (kind === 'share' && text) openQuickChatWithText(text, { app: 'Share sheet' });
   else if (kind === 'trychat' && u.searchParams.get('id')) tryChatImport([u.searchParams.get('id')]).then(r => { if (r.ok && r.last) { const ag = String(u.searchParams.get('agent') || ''); if (ag && allPersonas().some(p => p.id === ag && !p.apex)) applySettings({ activePersona: ag }); openConv(r.last); } else { showHud(); notify('Couldn’t bring that chat over', r.error || 'Sign in with the same account as Test Run.'); } });
+  else if (kind === 'save') {   // 4.5.0 Safari extension: save the page (or selection) to a Space, as a chat you can pick up later
+    const name = String(u.searchParams.get('space') || 'Saved from Safari').slice(0, 40), title = String(u.searchParams.get('title') || 'Saved page').slice(0, 120);
+    const d = convos.load(); const sp = d.spaces.find(x => x.name.toLowerCase() === name.toLowerCase()) || convos.addSpace({ name, color: '#5ce1ff' });
+    const c = convos.create({ activate: false, spaceId: sp.id, title });
+    convos.appendTo(c.id, { role: 'user', content: [title, u.searchParams.get('url'), u.searchParams.get('text')].filter(Boolean).join('\n\n').slice(0, 20000), ts: Date.now() }, { spaceId: sp.id });
+    broadcastConvos(); notify('Saved to ' + sp.name, title, () => showHud());
+  }
   else if (kind === 'ask') { if (!quickChat) createQuickChat(); quickChat.show(); quickChat.focus(); quickChat.webContents.send('quickchat:shown'); if (u.searchParams.get('q')) quickChat.webContents.send('quickchat:prefill', u.searchParams.get('q').slice(0, 4000)); }
   else showHud();
 }
@@ -4456,6 +4501,11 @@ app.whenReady().then(() => {
   convos = new Conversations(store.dir());
   try { agentTasksInit(); } catch (e) { log('agent tasks', e.message); }   // 4.4.3: tasks carry on after a restart
   convos.onFirstAnswer = c => autoSortConv(c);   // v2.7 auto-sorted Spaces
+  try {   // 4.5.0 Nexus at Home: home server, Home Supabase, backups, family hub, smart home
+    home = require('./src/home').createHome({ store, convos, providers, log, appVersion: app.getVersion(), device: () => thisDevice(), notify: (t, b) => notify(t, b),
+      onConvos: () => broadcastConvos(), onChange: () => broadcast('home:changed', home.state()), personas: () => allPersonas() });
+    home.ipc(ipcMain);
+  } catch (e) { log('home', e.message); }
   // People updating from an earlier version skip the first-run tour (they get a "what's new" banner instead).
   if (!store.getSettings().onboarded && convos.summary().list.length) store.setSettings({ onboarded: true });
   features.setCustom(store.getSettings().customFeatures);
@@ -4647,6 +4697,11 @@ app.whenReady().then(() => {
     chatSync = require('./src/chatsync').createChatSync({ cloud, convos, getSettings: store.getSettings, setSettings: p => store.setSettings(p), onChanged: () => broadcastConvos(), device: store.getSettings().chatSync.device, log });
     chatSync.start();
   } catch (e) { log('chat sync', e.message); }
+  setTimeout(() => home?.boot().catch(e => log('home boot', e.message)), 3000);   // 4.5.0
+  // 4.5.0: a few numbers for the Apoji Team's Nexus at Home overview, once a day (only counts; only when it's used)
+  const homeReport = () => { try { if (!cloud?.session || !home) return; const st = home.stats(); if (st.role === 'off' && !st.home_supabase && !st.smart_home) return; const day = new Date().toDateString(); if (store.getSettings().homeReported === day) return;
+    cloud.write('POST', 'home_stats?on_conflict=user_id', [{ user_id: cloud.session.user.id, ...st, updated_at: new Date().toISOString() }], 'resolution=merge-duplicates,return=minimal').then(() => store.setSettings({ homeReported: day })).catch(() => {}); } catch { /* fine */ } };
+  setTimeout(homeReport, 90e3); setInterval(homeReport, 6 * 3600e3);
   // 3.7: web search goes through Chromium's network stack (search engines refuse Node's requests far more often)
   try { const { net } = require('electron'); if (net?.fetch && !process.env.NEXUS_TEST_ALLOW_PRIVATE) web.setFetch((u, o) => net.fetch(u, o)); } catch {}
   setupWinUpdates();
