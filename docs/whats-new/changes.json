@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.6.1",
+    "date": "2026-12-02",
+    "title": "A new look for Apoji_News",
+    "highlights": [
+      "Apoji_News has a new look that matches Nexus '28: a front page with the featured story, the latest Nexus update and the newest stories, then a full-width reader for each post.",
+      "Stories, Updates and Saved tabs at the top, search from anywhere (press /), and a Nexus '28 changelog on the front page.",
+      "Pictures in the older stories show up where they belong again, and posts without a picture get their own Nexus-style cover.",
+      "Gladius o28 opens in a side panel, with quick asks and a chat box, on phones too.",
+      "Notes, highlights, saving with groups and text size were redone to be easier to use."
+    ]
+  },
+  {
     "version": "4.6.0",
     "date": "2026-12-02",
     "title": "Apoji_News is back, with What's New inside it, and Windows fixes",

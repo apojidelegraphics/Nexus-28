@@ -1,0 +1,20 @@
+// 4.6.1: Apoji_News in the Nexus '28 look (front page + reader)
+const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+let n = 0; const ok = t => { n++; console.log('  ✓ ' + t); };
+const html = R('docs/news/index.html'), css = R('docs/news/news.css'), js = R('docs/news/news.js'); new vm.Script(js);
+assert.match(css, /--accent: #3dffa0; --rgb: 61,255,160; --bg: #04100b; --panel: #0b1f17/, 'the Nexus \'28 colors');
+assert.doesNotMatch(html, /Roboto Mono/); assert.match(html, /\.\.\/companion\/icon-192\.png/);
+for (const id of ['home', 'browse', 'reader']) assert.match(html, new RegExp(`<section id="${id}" class="view"`));
+for (const t of ['home', 'articles', 'updates', 'saved']) assert.match(html, new RegExp(`data-tab="${t}"`));
+assert.match(html, /<aside id="gladius" class="drawer"/);
+ok('Nexus \'28 look: top bar with Home/Stories/Updates/Saved, front page, lists, reader, Gladius in a side panel');
+assert.match(js, /function paintHome\(\)/); assert.match(js, /h === '#\/updates'/); assert.match(js, /h === '#\/articles'/); assert.match(js, /h === '#\/saved'/);
+assert.match(js, /\\\(image-\(\\d\+\)\\\)/, '(image-N) markers become the pictures'); assert.match(js, /document\.addEventListener\('error'/, 'broken pictures fall back');
+assert.match(js, /function art\(p/); assert.match(js, /e\.key === '\/'/);
+ok('front page + reader routes, pictures put back where "(image-N)" was, generated covers, / to search');
+assert.match(css, /@media \(max-width: 760px\)/); assert.match(css, /prefers-reduced-motion/);
+assert.match(R('docs/index.html'), /<a href="news\/">News<\/a>/);
+assert.strictEqual(require('../package.json').version, '4.6.1'); assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.6.1');
+ok('phone layout, reduced motion, News on the Nexus site; version 4.6.1');
+console.log(`\n${n} 4.6.1 checks passed`);

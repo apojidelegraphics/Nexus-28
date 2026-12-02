@@ -64,6 +64,6 @@ assert.match(sql, /Quantum Clarity, Timeless Mastery/); assert.match(sql, /Monra
 assert.strictEqual((imp.match(/::timestamptz, \d+, 'Apoji_News'\)/g) || []).length, 37, 'the 37 old articles'); assert.match(imp, /on conflict \(slug\) do nothing/);
 ok('nexus-v4.6.0.sql: articles, news bucket, prompts (Gladius x5 + Monra, as written), daily limits; the 37 old articles to import');
 
-assert.strictEqual(require('../package.json').version, '4.6.0'); assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.6.0');
-ok('version 4.6.0');
+assert.match(require('../package.json').version, /^4\.6\.\d+$/); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.6.0'));
+ok('version 4.6.x');
 console.log(`\n${n} 4.6.0 checks passed`);
