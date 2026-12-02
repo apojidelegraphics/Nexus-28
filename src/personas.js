@@ -103,10 +103,10 @@ function crewNote(persona, crew = []) {
   const me = persona.base ? ` You are a custom agent built on ${(crew.find(c => c.id === persona.base) || {}).name || persona.base}.` : '';
   return `\n\n[YOUR CREW] You are ${persona.name}, one of the Nexus '28 agents.${me} The others, and what they're for:\n` +
     others.map(c => `- ${c.name} (@${c.handle})${c.tag ? ': ' + c.tag : ''}${c.tier ? ` · ${c.tier} tier` : ''}${c.agentic ? ' · can use tools and act' : ' · chat only'}${c.beta ? ' · beta' : ''}`).join('\n') +
-    `\nWhen another agent fits a request better (say, one that has to act on the computer, or a deep research question), say so by name; the user can switch with @handle. Don't pretend to be them, and don't run them down.`;
+    `\nThese agents are real, released and running in Nexus right now. If the user asks about any of them, answer from this list (what it is, what it's good at, its tier); never say you don't know them, never call them a rumor, a derivative or "not in your knowledge base". When another agent fits a request better (say, one that has to act on the computer, or a deep research question), say so by name; the user can switch with @handle. Don't pretend to be them, and don't run them down.`;
 }
 function systemPromptFor(persona, { voice = false, tools = [], omnibrief = false, now, nickname = '', crew = [] } = {}) {
-  let s = persona.prompt + crewNote(persona, crew);
+  let s = persona.prompt;
   if (persona.apex) s += APEX_NOTE;
   // v3.2: Axiom kept saying he couldn't reach something, then reaching it. Spell out what he has this turn.
   if (persona.apex && tools.length) {
@@ -123,6 +123,7 @@ function systemPromptFor(persona, { voice = false, tools = [], omnibrief = false
   if (tools.includes('search_chats')) s += "\nYou can look through the user's past Nexus chats with search_chats / read_chat when they refer to an earlier conversation. Mention which chat you used.";
   if (omnibrief && !voice) s += OMNIBRIEF_NOTE;
   if (voice) s += VOICE_NOTE;
+  s += crewNote(persona, crew);   // 4.6.0: last, so a persona's own "I'm the apex" lines can't drown it out
   return s;
 }
 

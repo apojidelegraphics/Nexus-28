@@ -92,7 +92,7 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
   ok('menu order from Apoji Admin; Axiom escape and capture notifications');
 
   // ---------- version
-  assert.match(require('../package.json').version, /^4\.(4\.4|5\.\d+)$/);
+  assert.match(require('../package.json').version, /^4\.(4\.4|[56]\.\d+)$/);
   assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.4.4'));
   assert.match(R('docs/try/sw.js'), /nexus-try-4\.4\.4/);
   ok('version 4.4.4');

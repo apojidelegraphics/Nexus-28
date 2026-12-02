@@ -7,6 +7,7 @@ const spotifyKit = require('./spotify');
 const TASK_WANTS = /\b(agent\s+)?tasks?\b/i;   // 4.4.3 Agent Tasks
 const SMART_WANTS = /\b(lights?|lamp|switch|plug|thermostat|temperature|heat|cool|fan|garage|door|lock|unlock|alarm|scene|goodnight|good night|blinds|curtains?|vacuum|smart home|home assistant)\b/i;   // 4.5.0
 const smart = require('./smarthome');
+const NEWS_WANTS = /\b(news|apoji_?news|article|articles|announcement|announced|latest update|what'?s new|changelog|release notes?)\b/i;   // 4.6.0
 const JOT_WANTS = /\b(jot|jots|jotted|note (this|that|it) down|write (this|that|it) down|my notes)\b/i;   // 4.3.0
 const MEDIA_WANTS = /\b(music|song|songs|playing|play|pause|skip|next track|album|artist|playlist|apple music|itunes|now playing|what'?s on|listening)\b/i;   // 4.2.0
 
@@ -131,6 +132,8 @@ const DEFS = {
   jots_list: { description: "List the user's recent jots (quick notes saved in Jots & Docs), newest first.", parameters: { type: 'object', properties: { query: { type: 'string', description: 'Optional words to filter by' } } }, jots: true },
   agent_task_start: { description: 'Start one or more Agent Tasks (the code-stream background tasks the user can watch in the Agent Tasks window). Use when the user asks you to start, run or launch a task or agent task for some time. They are visual only: nothing real is done.', parameters: { type: 'object', properties: { minutes: { type: 'number', description: 'How long, in minutes (0.1 to 1440)' }, agent: { type: 'string', description: 'Which agent does it (flash, lyte, neodela, solis, paragon, or empty for you)' }, count: { type: 'integer', description: 'How many to start at once (1 to 8)' } }, required: ['minutes'] }, tasks: true },
   jot_add: { description: 'Save a short note to the user\'s Jots (Jots & Docs). Use when they ask you to jot, note down or write something down.', parameters: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] }, jots: true },
+  // 4.6.0 Apoji_News: the newest articles and Nexus updates
+  news_latest: { description: "Read the newest posts on Apoji_News (Apoji Delegraphics' news site): articles and Nexus '28 updates, newest first, with links. Use when the user asks about news, announcements, what's new or a recent update.", parameters: { type: 'object', properties: { count: { type: 'integer', description: '1-12, default 6' } } }, news: true },
   // 4.5.0 Smart home (high beta): Home Assistant
   smart_home_list: { description: "List the user's smart home devices from Home Assistant (lights, switches, scenes, thermostats, locks, covers, sensors) with their current state. Filter by words like \"kitchen\" or \"light\".", parameters: { type: 'object', properties: { filter: { type: 'string' } } }, smart: true },
   smart_home_control: { description: 'Control a Home Assistant device: on, off, toggle, open, close, stop, lock, unlock, arm_home, arm_away, disarm, activate (scene), run (script), set_temperature, brightness, play, pause, start, dock. Use the entity id from smart_home_list. Locks, garage doors, gates and alarms always ask the user first.',
@@ -168,6 +171,7 @@ function builtinNames({ agentic, settings, helperBuilt, recall, text = '', platf
   }
   if (agentic || JOT_WANTS.test(String(text || ''))) names.push('jots_list', 'jot_add');   // 4.3.0
   if (TASK_WANTS.test(String(text || ''))) names.push('agent_task_start');   // 4.4.3
+  if (NEWS_WANTS.test(String(text || ''))) names.push('news_latest');   // 4.6.0
   if (settings.smartHome?.connected && settings.smartHome?.enabled !== false && settings.smartHome?.allowed && (agentic || SMART_WANTS.test(String(text || '')))) names.push('smart_home_list', 'smart_home_control');   // 4.5.0 (high beta)
   if (settings.clipboard?.history !== false && (agentic || wantsClipboard(text))) names.push('clipboard_history');
   const win = platform === 'win32';   // 3.5: the same tools on Windows (no Shortcuts there)
@@ -201,6 +205,7 @@ function describe(name, args, route) {
     case 'lumina_render': return { label: 'Making a picture (LuminaRender)', detail: String(args.prompt || '').slice(0, 90) };
     case 'jots_list': return { label: 'Reading your jots', detail: args.query || '' };
     case 'agent_task_start': return { label: 'Starting an Agent Task', detail: `${args.count > 1 ? args.count + ' × ' : ''}${args.minutes} min${args.agent ? ' · ' + args.agent : ''}` };
+    case 'news_latest': return { label: 'Reading Apoji_News', detail: '' };
     case 'smart_home_list': return { label: 'Checking your smart home', detail: String(args.filter || '') };
     case 'smart_home_control': return { label: `Smart home: ${String(args.action || '').replace(/_/g, ' ')}`, detail: String(args.name || args.entity_id || '') };
     case 'jot_add': return { label: 'Jotting a note', detail: String(args.text || '').slice(0, 80) };
@@ -257,7 +262,12 @@ function needsConfirm(name, route, args) {
   return !!route?.confirm;
 }
 
-async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina, tasks, smartHome }) {
+async function execute(name, args, { settings, getKey, helper, mcp, routes, signal, screen, chats, mac, clip: clipHist, attachments, cite, guide, spotify, media, jots, lumina, tasks, smartHome, news }) {
+  if (DEFS[name]?.news) {   // 4.6.0
+    if (!news) return { content: 'Apoji_News isn’t reachable here.', error: true };
+    const items = await news(Math.max(1, Math.min(12, +args.count || 6)));
+    return { content: items.length ? items.map((n, i) => `${i + 1}. [${n.kind === 'update' ? 'Update' : n.category}] ${n.title}${n.summary ? ' — ' + n.summary : ''} (${n.at ? new Date(n.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}) ${n.url}`).join('\n') : 'No posts yet.', activity: { summary: `${items.length} Apoji_News post${items.length === 1 ? '' : 's'}` } };
+  }
   if (DEFS[name]?.smart) {   // 4.5.0
     if (!smartHome) return { content: 'Smart home isn’t connected (Settings → Home → Smart home).', error: true };
     try {

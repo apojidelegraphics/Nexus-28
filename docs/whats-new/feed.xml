@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.6.0: Apoji_News is back, with What's New inside it, and Windows fixes</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.6.0</link>
+    <guid isPermaLink="false">nexus28-4.6.0</guid>
+    <pubDate>Wed, 02 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Apoji_News is back at Nexus-28/news/: articles from the Apoji Team and every Nexus '28 update on one timeline, with search, filters, bookmarks and groups, highlights with notes, reading progress and RSS. What's New lives there now.&lt;/li&gt;&lt;li&gt;Gladius o28 is back on Apoji_News: ask about the post you're reading or the whole archive (Summarize, Key Points, Explain, Chronos Tacticus, Legio Archivum, Senatus Sapiens). Free, 55 questions a day.&lt;/li&gt;&lt;li&gt;News inside Nexus: ☰ → News shows the newest posts, the What's New pop-up links to a version's full story, and agents can read the latest news when you ask.&lt;/li&gt;&lt;li&gt;Agents know the whole crew better: ask one about another (&amp;quot;who is Lyte?&amp;quot;) and it answers instead of guessing.&lt;/li&gt;&lt;li&gt;Windows: closing Nexus from the taskbar preview no longer crashes it when you open it again, opening it again from its icon after closing it works, and the window stays above the taskbar.&lt;/li&gt;&lt;li&gt;Settings: you can move the window by its header again on Windows, and closing Settings no longer hides Nexus.&lt;/li&gt;&lt;li&gt;See-through: the message box stays readable over busy windows behind Nexus.&lt;/li&gt;&lt;li&gt;Fixed: the Hand-off Delegation bar in Agent Tasks no longer stretches with big gaps, and the automatic backup switch in Settings → Home lines up with its label.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.5.0: Nexus at Home: a home server, always-on agents, backups, a family hub and Hand-off Delegation</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.5.0</link>
     <guid isPermaLink="false">nexus28-4.5.0</guid>
@@ -208,13 +215,6 @@
     <guid isPermaLink="false">nexus28-3.7.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🌐 Web search works again on Mac, PC and in Test Run: when one search engine says no, Nexus tries the next. Test Run now shows chips for what it searched and which pages it read.&lt;/li&gt;&lt;li&gt;🔁 Chat sync: turn it on in Settings → Account and the same chats show up on your Mac and your PC.&lt;/li&gt;&lt;li&gt;🔑 Move to another computer can now bring your API keys and connector passwords too, locked with a passcode you pick.&lt;/li&gt;&lt;li&gt;📱 N28C works with a Mac and a PC: it uses whichever one is on, or the one you pick (tap the status at the top).&lt;/li&gt;&lt;li&gt;🧪 In beta: Second Look (a second agent double-checks quick answers), Branch a chat, Incognito chats, smart clipboard chips in Quick Chat, and a key spend tracker. Rate them with one tap from the ⋯ menu → Beta feedback.&lt;/li&gt;&lt;li&gt;🧪 Test Run: the Apoji Team has no daily limits, and Incognito, Branch, Second Look and the key spend tracker are in its beta too.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.6.0: A guided tour, a better Windows app, and moving to a new computer</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.6.0</link>
-    <guid isPermaLink="false">nexus28-3.6.0</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;✦ A new guided tour: after a quick setup, a spotlight walks you through every part of Nexus (take it again from ⌘K → Take the tour).&lt;/li&gt;&lt;li&gt;🔁 Move to another computer: Settings → General. Upload from your Mac, then copy it onto your PC (or the other way round): chats, Spaces, study decks, memory, docs, routines, stats and settings come with you.&lt;/li&gt;&lt;li&gt;🪟 Windows: clicking the tray icon opens Nexus every time, it shows in the taskbar while open, notifications work, dictation keeps your last words, and the highlight orb is here too.&lt;/li&gt;&lt;li&gt;⬆ Windows updates itself: new versions download in the background and install when you restart Nexus.&lt;/li&gt;&lt;li&gt;🌐 Test Run: the first web search after a while no longer fails.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

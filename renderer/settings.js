@@ -143,7 +143,9 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       if (b.id === 'permRefresh') renderPermissions();
     });
     window.addEventListener('focus', () => { if (!$('settings').hidden && current === 'permissions') renderPermissions(); });
-    $('btnCloseSettings').addEventListener('click', close);
+    $('btnCloseSettings').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); close(); });
+    // 4.6.0: while Settings is open the top bar underneath steps aside (drag regions, and clicks on the Hide button)
+    new MutationObserver(() => document.getElementById('shell')?.classList.toggle('settings-open', !$('settings').hidden)).observe($('settings'), { attributes: true, attributeFilter: ['hidden'] });
 
     // ---------- shared key row
     function keyRowHtml(id, placeholder) {

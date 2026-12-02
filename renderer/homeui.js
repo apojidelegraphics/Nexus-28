@@ -23,6 +23,8 @@
   .hm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.hm-form{display:grid;gap:8px;margin:8px 0}.hm-form .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hm-form input,.hm-form select,.hm-form textarea{flex:1;min-width:120px}
   .hm-form textarea{min-height:70px;resize:vertical}.hm-log{max-height:260px;overflow:auto;display:grid;gap:6px}.hm-log div{border-left:2px solid var(--accent);padding:4px 8px;font-size:12px;white-space:pre-wrap}.hm-log div.bad{border-color:#ff5a6e}
   .hm-fam h5{margin:4px 0 6px;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--muted)}.hm-fam .done span{text-decoration:line-through;opacity:.5}
+  .hm-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.hm-tick{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;flex:none}.hm-tick input{width:16px;height:16px;margin:0;flex:none}
+  .hm-every{display:inline-flex;align-items:center;gap:6px;color:var(--muted);flex-wrap:wrap}.hm-every input{width:64px !important;min-width:0 !important;flex:none !important}
   .hm-beta{font:700 9px ui-monospace,Menlo,monospace;letter-spacing:.12em;border:1px solid #ffd166;color:#ffd166;border-radius:5px;padding:1px 5px;margin-left:6px}`;
   function css() { if (document.getElementById('hm-css')) return; const s = document.createElement('style'); s.id = 'hm-css'; s.textContent = STYLE; document.head.appendChild(s); }
   const card = (title, body, badge = '') => `<div class="card"><div class="card-head"><b>${title}</b>${badge}</div>${body}</div>`;
@@ -87,7 +89,8 @@
   async function backups() {
     const b = st.backup, list = await api.home.backups().catch(() => ({ backups: [] }));
     return card('⛁ Backups', `<div class="note">Back up this computer's Nexus data (chats, Spaces, settings, memories; not your API keys) to the home server and/or a folder like Dropbox, iCloud Drive or Google Drive. With a backup password, backups are encrypted here before they leave this computer.</div>
-      <div class="hm-form"><label class="check"><input type="checkbox" id="bkAuto" ${b.auto ? 'checked' : ''}> Back up automatically every <input id="bkHours" type="number" min="1" max="168" value="${b.hours || 24}" style="width:60px;flex:none"> hours, keep the last <input id="bkKeep" type="number" min="1" max="100" value="${b.keep || 10}" style="width:60px;flex:none"></label>
+      <div class="hm-form"><div class="hm-auto"><label class="hm-tick"><input type="checkbox" id="bkAuto" ${b.auto ? 'checked' : ''}><span>Back up automatically</span></label>
+          <span class="hm-every">every <input id="bkHours" type="number" min="1" max="168" value="${b.hours || 24}"> hours · keep the last <input id="bkKeep" type="number" min="1" max="100" value="${b.keep || 10}"></span></div>
         <div class="row"><span class="note" style="flex:none">Also to a folder:</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(b.folder || 'none')}</b><button class="ghost-btn" data-hm="folder">Choose…</button>${b.folder ? '<button class="link-btn" data-hm="nofolder">Remove</button>' : ''}</div>
         <div class="row"><input id="bkPass" type="password" placeholder="${b.password ? 'Backup password is set (type to change)' : 'Backup password (recommended)'}" autocomplete="new-password"><button class="ghost-btn" data-hm="savePass">Save password</button></div>
         <div class="row"><button class="ghost-btn primary" data-hm="backupNow">Back up now</button><span class="note">Last backup: ${ago(b.last)}</span></div></div>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Apoji_News</title>
+  <meta name="description" content="News, stories and every Nexus '28 update from Apoji Delegraphics.">
+  <meta name="theme-color" content="#1e1e1e">
+  <link rel="icon" type="image/png" href="../companion/favicon.png">
+  <link rel="apple-touch-icon" href="../companion/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="Apoji_News" href="https://yzbnxpkuhlxsuwzbjifx.supabase.co/functions/v1/news?rss=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="news.css">
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to the article</a>
+  <div class="container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-controls">
+          <h2><span id="count">0</span> <span class="dim">posts</span></h2>
+          <button id="collapse" class="ghost-btn" title="Hide the list" aria-label="Hide the list">◀</button>
+        </div>
+        <input id="search" class="search-bar" type="search" placeholder="Search by #, version, date or words…" autocomplete="off">
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-f="all">All</button>
+        <button class="filter-btn" data-f="updates">Updates</button>
+        <button class="filter-btn" data-f="articles">Articles</button>
+        <button class="filter-btn" data-f="new">New</button>
+        <button class="filter-btn" data-f="pinned">Pinned</button>
+        <button class="filter-btn" data-f="bookmarked">Bookmarked</button>
+        <button class="filter-btn" data-f="highlighted">Highlights</button>
+        <button class="filter-btn" data-f="ainotes">AI notes</button>
+      </div>
+      <div class="sidebar-content" id="listWrap"><ul id="list" role="list"></ul>
+        <div class="more-of-us">
+          <h3>More of us</h3>
+          <a class="social-link" href="https://apojidelegraphics.github.io/Nexus-28/" target="_blank" rel="noopener"><span>❇</span> Nexus '28 · our biggest project ever</a>
+          <a class="social-link" href="https://apojidelegraphics.github.io/Nexus-28/try/" target="_blank" rel="noopener"><span>▶</span> Test Run · Nexus in your browser</a>
+          <a class="social-link" href="https://yzbnxpkuhlxsuwzbjifx.supabase.co/functions/v1/news?rss=1" target="_blank" rel="noopener"><span>◉</span> RSS · every post in your reader</a>
+          <a class="social-link" href="mailto:apojidelegraphics101010@gmail.com"><span>✉</span> Email · tell us what you want to see</a>
+        </div>
+      </div>
+    </aside>
+    <main class="main-content" id="main" tabindex="-1">
+      <div class="topline">
+        <button id="expand" class="ghost-btn" hidden aria-label="Show the list">▶</button>
+        <div class="terminal-header">Apoji_News <span class="dim">✦ 0.28</span></div>
+        <span class="sp"></span>
+        <button class="ghost-btn" id="themeSize" title="Text size">Aa</button>
+      </div>
+      <div class="reading-progress"><div class="progress-bar" id="progress"></div></div>
+      <div class="article-navigation"><button id="prev" class="nav-btn">← Previous</button><button id="next" class="nav-btn">Next →</button></div>
+      <article id="post"><div class="loading">Loading the news…</div></article>
+    </main>
+  </div>
+
+  <!-- highlight menu (select text in a post) -->
+  <div id="hlMenu" class="highlight-menu" hidden>
+    <div class="highlight-colors">
+      <button class="color-option" data-color="yellow" data-cat="important" title="Important"></button>
+      <button class="color-option" data-color="cyan" data-cat="definition" title="Definition"></button>
+      <button class="color-option" data-color="orange" data-cat="question" title="Question"></button>
+      <button class="color-option" data-color="pink" data-cat="insight" title="Insight"></button>
+      <button class="color-option" data-color="green" data-cat="evidence" title="Evidence"></button>
+    </div>
+    <button class="highlight-btn" data-hl="note">Highlight with note</button>
+    <button class="highlight-btn ai-btn" data-hl="summarize">✦ Summarize</button>
+  </div>
+  <div id="hlCtx" class="highlight-context-menu" hidden>
+    <button data-hc="note">Edit note</button><button data-hc="color">Change color</button><button data-hc="ai">✦ AI note</button><button data-hc="remove">Remove highlight</button>
+  </div>
+
+  <div id="overlay" class="overlay" hidden></div>
+  <div id="modal" class="note-modal" hidden role="dialog" aria-modal="true"></div>
+
+  <!-- Gladius -->
+  <button class="ai-fab" id="gladiusFab" title="Ask Gladius o28" aria-label="Ask Gladius o28"><span class="ai-symbol">🏛</span></button>
+  <div id="gladius" class="note-modal ai-assistant-modal" hidden role="dialog" aria-modal="true" aria-label="Gladius o28">
+    <div class="ai-modal-header"><h3>🏛 Gladius o28 <span class="historian-label">· Historian</span></h3><button class="close-modal-btn" data-close="gladius" aria-label="Close">✕</button></div>
+    <div class="ai-mode-toggle"><span class="mode-label">Mode</span><div class="toggle-group"><button class="toggle-option active" data-mode="single">This post</button><button class="toggle-option" data-mode="all">Archive Intelligence</button></div></div>
+    <div class="ai-controls">
+      <button class="ai-btn" data-ask="summarize">✦ Summarize</button>
+      <button class="ai-btn" data-ask="points">Key Points</button>
+      <button class="ai-btn" data-ask="explain">Explain Concepts</button>
+    </div>
+    <div class="ai-gladius-actions">
+      <button class="ai-btn gladius-btn" data-ask="chronos">Chronos Tacticus</button>
+      <button class="ai-btn gladius-btn" data-ask="legio">Legio Archivum</button>
+      <button class="ai-btn gladius-btn" data-ask="senatus">Senatus Sapiens</button>
+    </div>
+    <form class="custom-question-section" id="gForm"><input id="gQ" class="custom-question-input" placeholder="Ask about this post or the archive…" autocomplete="off"><button class="ai-btn">Ask ✦</button></form>
+    <div class="ai-response-container"><div class="ai-response" id="gOut"><p class="dim">Gladius reads the post you're on (or the whole archive) and answers. 55 questions a day, free.</p></div></div>
+    <div class="ai-buttons"><small class="dim" id="gLeft"></small><span class="sp"></span><button class="highlight-btn" id="gCopy">Copy</button><button class="highlight-btn" id="gClear">Clear</button></div>
+  </div>
+
+  <button class="fab-menu" id="fab" title="Settings" aria-label="Settings"><span class="fab-line"></span><span class="fab-line"></span><span class="fab-line"></span></button>
+
+  <script src="../try/markdown.js"></script>
+  <script src="news.js"></script>
+</body>
+</html>

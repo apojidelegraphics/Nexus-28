@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.6.0",
+    "date": "2026-12-02",
+    "title": "Apoji_News is back, with What's New inside it, and Windows fixes",
+    "highlights": [
+      "Apoji_News is back at Nexus-28/news/: articles from the Apoji Team and every Nexus '28 update on one timeline, with search, filters, bookmarks and groups, highlights with notes, reading progress and RSS. What's New lives there now.",
+      "Gladius o28 is back on Apoji_News: ask about the post you're reading or the whole archive (Summarize, Key Points, Explain, Chronos Tacticus, Legio Archivum, Senatus Sapiens). Free, 55 questions a day.",
+      "News inside Nexus: ☰ → News shows the newest posts, the What's New pop-up links to a version's full story, and agents can read the latest news when you ask.",
+      "Agents know the whole crew better: ask one about another (\"who is Lyte?\") and it answers instead of guessing.",
+      "Windows: closing Nexus from the taskbar preview no longer crashes it when you open it again, opening it again from its icon after closing it works, and the window stays above the taskbar.",
+      "Settings: you can move the window by its header again on Windows, and closing Settings no longer hides Nexus.",
+      "See-through: the message box stays readable over busy windows behind Nexus.",
+      "Fixed: the Hand-off Delegation bar in Agent Tasks no longer stretches with big gaps, and the automatic backup switch in Settings → Home lines up with its label."
+    ]
+  },
+  {
     "version": "4.5.0",
     "date": "2026-12-01",
     "title": "Nexus at Home: a home server, always-on agents, backups, a family hub and Hand-off Delegation",

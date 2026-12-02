@@ -547,6 +547,17 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     box.addEventListener('change', async e => { const t = e.target.closest('[data-gt]'); if (t) { const st = await api.goals.toggle(t.dataset.gt); paint(st); if (st.items.length && st.items.every(i => i.done)) toast({ small: 'WEEKLY GOALS', icon: '◎', name: 'All done this week', desc: 'Every goal ticked off. Nice work.' }); } });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'goalNew') add(); if (e.key === 'Escape') box.remove(); });
   }
+  // ---------- 4.6.0 Apoji_News: the newest articles and updates
+  async function newsPanel() {
+    const box = document.createElement('div'); box.className = 'modal wn-pop news-pop';
+    box.innerHTML = `<div class="modal-box" style="width:min(560px,94%);gap:10px"><div class="row" style="align-items:center"><b style="font-size:17px;flex:1">📰 Apoji_News</b><button class="ghost-btn" data-x>Close</button></div><div class="news-list"><div class="dim">Loading…</div></div></div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-x]')) box.remove(); });
+    const r = await api.news.latest().catch(() => null);
+    const list = box.querySelector('.news-list');
+    list.innerHTML = (r?.items || []).map(n => `<a class="news-item" href="${esc(n.url)}" data-ext><span class="news-kind ${n.kind}">${n.kind === 'update' ? 'UPDATE' : esc(String(n.category).toUpperCase())}</span><b>${esc(n.title)}</b>${n.summary ? `<small>${esc(n.summary.slice(0, 140))}</small>` : ''}<small class="dim">${n.at ? new Date(n.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</small></a>`).join('') || '<div class="dim">Nothing yet.</div>';
+    list.insertAdjacentHTML('afterend', `<div class="row" style="justify-content:flex-end"><a class="ghost-btn primary" href="${esc(r?.url || 'https://apojidelegraphics.github.io/Nexus-28/news/')}" data-ext>Open Apoji_News</a></div>`);
+  }
   // ---------- 3.12: "What's new" pop-up, once per version
   async function whatsNewPopup(force) {
     if (!force && (!state.settings.onboarded || state.settings.seenWhatsNew === boot.version)) return;
@@ -555,7 +566,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const box = document.createElement('div'); box.className = 'modal wn-pop';
     box.innerHTML = `<div class="modal-box" style="width:min(520px,94%);gap:10px"><small class="dim" style="letter-spacing:.2em">WHAT'S NEW IN ${esc(e.version)}</small><b style="font-size:18px">${esc(e.title || '')}</b>
       <ul class="wn-list">${(e.highlights || []).slice(0, 8).map(h => `<li>${esc(h)}</li>`).join('')}</ul>
-      <div class="row" style="justify-content:flex-end;gap:8px"><a class="ghost-btn" href="https://apojidelegraphics.github.io/Nexus-28/whats-new/#v${esc(e.version)}" data-ext>Everything that changed</a><button class="ghost-btn primary" data-x>Got it</button></div></div>`;
+      <div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">${r.story ? `<a class="ghost-btn" href="https://apojidelegraphics.github.io/Nexus-28/news/#/a/${encodeURIComponent(r.story.slug)}" data-ext title="${esc(r.story.title)}">Read the full story</a>` : ''}<a class="ghost-btn" href="https://apojidelegraphics.github.io/Nexus-28/news/#/update/${esc(e.version)}" data-ext>Everything that changed</a><button class="ghost-btn primary" data-x>Got it</button></div></div>`;
     document.body.appendChild(box);
     const done = () => { box.remove(); api.setSettings({ seenWhatsNew: boot.version }).then(x => { state.settings = x.settings; }); };
     box.addEventListener('click', ev => { const a = ev.target.closest('[data-ext]'); if (a) { ev.preventDefault(); api.openExternal?.(a.href); return; } if (ev.target === box || ev.target.closest('[data-x]')) done(); });
@@ -1562,6 +1573,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (a === 'mindmap') return api.mindmap.open();
     if (a === 'tasks') return api.agentTasks.open();   // 4.4.3
     if (a === 'hacker') return api.hacker.open();      // 4.4.4
+    if (a === 'news') return newsPanel();              // 4.6.0
     if (a === 'family') { window.NexusHome?.open('family'); return settings.open('home'); }   // 4.5.0
     if (a === 'focus') return openFocus(b);
     if (a === 'write') return writePanel.open();
@@ -1937,6 +1949,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Check for updates', () => api.update.check().then(u => { state.update = u; renderBanners(); setTopStatus(u.newer ? `v${u.latest} AVAILABLE` : 'UP TO DATE'); setTimeout(() => setTopStatus('STANDBY'), 2500); }), { icon: '⇪', words: 'update version' });
     if (betaOn('incognito')) add('Actions', 'New incognito chat', () => api.conv.newChat({ incognito: true }), { icon: '🕶', words: 'private incognito secret temporary' });
     add('Actions', 'Mind map of my chats', () => api.mindmap.open(), { icon: '🗺', words: 'mind map graph chats topics overview connections' });
+    add('Actions', 'News (Apoji_News)', () => newsPanel(), { icon: '📰', words: 'news apoji_news articles updates whats new stories' });
     add('Actions', 'Family hub', () => { window.NexusHome?.open('family'); settings.open('home'); }, { icon: '❖', words: 'family hub chores lists calendar kids parent home server' });
     add('Actions', 'Home Server', () => { window.NexusHome?.open('server'); settings.open('home'); }, { icon: '⌂', words: 'home server nas backup always on agents shared models smart home supabase' });
     add('Actions', 'Nexus Terminal', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });

@@ -1560,3 +1560,21 @@ html:not(.win) .win-btns { display: none; }   /* the Mac keeps its own window be
 html.win .shell { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; }
 html.win, html.win body { background: transparent; }
 html.see-through.win .shell { background: radial-gradient(120% 70% at 0% 0%, rgba(var(--accent-rgb), .07), transparent 60%), color-mix(in srgb, var(--bg) calc(var(--glass, 1) * 100%), transparent) !important; }
+
+/* ===== 4.6.0 fixes ===== */
+/* See-through: the composer stays readable over busy windows behind Nexus (their text showed through the box) */
+html.see-through .composer { background: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.42)), var(--bg); -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2); }
+html.see-through .composer .input-row { background: rgba(0,0,0,.45); }
+html.see-through .composer-hint { text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+/* Settings open: the top bar under it gives up its drag / no-drag areas (Windows couldn't drag the window by the Settings
+   header, and a click there could reach the Hide button underneath) */
+.shell.settings-open > .topbar, .shell.settings-open > .topbar * { -webkit-app-region: none !important; app-region: none !important; pointer-events: none !important; visibility: hidden; }
+.settings-head { -webkit-app-region: drag; }
+.settings-head button { -webkit-app-region: no-drag; }
+/* 4.6.0 Apoji_News panel */
+.news-list { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
+.news-item { display: grid; gap: 2px; padding: 9px 11px; border: 1px solid rgba(var(--accent-rgb), .14); border-radius: 10px; text-decoration: none; color: var(--text); }
+.news-item:hover { border-color: var(--accent); background: rgba(var(--accent-rgb), .06); }
+.news-item small { font-size: 11.5px; color: var(--muted); }
+.news-kind { font: 700 9px var(--mono, monospace); letter-spacing: .12em; color: var(--accent); }
+.news-kind.article { color: #c99a74; }

@@ -446,9 +446,22 @@ function applyGlass() {
 // screen (a monitor was unplugged) is ignored and the window opens centered at the saved size.
 function hudStart() {
   const { workArea } = screen.getPrimaryDisplay(), b = store.getSettings().hudBounds || {};
-  const width = Math.max(620, Math.min(Math.round(+b.width || 900), 4000)), height = Math.max(440, Math.min(Math.round(+b.height || 640), 3000));
+  const width = Math.max(620, Math.min(Math.round(+b.width || 900), 4000, workArea.width)), height = Math.max(440, Math.min(Math.round(+b.height || 640), 3000, workArea.height));
   const onScreen = Number.isFinite(+b.x) && Number.isFinite(+b.y) && screen.getAllDisplays().some(d => { const a = d.workArea; return b.x + 80 < a.x + a.width && b.x + width - 80 > a.x && b.y >= a.y - 10 && b.y + 40 < a.y + a.height; });
+  if (onScreen) { const a = screen.getDisplayMatching({ x: Math.round(b.x), y: Math.round(b.y), width, height }).workArea, w = Math.min(width, a.width), h = Math.min(height, a.height); return { width: w, height: h, x: Math.round(Math.min(Math.max(b.x, a.x), a.x + a.width - w)), y: Math.round(Math.min(Math.max(b.y, a.y), a.y + a.height - h)) }; }   // 4.6.0: never under the taskbar
   return onScreen ? { width, height, x: Math.round(b.x), y: Math.round(b.y) } : { width, height, x: Math.round(workArea.x + (workArea.width - Math.min(width, workArea.width)) / 2), y: Math.round(workArea.y + workArea.height * 0.1) };
+}
+// 4.6.0 Windows: keep the window above the taskbar (it could end up partly under it) and inside the screen
+let quitting = false;
+app.on('before-quit', () => { quitting = true; app.isQuitting = true; });
+function fitToWork(w) {
+  try {
+    if (!w || w.isDestroyed() || w.isMinimized() || w.isFullScreen() || w.isMaximized()) return;
+    const b = w.getBounds(), a = screen.getDisplayMatching(b).workArea;
+    const width = Math.min(b.width, a.width), height = Math.min(b.height, a.height);
+    const x = Math.min(Math.max(b.x, a.x), a.x + a.width - width), y = Math.min(Math.max(b.y, a.y), a.y + a.height - height);
+    if (x !== b.x || y !== b.y || width !== b.width || height !== b.height) w.setBounds({ x, y, width, height });
+  } catch { /* window gone */ }
 }
 let hudSaveT = null;
 function hudKeep() {
@@ -464,6 +477,11 @@ function createHud() {
     vibrancy: 'under-window', visualEffectState: 'active', backgroundColor: '#00000000', webPreferences, ...winFrame()
   });
   hud.on('resize', hudKeep); hud.on('move', hudKeep);   // 4.3.1
+  // 4.6.0 Windows: the X on the taskbar preview (and Alt+F4) closed the chat window for good, and the next click on the
+  // icon crashed (the window was gone). Closing it only hides it now; quitting still quits.
+  hud.on('close', e => { if (!app.isQuitting && !quitting) { e.preventDefault(); hud.hide(); hudHiddenAt = Date.now(); } });
+  hud.on('closed', () => { hud = null; });
+  if (WIN) { hud.on('show', () => fitToWork(hud)); hud.on('resized', () => fitToWork(hud)); hud.on('moved', () => fitToWork(hud)); }
   hud.setAlwaysOnTop(true, 'floating');
   hud.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   hud.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -479,16 +497,17 @@ function createHud() {
 }
 let hudShownAt = 0, hudHiddenAt = 0, hudBlurAt = 0;
 function showHud(panel) {
-  if (!hud) createHud();
+  if (!hud || hud.isDestroyed()) createHud();
   hideQuick();
   hudShownAt = Date.now();
-  if (WIN) { if (hud.isMinimized()) hud.restore(); hud.setAlwaysOnTop(true, 'pop-up-menu'); hud.show(); hud.moveTop(); hud.focus(); setTimeout(() => { if (hud && !hud.isDestroyed()) { hud.setAlwaysOnTop(true, 'floating'); hud.focus(); } }, 250); }
+  if (WIN) { try { app.focus({ steal: true }); } catch { /* fine */ } if (hud.isMinimized()) hud.restore(); hud.setAlwaysOnTop(true, 'pop-up-menu'); hud.show(); hud.moveTop(); hud.focus(); setTimeout(() => { if (hud && !hud.isDestroyed()) { hud.setAlwaysOnTop(true, 'floating'); hud.focus(); } }, 250); }
   else { hud.show(); hud.focus(); }
   hud.webContents.send('hud:shown', { panel: panel || null });
 }
 // Windows: by the time a tray click arrives the window has already lost focus, so "visible and focused" is never true.
 // If it was hidden by that blur a moment ago, the click meant "close it".
 function toggleHud() {
+  if (hud && hud.isDestroyed()) hud = null;
   if (WIN) {
     const wasFront = hud && hud.isVisible() && (hud.isFocused() || Date.now() - hudBlurAt < 400) && Date.now() - hudShownAt > 900;
     if (wasFront) { hud.hide(); hudHiddenAt = Date.now(); return; }
@@ -971,8 +990,24 @@ ipcMain.handle('whatsnew:get', async () => {
   catch { let entry = null; try { entry = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'docs/whats-new/changes.json'), 'utf8')).find(e => e.version === app.getVersion()) || null; } catch {} whatsNewCache = { ok: !!entry, entry, version: app.getVersion() }; }
   // 4.1.0: notes published from Apoji Admin (a release plan, one click) win for this version
   try { const rows = await cloud?.rest?.(`release_notes?select=version,title,date,highlights&app=eq.nexus&published=is.true&version=eq.${encodeURIComponent(app.getVersion())}`); const e = Array.isArray(rows) ? rows[0] : null; if (e?.highlights?.length) whatsNewCache = { ok: true, entry: { ...(whatsNewCache.entry || {}), ...e }, version: app.getVersion() }; } catch {}
+  // 4.6.0: the story behind this version on Apoji_News (an article tied to it in Apoji Admin → News)
+  try { const rows = await cloud?.rest?.(`articles?select=slug,title&version=eq.${encodeURIComponent(app.getVersion())}&order=publish_at.desc&limit=1`); if (Array.isArray(rows) && rows[0]?.slug && whatsNewCache) whatsNewCache = { ...whatsNewCache, story: { slug: rows[0].slug, title: rows[0].title } }; } catch { /* no story */ }
   return whatsNewCache;
 });
+// 4.6.0 Apoji_News inside Nexus: the newest articles and updates (☰ → News). Articles from Supabase; agents can read them too.
+const NEWS_URL = 'https://apojidelegraphics.github.io/Nexus-28/news/';
+let newsCache = null;
+async function newsLatest(n = 10) {
+  if (newsCache && Date.now() - newsCache.at < 10 * 60e3) return newsCache.items.slice(0, n);
+  let arts = [];
+  try { arts = await cloud.rest(`articles?select=num,slug,title,summary,category,publish_at,version&order=publish_at.desc&limit=30`); } catch { /* offline */ }
+  let ups = []; try { ups = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'docs/whats-new/changes.json'), 'utf8')).slice(0, 10); } catch { /* none */ }
+  const items = [...(Array.isArray(arts) ? arts : []).map(a => ({ kind: 'article', title: a.title, summary: a.summary || '', category: a.category || 'News', at: Date.parse(a.publish_at) || 0, url: NEWS_URL + '#/a/' + encodeURIComponent(a.slug) })),
+    ...ups.map(u => ({ kind: 'update', title: `Nexus '28 ${u.version}: ${u.title}`, summary: (u.highlights || [])[0] || '', category: 'Update', at: Date.parse(u.date + 'T12:00:00') || 0, url: NEWS_URL + '#/update/' + u.version }))].sort((a, b) => b.at - a.at);
+  newsCache = { at: Date.now(), items };
+  return items.slice(0, n);
+}
+ipcMain.handle('news:latest', async () => ({ ok: true, items: await newsLatest(12), url: NEWS_URL }));
 
 // ---------------- App + settings
 let cirkts = null, social = null;   // 4.0
@@ -1420,7 +1455,7 @@ async function runChatCore(args) {
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
         const prior = rollback?.tracked(name) ? await rollback.before(name, a || {}) : null;
-        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
+        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), news: n => newsLatest(n), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
       },
@@ -4731,6 +4766,6 @@ app.whenReady().then(() => {
   setTimeout(() => cloud.syncLive(app.getVersion()).then(changed => { if (changed) broadcastCloud(); deliverBroadcasts(); }), 15e3);
   setInterval(() => cloud.logActivity('desktop', app.getVersion()).then(r => { if (r) broadcastCloud(); }), 3 * 3600e3);
 });
-app.on('second-instance', (_e, argv = []) => { const u = argv.find(a => /^nexus28:\/\//i.test(a)); if (u && attachments) handleNexusUrl(u); else showHud(); });
+app.on('second-instance', (_e, argv = []) => { log('second instance (opened again)'); const u = argv.find(a => /^nexus28:\/\//i.test(a)); try { if (u && attachments) handleNexusUrl(u); else showHud(); } catch (e) { log('reopen: ' + e.message); hud = null; showHud(); } });   // 4.6.0: never crash on reopen
 app.on('window-all-closed', () => {});
 app.on('will-quit', () => { awake?.quit(); dimmer?.stop(); if (direct?.state.serving) direct.tailnet.unserve(direct.httpsPort); globalShortcut.unregisterAll(); clipHist?.stop(); watcher?.stopAll(); group?.stopAll(); triggers?.stop(); relay?.stop(); voice.stopSpeaking(); helper.kill(); mcp.closeAll(); });
