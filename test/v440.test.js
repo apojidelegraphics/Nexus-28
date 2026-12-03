@@ -70,7 +70,7 @@ let n = 0; const ok = t => { n++; console.log('  ✓ ' + t); };
   for (const f of ['deskwidgets', 'guide']) assert.ok(R(`renderer/${f}.html`).includes('<script src="icons.js"></script>'), f);
   assert.ok(R('src/push.js').includes('noEmoji(msg.title') && R('src/conversations.js').includes("if (kind) title = noEmoji(title)"));
   const C = require('../src/conversations'); assert.ok(C);
-  const ch = require('../docs/whats-new/changes.json').find(x => x.version === '4.4.0'); assert.ok(ch); assert.ok(/^4\.(4|5|6)\.\d+$/.test(require('../package.json').version)); assert.ok(!/axiom/i.test(JSON.stringify(ch)) && !/\p{Extended_Pictographic}/u.test(ch.highlights.join(' ')));
+  const ch = require('../docs/whats-new/changes.json').find(x => x.version === '4.4.0'); assert.ok(ch); assert.ok(require('./_version').atLeast('4.4.0')); assert.ok(!/axiom/i.test(JSON.stringify(ch)) && !/\p{Extended_Pictographic}/u.test(ch.highlights.join(' ')));
   ok('no emojis: icons where there is one, nothing where there isn\'t (tooltips and menus too), and none in notifications or app-made chat names');
   console.log(`v4.4.0: ${n} passed`);
 })().catch(e => { console.error(e); process.exit(1); });

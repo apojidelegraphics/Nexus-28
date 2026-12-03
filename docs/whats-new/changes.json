@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.7.0",
+    "date": "2026-12-03",
+    "title": "Apoji News accounts, a new News in Nexus, and a big stability update",
+    "highlights": [
+      "Apoji News (no more underscore) has accounts: sign in with your Nexus account and your saved posts, highlights, notes and reading progress follow you to every browser and into Nexus.",
+      "On Apoji News you can react to posts, comment with your Nexus name and picture, follow topics, and see your account page with your profile, stats and reading history. Signed in, Gladius answers 110 questions a day instead of 55.",
+      "News in Nexus (☰ → News) is redone in the app's theme: a front page, Stories, Updates, your Saved posts and Following, and a reader with reactions, Save and \"Ask an agent about it\".",
+      "Follow a topic and Nexus tells you when something new is posted there.",
+      "Plans work the way the store says: Standard and Plus make Lyte and Flash unlimited, with 40 or 60 Neodela and classic-model chats. Paused orders, gifts that haven't been claimed yet and expired orders don't count until they're active again.",
+      "Crash reports: when something breaks, Nexus tells the Apoji Team what went wrong (never your chats, keys or files). Switch it off in Settings → General.",
+      "Settings search finds the Nexus Terminal, Agent Tasks and News too, and its clear button matches your theme instead of a blue ✕.",
+      "When you're offline, Nexus says so plainly instead of spinning. The Nexus Terminal opens where you left it.",
+      "Ask about the blue icon macOS 27.3 adds to the menu bar and Nexus explains it and how to hide it.",
+      "The demo page has Solis: it paints a picture from whatever you describe and walks you through all its features."
+    ]
+  },
+  {
     "version": "4.6.1",
     "date": "2026-12-02",
     "title": "A new look for Apoji_News",

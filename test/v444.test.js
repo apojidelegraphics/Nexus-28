@@ -50,7 +50,7 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
 
   // ---------- N28C: Agent Tasks, both computers kept
   const n444 = R('docs/companion/n444.js'), idx = R('docs/companion/index.html'), sw = R('docs/companion/sw.js');
-  assert.ok(idx.indexOf('n43.js') < idx.indexOf('n444.js')); assert.match(sw, /'\.\/n444\.js'/); assert.match(sw, /n28c-shell-v4\.(4\.4|5\.\d)/);
+  assert.ok(idx.indexOf('n43.js') < idx.indexOf('n444.js')); assert.match(sw, /'\.\/n444\.js'/); assert.match(sw, /n28c-shell-v4\.\d+\.\d+/);
   assert.match(n444, /request\('task_start'/); assert.match(n444, /request\('task_stop'/); assert.doesNotMatch(n444, /const CSS\b/);   // 4.5.0 redesign keeps request ops
   assert.match(main, /task_start/); assert.match(main, /source: 'phone'/); assert.match(main, /companion\.put\('device:' \+ d\.id/); assert.match(main, /setInterval\(deviceCheckIn/);
   assert.match(R('docs/companion/app.js'), /knownDevices/);
@@ -92,7 +92,7 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
   ok('menu order from Apoji Admin; Axiom escape and capture notifications');
 
   // ---------- version
-  assert.match(require('../package.json').version, /^4\.(4\.4|[56]\.\d+)$/);
+  assert.ok(require('./_version').atLeast('4.4.4'));
   assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.4.4'));
   assert.match(R('docs/try/sw.js'), /nexus-try-4\.4\.4/);
   ok('version 4.4.4');

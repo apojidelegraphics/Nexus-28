@@ -547,17 +547,103 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     box.addEventListener('change', async e => { const t = e.target.closest('[data-gt]'); if (t) { const st = await api.goals.toggle(t.dataset.gt); paint(st); if (st.items.length && st.items.every(i => i.done)) toast({ small: 'WEEKLY GOALS', icon: '◎', name: 'All done this week', desc: 'Every goal ticked off. Nice work.' }); } });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'goalNew') add(); if (e.key === 'Escape') box.remove(); });
   }
-  // ---------- 4.6.0 Apoji_News: the newest articles and updates
-  async function newsPanel() {
-    const box = document.createElement('div'); box.className = 'modal wn-pop news-pop';
-    box.innerHTML = `<div class="modal-box" style="width:min(560px,94%);gap:10px"><div class="row" style="align-items:center"><b style="font-size:17px;flex:1">📰 Apoji_News</b><button class="ghost-btn" data-x>Close</button></div><div class="news-list"><div class="dim">Loading…</div></div></div>`;
+  // ---------- 4.7.0 Apoji News inside Nexus (☰ → News): a front page, stories, updates, what you saved and what you follow,
+  // and a reader, all in the Nexus look. Your Apoji News account is your Nexus account (saved posts, follows, reactions).
+  const NEWS_RX = [['fire', '🔥'], ['love', '💚'], ['mind', '🤯'], ['clap', '👏'], ['idea', '💡']];
+  const NEWS_TOPICS = [['updates', 'Nexus \'28 updates'], ['articles', 'Every story'], ['Launch', 'Launches'], ['Announcement', 'Announcements'], ['Behind the scenes', 'Behind the scenes']];
+  const newsSafe = html => { const t = document.createElement('template'); t.innerHTML = String(html || '');
+    t.content.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,video,audio').forEach(n => n.remove());
+    t.content.querySelectorAll('*').forEach(n => { for (const at of [...n.attributes]) if (/^on/i.test(at.name) || /^(style|class|id)$/i.test(at.name) || (/^(href|src)$/i.test(at.name) && !/^https:\/\//i.test(at.value))) n.removeAttribute(at.name); if (n.tagName === 'A') n.setAttribute('data-ext', ''); });
+    return t.innerHTML; };
+  const newsDate = t => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const newsArt = (n, big) => { const im = (n.images || []).find(i => i.type !== 'video');
+    if (im) return `<div class="nw-art ${big ? 'big' : ''}" style="background-image:url('${esc(im.url).replace(/[()']/g, '')}')"></div>`;
+    const h = [...String(n.key)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7), hue = n.kind === 'update' ? 190 : [150, 190, 265, 42, 320][h % 5];
+    return `<div class="nw-art gen ${big ? 'big' : ''}" style="--h:${hue};--x:${20 + h % 60}%"><span><small>${esc(n.kind === 'update' ? "NEXUS '28" : String(n.category).toUpperCase())}</small>${esc(n.kind === 'update' ? n.version : n.num ? '#' + n.num : '✦')}</span></div>`; };
+  async function newsPanel(openSlug) {
+    document.querySelector('.news-pop')?.remove();
+    const box = document.createElement('div'); box.className = 'modal news-pop';
+    box.innerHTML = `<div class="nw-box" role="dialog" aria-label="Apoji News"><header class="nw-top"><b class="nw-brand">APOJI <i>NEWS</i></b>
+      <nav class="nw-tabs">${[['latest', 'Latest'], ['stories', 'Stories'], ['updates', 'Updates'], ['saved', 'Saved'], ['follow', 'Following']].map(([k, l]) => `<button data-nwtab="${k}" class="${k === 'latest' ? 'on' : ''}">${l}</button>`).join('')}</nav>
+      <span class="sp"></span><a class="ghost-btn" data-ext href="https://apojidelegraphics.github.io/Nexus-28/news/">Open the site ↗</a><button class="nw-x" data-x aria-label="Close">✕</button></header>
+      <div class="nw-body"><div class="nw-loading"><span class="spinner"></span> Loading the news…</div></div></div>`;
     document.body.appendChild(box);
-    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-x]')) box.remove(); });
-    const r = await api.news.latest().catch(() => null);
-    const list = box.querySelector('.news-list');
-    list.innerHTML = (r?.items || []).map(n => `<a class="news-item" href="${esc(n.url)}" data-ext><span class="news-kind ${n.kind}">${n.kind === 'update' ? 'UPDATE' : esc(String(n.category).toUpperCase())}</span><b>${esc(n.title)}</b>${n.summary ? `<small>${esc(n.summary.slice(0, 140))}</small>` : ''}<small class="dim">${n.at ? new Date(n.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</small></a>`).join('') || '<div class="dim">Nothing yet.</div>';
-    list.insertAdjacentHTML('afterend', `<div class="row" style="justify-content:flex-end"><a class="ghost-btn primary" href="${esc(r?.url || 'https://apojidelegraphics.github.io/Nexus-28/news/')}" data-ext>Open Apoji_News</a></div>`);
+    const body = box.querySelector('.nw-body');
+    const N = { tab: 'latest', items: [], me: null, url: '', rx: {}, cur: null };
+    const close = () => box.remove();
+    const [r, me] = await Promise.all([api.news.latest().catch(() => null), api.news.me?.().catch(() => null)]);
+    N.items = r?.items || []; N.url = r?.url || 'https://apojidelegraphics.github.io/Nexus-28/news/'; N.me = me && !me.error ? me : null;
+    const saved = () => Object.keys(N.me?.state?.bookmarks || {});
+    const card = n => `<button class="nw-card" data-key="${esc(n.key)}">${newsArt(n)}<div class="nw-cb"><div class="nw-tags"><span class="nw-tag ${n.kind === 'update' ? 'u' : ''}">${esc(n.kind === 'update' ? 'Update' : n.category)}</span>${Date.now() - n.at < 7 * 864e5 ? '<span class="nw-tag new">New</span>' : ''}${saved().includes(n.key) ? '<span class="nw-tag saved">Saved</span>' : ''}</div>
+      <b>${esc(n.kind === 'update' ? `${n.version}: ${n.headline}` : n.title)}</b><small>${esc(newsDate(n.at))} · ${n.minutes || 1} min</small></div></button>`;
+    const row = n => `<button class="nw-row" data-key="${esc(n.key)}"><span class="v">${esc(n.version)}</span><span class="t">${esc(n.headline)}</span><span class="d">${esc(newsDate(n.at))}</span></button>`;
+    const empty = (t, sub = '') => `<div class="nw-empty"><b>${esc(t)}</b>${sub ? `<p>${sub}</p>` : ''}</div>`;
+    function paint() {
+      box.querySelectorAll('[data-nwtab]').forEach(b => b.classList.toggle('on', b.dataset.nwtab === N.tab));
+      const arts = N.items.filter(i => i.kind === 'article'), ups = N.items.filter(i => i.kind === 'update');
+      if (N.tab === 'latest') {
+        const feat = arts.find(a => a.pinned) || arts[0] || ups[0];
+        body.innerHTML = !feat ? empty('The news isn\'t reachable right now.', 'Check your connection and open News again.') : `
+          <button class="nw-feat" data-key="${esc(feat.key)}">${newsArt(feat, true)}<div class="nw-fb"><span class="nw-tag ${feat.kind === 'update' ? 'u' : ''}">${esc(feat.kind === 'update' ? 'Update' : feat.category)}</span><h2>${esc(feat.kind === 'update' ? `Nexus '28 ${feat.version}: ${feat.headline}` : feat.title)}</h2><p>${esc(feat.summary)}</p><small>${esc(newsDate(feat.at))} · ${feat.minutes || 1} min read</small></div></button>
+          ${arts.filter(a => a !== feat).length ? `<h3 class="nw-h">Latest stories</h3><div class="nw-grid">${arts.filter(a => a !== feat).slice(0, 6).map(card).join('')}</div>` : ''}
+          <h3 class="nw-h">Nexus '28 updates</h3><div class="nw-rows">${ups.slice(0, 6).map(row).join('')}</div>${r?.offline ? '<p class="nw-note">Stories need the internet. These updates come with the app.</p>' : ''}`;
+      } else if (N.tab === 'stories') body.innerHTML = arts.length ? `<div class="nw-grid">${arts.map(card).join('')}</div>` : empty('No stories here right now.', r?.offline ? 'You\'re offline.' : '');
+      else if (N.tab === 'updates') body.innerHTML = `<div class="nw-rows">${ups.map(row).join('')}</div>`;
+      else if (N.tab === 'saved') {
+        if (!N.me) { body.innerHTML = empty('Sign in to see what you saved.', 'Your Apoji News account is your Nexus account: sign in under Settings → Account, then save posts here or on the site.'); return; }
+        const s = saved().map(k => N.items.find(i => i.key === k)).filter(Boolean);
+        body.innerHTML = s.length ? `<div class="nw-grid">${s.map(card).join('')}</div>` : empty('Nothing saved yet.', 'Open a post and press Save. It shows up here and on the Apoji News site.');
+      } else if (N.tab === 'follow') {
+        if (!N.me) { body.innerHTML = empty('Sign in to follow topics.', 'Then Nexus tells you when something new is posted. Settings → Account.'); return; }
+        const t = new Set(N.me.topics || []);
+        body.innerHTML = `<div class="nw-follow"><h3 class="nw-h" style="margin-top:0">Follow</h3><p class="nw-note" style="margin-top:0">Nexus sends a notification when something new is posted in these.</p>
+          <div class="nw-chips">${NEWS_TOPICS.map(([k, l]) => `<button class="nw-chip ${t.has(k) ? 'on' : ''}" data-topic="${esc(k)}">${t.has(k) ? '✓ ' : ''}${esc(l)}</button>`).join('')}</div>
+          <label class="nw-sw"><input type="checkbox" id="nwNotify" ${N.me.notify !== false ? 'checked' : ''}> Notify me in Nexus</label>
+          <label class="nw-sw"><input type="checkbox" id="nwEmail" ${N.me.email ? 'checked' : ''}> Email me when the Apoji Team sends a post I follow</label></div>`;
+      }
+    }
+    async function reader(n) {
+      N.cur = n; const isSaved = saved().includes(n.key), imgs = (n.images || []).filter(i => i.type !== 'video'), used = new Set();
+      let html = n.kind === 'update' ? `<ul class="nw-ul">${(n.highlights || []).map(h => `<li>${esc(h)}</li>`).join('')}</ul>`
+        : newsSafe(n.body).replace(/(<p>\s*)?\(image-(\d+)\)(\s*<\/p>)?/gi, (m, o, k) => { const im = imgs[k - 1]; if (!im) return ''; used.add(im); return `<figure><img src="${esc(im.url)}" alt="${esc(im.alt || '')}" loading="lazy">${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`; });
+      const cover = imgs.find(i => !used.has(i));
+      body.innerHTML = `<article class="nw-read"><button class="ghost-btn" data-back>← ${N.tab === 'latest' ? 'Apoji News' : esc(box.querySelector('.nw-tabs .on')?.textContent || 'Back')}</button>
+        <div class="nw-tags" style="margin-top:14px"><span class="nw-tag ${n.kind === 'update' ? 'u' : ''}">${esc(n.kind === 'update' ? 'Update' : n.category)}</span></div>
+        <h1>${esc(n.kind === 'update' ? `Nexus '28 ${n.version}` : n.title)}</h1>${n.kind === 'update' ? `<p class="nw-lede">${esc(n.headline)}.</p>` : n.summary ? `<p class="nw-lede">${esc(n.summary)}</p>` : ''}
+        <small class="nw-meta">${esc(newsDate(n.at))} · ${n.minutes || 1} min read${n.author ? ' · ' + esc(n.author) : ''}</small>
+        <div class="nw-acts"><button class="ghost-btn ${isSaved ? 'on' : ''}" data-save>${isSaved ? '✓ Saved' : '🔖 Save'}</button><button class="ghost-btn" data-ask>✦ Ask an agent about it</button><a class="ghost-btn" data-ext href="${esc(n.url)}">Read it on the site ↗</a></div>
+        ${n.kind === 'article' && cover ? `<figure class="nw-cover"><img src="${esc(cover.url)}" alt="${esc(cover.alt || '')}"></figure>` : n.kind === 'article' ? newsArt(n, true) : ''}
+        <div class="nw-prose">${html}</div><div class="nw-rx" id="nwRx"></div></article>`;
+      body.scrollTop = 0;
+      const paintRx = d => { const c = d?.counts || {}, mine = d?.mine || []; const el = body.querySelector('#nwRx'); if (el) el.innerHTML = NEWS_RX.map(([k, e]) => `<button class="nw-rxb ${mine.includes(k) ? 'on' : ''}" data-rx="${k}">${e}${c[k] ? `<b>${c[k]}</b>` : ''}</button>`).join('') + (N.me ? '' : '<small class="nw-note" style="margin:0 0 0 6px">Sign in to Nexus to react.</small>'); };
+      paintRx(); api.news.reactions?.([n.key]).then(x => { if (N.cur === n) paintRx(x?.[n.key]); }).catch(() => {});
+      N.paintRx = paintRx;
+    }
+    async function saveState(mut) {
+      if (!N.me) return toast('Sign in to Nexus (Settings → Account) to save posts.');
+      const fresh = await api.news.me().catch(() => null); if (fresh && !fresh.error) N.me = fresh;
+      const st = { ...(N.me.state || {}) }; st.bookmarks = { ...(st.bookmarks || {}) }; mut(st);
+      const r2 = await api.news.save({ state: st }); if (r2?.error) return toast(r2.error);
+      N.me.state = st;
+    }
+    box.addEventListener('click', async e => {
+      const ext = e.target.closest('[data-ext]'); if (ext) { e.preventDefault(); api.openExternal?.(ext.href); return; }
+      if (e.target === box || e.target.closest('[data-x]')) return close();
+      const t = e.target.closest('[data-nwtab]'); if (t) { N.tab = t.dataset.nwtab; N.cur = null; return paint(); }
+      if (e.target.closest('[data-back]')) { N.cur = null; return paint(); }
+      const k = e.target.closest('[data-key]'); if (k) { const n = N.items.find(i => i.key === k.dataset.key); if (n) return reader(n); }
+      if (e.target.closest('[data-save]') && N.cur) { const key = N.cur.key, on = saved().includes(key); await saveState(st => { if (on) delete st.bookmarks[key]; else st.bookmarks[key] = []; }); if (N.me) { toast(on ? 'Removed from Saved' : 'Saved. It\'s on the Apoji News site too.'); reader(N.cur); } return; }
+      if (e.target.closest('[data-ask]') && N.cur) { const n = N.cur; close(); const inp = $('input'); if (inp) { inp.value = `Tell me about this Apoji News post: "${n.kind === 'update' ? `Nexus '28 ${n.version}: ${n.headline}` : n.title}" (${n.url})`; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); } return; }
+      const rx = e.target.closest('[data-rx]'); if (rx && N.cur) { if (!N.me) return toast('Sign in to Nexus (Settings → Account) to react.'); rx.disabled = true; const d = await api.news.react(N.cur.key, rx.dataset.rx); if (d?.error) { toast(d.error); rx.disabled = false; return; } N.paintRx?.(d); return; }
+      const tp = e.target.closest('[data-topic]'); if (tp && N.me) { const s2 = new Set(N.me.topics || []); s2.has(tp.dataset.topic) ? s2.delete(tp.dataset.topic) : s2.add(tp.dataset.topic); N.me.topics = [...s2]; const r2 = await api.news.save({ topics: N.me.topics }); if (r2?.error) toast(r2.error); return paint(); }
+    });
+    box.addEventListener('change', async e => { if (!N.me) return; if (e.target.id === 'nwNotify' || e.target.id === 'nwEmail') { const o = e.target.id === 'nwNotify' ? { notify: e.target.checked } : { email: e.target.checked }; Object.assign(N.me, o); const r2 = await api.news.save(o); toast(r2?.error || 'Saved'); } });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); N.cur ? (N.cur = null, paint()) : close(); } });
+    box.addEventListener('error', e => { if (e.target?.tagName === 'IMG') (e.target.closest('figure') || e.target).remove(); }, true);   // a picture that won't load (offline) just goes away
+    paint();
+    if (openSlug) { const n = N.items.find(i => i.slug === openSlug); if (n) reader(n); }
   }
+  api.news.onOpen?.(slug => newsPanel(slug));
   // ---------- 3.12: "What's new" pop-up, once per version
   async function whatsNewPopup(force) {
     if (!force && (!state.settings.onboarded || state.settings.seenWhatsNew === boot.version)) return;
@@ -1336,6 +1422,15 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   api.agentTasks?.onCount?.(n => { const b = $('taskBadge'); if (b) { b.hidden = !n; b.textContent = n; } });
   api.dataLoc?.onAsk?.(d => { dlAsk = d; renderBanners(); });
   api.training?.onAsk?.(() => { trainAsk = true; renderBanners(); });
+  // 4.7.0: say plainly when you're offline, instead of things spinning
+  const netChip = () => {
+    let el = $('netChip');
+    if (navigator.onLine) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'netChip'; el.className = 'banner net-chip'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span class="b-dot"></span><span><b>You\'re offline.</b> Local models, your chats, flashcards and Jots still work. The free Nexus key, web search and sync come back when you\'re online.</span>';
+      $('banners').before(el); }
+  };
+  window.addEventListener('online', netChip); window.addEventListener('offline', netChip); netChip();
   $('banners').addEventListener('click', async e => {
     const act = e.target.closest('[data-bact]')?.dataset.bact;
     if (act === 'terms-read') return settings.open('terms');
@@ -1949,7 +2044,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Check for updates', () => api.update.check().then(u => { state.update = u; renderBanners(); setTopStatus(u.newer ? `v${u.latest} AVAILABLE` : 'UP TO DATE'); setTimeout(() => setTopStatus('STANDBY'), 2500); }), { icon: '⇪', words: 'update version' });
     if (betaOn('incognito')) add('Actions', 'New incognito chat', () => api.conv.newChat({ incognito: true }), { icon: '🕶', words: 'private incognito secret temporary' });
     add('Actions', 'Mind map of my chats', () => api.mindmap.open(), { icon: '🗺', words: 'mind map graph chats topics overview connections' });
-    add('Actions', 'News (Apoji_News)', () => newsPanel(), { icon: '📰', words: 'news apoji_news articles updates whats new stories' });
+    add('Actions', 'News (Apoji News)', () => newsPanel(), { icon: '📰', words: 'news apoji news apoji_news articles updates whats new stories saved follow' });
     add('Actions', 'Family hub', () => { window.NexusHome?.open('family'); settings.open('home'); }, { icon: '❖', words: 'family hub chores lists calendar kids parent home server' });
     add('Actions', 'Home Server', () => { window.NexusHome?.open('server'); settings.open('home'); }, { icon: '⌂', words: 'home server nas backup always on agents shared models smart home supabase' });
     add('Actions', 'Nexus Terminal', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });

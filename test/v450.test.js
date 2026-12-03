@@ -243,7 +243,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
   const sql = R('supabase/nexus-v4.5.0.sql');
   assert.match(sql, /admin_agent_order_set_v2\(p_order jsonb\)/); assert.match(sql, /prompt_name = coalesce\(public\.agent_settings\.prompt_name, excluded\.prompt_name\)/);
   assert.match(sql, /create table if not exists public\.home_stats/); assert.match(sql, /admin_home_overview\(\)/); assert.match(sql, /'smart_home', 'beta'/);
-  assert.match(require('../package.json').version, /^4\.[56]\.\d+$/); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.5.0'));
+  assert.ok(require('./_version').atLeast('4.5.0')); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.5.0'));
   ok('classic models anywhere in the menu; nexus-v4.5.0.sql; version 4.5.0+');
 
   engine.close();

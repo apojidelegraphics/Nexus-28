@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Apoji_News</title>
+  <title>Apoji News</title>
   <meta name="description" content="News, stories and every Nexus '28 update from Apoji Delegraphics.">
   <meta name="theme-color" content="#04100b">
   <link rel="icon" type="image/png" href="../companion/favicon.png">
   <link rel="apple-touch-icon" href="../companion/apple-touch-icon.png">
-  <link rel="alternate" type="application/rss+xml" title="Apoji_News" href="https://yzbnxpkuhlxsuwzbjifx.supabase.co/functions/v1/news?rss=1">
+  <link rel="alternate" type="application/rss+xml" title="Apoji News" href="https://yzbnxpkuhlxsuwzbjifx.supabase.co/functions/v1/news?rss=1">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="news.css">
 </head>
@@ -17,7 +17,7 @@
   <a href="#main" class="skip-link">Skip to content</a>
 
   <nav class="top" id="top">
-    <a class="brand" href="#/" aria-label="Apoji_News home"><img src="../companion/icon-192.png" alt=""><span>APOJI<b>_</b>NEWS</span></a>
+    <a class="brand" href="#/" aria-label="Apoji News home"><img src="../companion/icon-192.png" alt=""><span>APOJI <b>NEWS</b></span></a>
     <div class="tabs" id="tabs" role="tablist">
       <a href="#/" data-tab="home">Home</a>
       <a href="#/articles" data-tab="articles">Stories</a>
@@ -27,6 +27,7 @@
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" placeholder="Search news" autocomplete="off" aria-label="Search"></label>
     <button class="icon-btn" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
     <button class="btn gladius small" id="gladiusFab" title="Ask Gladius o28"><span>🏛</span><span class="lbl">Gladius</span></button>
+    <span id="acct" class="acct"></span>
     <button class="icon-btn" id="fab" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <div class="progress" aria-hidden="true"><div id="progress"></div></div>
   </nav>
@@ -59,11 +60,14 @@
       <div id="related"></div>
     </section>
 
+    <!-- your account (4.7.0) -->
+    <section id="account" class="view" hidden></section>
+
     <div id="boot" class="loading"><span class="spin"></span>Loading the news…</div>
   </main>
 
   <footer class="foot">
-    <a class="brand" href="#/"><img src="../companion/icon-192.png" alt=""><span>APOJI<b>_</b>NEWS</span></a>
+    <a class="brand" href="#/"><img src="../companion/icon-192.png" alt=""><span>APOJI <b>NEWS</b></span></a>
     <span class="muted">News, stories and every Nexus '28 update from Apoji Delegraphics.</span>
     <span class="sp"></span>
     <a href="../">Nexus '28</a><a href="../try/">Test Run</a><a href="https://yzbnxpkuhlxsuwzbjifx.supabase.co/functions/v1/news?rss=1" target="_blank" rel="noopener">RSS</a><a href="mailto:apojidelegraphics101010@gmail.com">Email us</a>
@@ -93,7 +97,7 @@
   <aside id="gladius" class="drawer" hidden role="dialog" aria-modal="true" aria-label="Gladius o28">
     <header class="dr-head">
       <div class="g-badge">🏛</div>
-      <div><h3>Gladius o28</h3><small class="muted">The Apoji_News historian</small></div>
+      <div><h3>Gladius o28</h3><small class="muted">The Apoji News historian</small></div>
       <span class="sp"></span>
       <button class="icon-btn" data-close="gladius" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
@@ -106,12 +110,14 @@
       <button class="g-ask gold" data-ask="legio"><b>Legio Archivum</b><small>Eras, topics &amp; links</small></button>
       <button class="g-ask gold" data-ask="senatus"><b>Senatus Sapiens</b><small>Lessons for today</small></button>
     </div>
-    <div class="g-out" id="gOutWrap"><div id="gOut"><p class="muted">Gladius reads the post you're on (or the whole archive) and answers. 55 free questions a day.</p></div></div>
+    <div class="g-out" id="gOutWrap"><div id="gOut"><p class="muted">Gladius reads the post you're on (or the whole archive) and answers. 55 free questions a day, 110 when you sign in.</p></div></div>
     <form class="g-form" id="gForm"><input id="gQ" placeholder="Ask Gladius anything…" autocomplete="off"><button class="btn primary small" aria-label="Ask">Ask</button></form>
     <div class="g-foot"><small class="muted" id="gLeft"></small><span class="sp"></span><button class="link-btn" id="gCopy">Copy</button><button class="link-btn" id="gClear">Clear</button></div>
   </aside>
 
+  <script src="../companion/cosmetics.js"></script>
   <script src="../try/markdown.js"></script>
+  <script src="account.js"></script>
   <script src="news.js"></script>
 </body>
 </html>

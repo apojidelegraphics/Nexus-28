@@ -65,14 +65,37 @@ function personaForItem(model, personas) {
   return p ? p.id : null;
 }
 
+// 4.7.0: orders that don't count (any more): cancelled, refunded, paused, an unclaimed gift, or expired.
+const DEAD_ORDER = /^(void|voided|refunded|cancel+ed|canceled|deleted|paused|gift|expired)$/i;
+const live = o => !DEAD_ORDER.test(String(o?.status || '').trim());
+// 4.7.0: Standard and Plus plans come with the Lyte family; Neodela and the classic models are capped there
+// (Standard 40 chats, Plus 60), as the aARgon3 store says. Pro, Max and orders without a tier stay unlimited.
+const PLAN_CAPS = { standard: 40, plus: 60 };
+const serviceTier = o => String(o?.config?.service_tier || o?.config?.tier || o?.serviceTier || '').trim().toLowerCase();
+const capped = (o, p) => PLAN_CAPS[serviceTier(o)] && baseTier(p).id === 'best';
 // Which personas are unlimited because of redeemed orders.
 //   orders: [{ orderId, items: [{ model }] }] — an order with no item list unlocks every non-Ultra model.
 function unlockedBy(orders, personas) {
   const out = new Set();
-  for (const o of orders || []) {
+  for (const o of (orders || []).filter(live)) {
     const items = Array.isArray(o.items) ? o.items : [];
+    if (PLAN_CAPS[serviceTier(o)]) {   // Standard / Plus: the Lyte family is unlimited, the rest are capped (capsBy)
+      personas.filter(p => baseTier(p).id === 'standard' || baseTier(p).id === 'base').forEach(p => out.add(p.id));
+      for (const it of items) { const id = personaForItem(it.model, personas), p = personas.find(x => x.id === id); if (id && p && !capped(o, p)) out.add(id); }
+      continue;
+    }
     if (!items.length) { personas.filter(p => tierOf(p).id !== 'ultra').forEach(p => out.add(p.id)); continue; }
     for (const it of items) { const id = personaForItem(it.model, personas); if (id) out.add(id); }
+  }
+  return out;
+}
+
+// 4.7.0: per-agent chat caps from Standard / Plus orders: { [personaId]: 40 | 60 } (the bigger one wins)
+function capsBy(orders, personas) {
+  const out = {};
+  for (const o of (orders || []).filter(live)) {
+    const cap = PLAN_CAPS[serviceTier(o)]; if (!cap) continue;
+    for (const p of personas) if (baseTier(p).id === 'best' && !p.apex) out[p.id] = Math.max(out[p.id] || 0, cap);
   }
   return out;
 }
@@ -81,8 +104,9 @@ function unlockedBy(orders, personas) {
 //   { mode: 'own' | 'local' | 'free' | 'premium' | 'blocked', reason?, tier, limit, used, unlimited }
 //   3.11 premium: { paragon: { allowed, unlimited, limit, used }, axiom: { allowed } } from premium_my_status — Pro and Max
 //   plans (and the people in them) run Paragon on the Nexus key; 3.12: premium.staff (aARgon3 staff) = a Pro plan; Axiom runs on it for the people the Apoji Team allowed.
-function decide({ persona, provider, hasOwnKey, freeKeyEnabled, comped, unlocked, used, premium }) {
-  const tier = tierOf(persona);
+function decide({ persona, provider, hasOwnKey, freeKeyEnabled, comped, unlocked, used, premium, cap }) {
+  let tier = tierOf(persona);
+  if (cap && !unlocked && tier.freeKey && tier.limit !== Infinity && cap > tier.limit) tier = { ...tier, limit: cap, plan: true };   // 4.7.0: a Standard / Plus plan's cap
   if (!provider.needsKey) return { mode: 'local', tier };
   if (hasOwnKey) return { mode: 'own', tier };
   const pp = premium?.paragon, pa = premium?.axiom;
@@ -98,9 +122,10 @@ function decide({ persona, provider, hasOwnKey, freeKeyEnabled, comped, unlocked
   if (!freeKeyEnabled) return { mode: 'blocked', tier, reason: `No API key set for ${provider.label}. Add one in Settings → Providers, or turn on the free Nexus key.` };
   const unlimited = comped || unlocked || !!premium?.staff || tier.limit === Infinity;   // 3.12: aARgon3 staff
   if (!unlimited && used >= tier.limit) {
+    if (tier.plan) return { mode: 'blocked', tier, used, limit: tier.limit, reason: `That's all ${tier.limit} ${persona.handle} chats your plan includes. Lyte and Flash stay unlimited; Pro and Max plans make ${persona.handle} unlimited too, or add your own key in Settings → Providers.` };
     return { mode: 'blocked', tier, used, limit: tier.limit, reason: `You've used all ${tier.limit} ${persona.handle} chats on the free Nexus key (${tier.label} tier). Redeem an aARgon3 / Mexel order for unlimited use, add your own API key, or switch to Flash, which is unlimited.` };
   }
   return { mode: 'free', tier, used, limit: unlimited ? Infinity : tier.limit, unlimited };
 }
 
-module.exports = { TIERS, tierOf, baseTier, setOverrides, usageName, personaForItem, unlockedBy, decide, norm };
+module.exports = { TIERS, tierOf, baseTier, setOverrides, usageName, personaForItem, unlockedBy, capsBy, decide, norm, DEAD_ORDER, PLAN_CAPS };

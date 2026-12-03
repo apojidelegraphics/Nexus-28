@@ -79,7 +79,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['phone', 'Keep this Mac awake', 'awake sleep caffeinate battery plugged'], ['phone', 'Screen dimming', 'dim dimming brightness screen display dark'], ['phone', 'Lid-closed mode', 'lid closed clamshell'],
       ['phone', 'Direct connection', 'tailscale direct'], ['phone', 'What your phone gets', 'sent data privacy sync phone gets'],
       ['themes', 'App themes & see-through window', 'theme colors dark light custom accent see-through see through transparent clear glass frosted blur editor'], ['general', 'Keyboard shortcuts', 'hotkey shortcut keys quick ask quick chat'], ['general', 'Feedback', 'feedback bug report idea github email'],
-      ['general', 'Updates', 'update version release'], ['general', 'Desktop widgets', 'desktop widgets streak goals reminders clock panel'], ['general', 'Accessibility', 'accessibility text size bigger font larger motion contrast dyslexia focus a11y confidence meter'], ['beta', 'Beta features', 'beta channel preview early features'],
+      ['general', 'Updates', 'update version release'], ['general', 'Crash reports', 'crash report error bug send apoji team privacy'],
+      ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
       ['activity', 'Activity log', 'activity log history'], ['activity', 'Rollback', 'undo rollback revert'],
       ['axiom', 'Axiom', 'axiom apex kits dossier threat briefing operations sentinel'],
       ['training', 'Help train Nexus', 'training data share chats consent model learn'], ['training', 'Your own rules', 'rules instructions always never custom preferences how to answer'],
@@ -89,10 +90,11 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['subscription', 'Subscription', 'subscription plan order renew renews billing seats people members invite family team pro max paragon key pricing'],
       ['subscription', 'People in your plan', 'invite add people members seats share plan remove'], ['subscription', 'Paragon on the Nexus key', 'paragon axiom premium key tasks a day pro max'], ['subscription', 'Where your data lives', 'local connection data folder storage move documents hls private']
     ];
-    const TAB_NAME = t => document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
+    const ACTIONS = { '@tasks': () => api.agentTasks?.open(), '@hacker': () => api.hacker?.open(), '@news': () => document.querySelector('[data-act="news"]')?.click() };   // 4.7.0: things that open their own window
+    const TAB_NAME = t => ACTIONS[t] ? 'Opens its own window' : document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
     function searchSettings(q) {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean), hits = [], seen = new Set();
-      const ok = t => !document.querySelector(`#tabs [data-tab="${t}"]`)?.hidden;
+      const ok = t => !!ACTIONS[t] || !document.querySelector(`#tabs [data-tab="${t}"]`)?.hidden;
       for (const [tab, label, kw] of FIND) { const hay = (label + ' ' + kw + ' ' + TAB_NAME(tab)).toLowerCase(); if (ok(tab) && words.every(w => hay.includes(w))) { hits.push([tab, label]); seen.add(tab + label); } }
       for (const t of TABS) {                                         // plus card titles in tabs that are already drawn
         if (!ok(t)) continue;
@@ -109,6 +111,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       box.innerHTML = hits.length ? hits.map(([t, l]) => `<button class="set-hit" data-hit="${esc(t)}" data-q="${esc(l)}"><b>${esc(l)}</b><small>${esc(TAB_NAME(t))}</small></button>`).join('') : '<div class="note" style="padding:6px 8px">Nothing matches. Try another word.</div>';
     }
     function goHit(tab, label) {
+      if (ACTIONS[tab]) { close(); return ACTIONS[tab](); }
       switchTab(tab);
       const find = (n = 0) => {
         const els = [...$('tab-' + tab).querySelectorAll('.card-head b, label.check b, .card b')];
@@ -146,6 +149,11 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     $('btnCloseSettings').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); close(); });
     // 4.6.0: while Settings is open the top bar underneath steps aside (drag regions, and clicks on the Hide button)
     new MutationObserver(() => document.getElementById('shell')?.classList.toggle('settings-open', !$('settings').hidden)).observe($('settings'), { attributes: true, attributeFilter: ['hidden'] });
+
+    // 4.7.0: crash reports on/off (Settings → General)
+    const paintCrash = () => { if ($('crashOn')) $('crashOn').checked = ctx.settings?.crashReports !== false; };
+    new MutationObserver(() => { if (!$('settings').hidden) paintCrash(); }).observe($('settings'), { attributes: true, attributeFilter: ['hidden'] });
+    $('crashOn')?.addEventListener('change', e => save({ crashReports: e.target.checked }));
 
     // ---------- shared key row
     function keyRowHtml(id, placeholder) {

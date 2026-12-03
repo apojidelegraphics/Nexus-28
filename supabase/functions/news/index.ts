@@ -1,4 +1,4 @@
-// Nexus '28 4.6.0: Apoji_News (Supabase Edge Function "news").
+// Nexus '28 4.6.0 (4.7.0: signed-in readers get more): Apoji News (Supabase Edge Function "news").
 //   GET  ?rss=1  → one RSS feed: published articles + Nexus '28 updates (release notes)
 //   POST { action: 'gladius', mode: 'single'|'all', task, slug?|update?, messages: [{ role, content }] }
 //        → Gladius o28 answers (text/event-stream), on the free Nexus key with free models only. The key never reaches
@@ -15,8 +15,8 @@ const strip = (s: string) => String(s || '').replace(/<script[\s\S]*?<\/script>|
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
 const x = (s: string) => String(s ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]!));
 const DEFAULTS: Record<string, string> = {
-  gladius_single: "Act as Gladius o28, the news analysis AI for Apoji_News. Analyze the single article provided: key insights, context and takeaways, in clear Markdown. Keep it concise.",
-  gladius_all: "Act as Gladius o28 in All Articles Intelligence mode. Synthesize themes, trends and connections across the whole Apoji_News archive. Use Markdown; keep it clear and focused.",
+  gladius_single: "Act as Gladius o28, the news analysis AI for Apoji News. Analyze the single article provided: key insights, context and takeaways, in clear Markdown. Keep it concise.",
+  gladius_all: "Act as Gladius o28 in All Articles Intelligence mode. Synthesize themes, trends and connections across the whole Apoji News archive. Use Markdown; keep it clear and focused.",
   gladius_chronos: "You are Gladius o28 in Chronos Tacticus mode. Reconstruct events with sharper causal insight, simulate 'what-if' scenarios, and give a vivid narrative account of key turning points and alternative outcomes.",
   gladius_legio: "You are Gladius o28 in Legio Archivum mode. Organise the material into intuitive frameworks: eras, topics and clusters, and show how the knowledge connects.",
   gladius_senatus: "You are Gladius o28 in Senatus Sapiens mode. Draw lessons for today's challenges: strategic insights, lessons learned and ethical considerations.",
@@ -48,7 +48,7 @@ Deno.serve(async req => {
         ...(arts || []).slice(0, 40).map((a: any) => ({ t: a.title, l: SITE + '#/a/' + encodeURIComponent(a.slug), d: new Date(a.publish_at), s: a.summary || strip(a.body).slice(0, 400), c: a.category || 'News' })),
         ...ups.slice(0, 40).map((u: any) => ({ t: `Nexus '28 ${u.version}: ${u.title}`, l: SITE + '#/update/' + u.version, d: new Date((u.date || '2026-01-01') + 'T12:00:00Z'), s: (u.highlights || []).join(' · '), c: 'Update' })),
       ].sort((a, b) => b.d.getTime() - a.d.getTime()).slice(0, 60);
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Apoji_News</title><link>${SITE}</link><description>News, stories and every Nexus '28 update from Apoji Delegraphics.</description><language>en</language>\n` +
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Apoji News</title><link>${SITE}</link><description>News, stories and every Nexus '28 update from Apoji Delegraphics.</description><language>en</language>\n` +
         items.map(i => `<item><title>${x(i.t)}</title><link>${x(i.l)}</link><guid isPermaLink="false">${x(i.l)}</guid><pubDate>${i.d.toUTCString()}</pubDate><category>${x(i.c)}</category><description>${x(i.s)}</description></item>`).join('\n') + '\n</channel></rss>';
       return new Response(xml, { headers: { ...CORS, 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' } });
     }
@@ -65,7 +65,6 @@ Deno.serve(async req => {
     const { data: rows } = await db.from('ai_prompts').select('name,prompt,daily_limit').like('name', 'gladius%');
     const P: Record<string, any> = Object.fromEntries((rows || []).map((r: any) => [r.name, r]));
     const prompt = (n: string) => String(P[n]?.prompt || DEFAULTS[n] || '');
-    const limit = Math.max(0, Math.min(10000, +(P.gladius_single?.daily_limit ?? 55)));
 
     // who's asking: a signed-in Nexus account, or (most readers) a hash of the network address
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -76,6 +75,9 @@ Deno.serve(async req => {
       const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gladius:' + ip + ':' + SERVICE.slice(-12)));
       who = 'ip:' + [...new Uint8Array(h)].slice(0, 16).map(v => v.toString(16).padStart(2, '0')).join('');
     }
+
+    // 4.7.0: signed-in readers get more (the "Archive Intelligence" row's daily limit, 110 by default)
+    const limit = Math.max(0, Math.min(10000, who.startsWith('u:') ? +(P.gladius_all?.daily_limit ?? 110) : +(P.gladius_single?.daily_limit ?? 55)));
 
     // what Gladius reads
     const mode = b.mode === 'all' ? 'all' : 'single', task = String(b.task || 'ask');
@@ -92,7 +94,7 @@ Deno.serve(async req => {
       const [{ data: arts }, ups] = await Promise.all([published(db), updates(db)]);
       const parts = [...(arts || []).map((a: any) => `#${a.num ?? ''} [${String(a.publish_at).slice(0, 10)}] ${a.title} (${a.category || 'News'}): ${(a.summary || strip(a.body)).slice(0, 700)}`),
         ...ups.map((u: any) => `[${u.date || ''}] Nexus '28 ${u.version}: ${u.title}. ${(u.highlights || []).join(' ').slice(0, 500)}`)];
-      let total = 0; context = 'THE APOJI_NEWS ARCHIVE (articles and Nexus updates):\n' + parts.filter(p => (total += p.length) < 70000).join('\n');
+      let total = 0; context = 'THE APOJI NEWS ARCHIVE (articles and Nexus updates):\n' + parts.filter(p => (total += p.length) < 70000).join('\n');
     }
     const system = [prompt(mode === 'all' && !['note', 'summarize-selection'].includes(task) ? 'gladius_all' : 'gladius_single'),
       ['chronos', 'legio', 'senatus'].includes(task) ? '\n\n' + prompt('gladius_' + task) : '',
@@ -109,7 +111,7 @@ Deno.serve(async req => {
     const key = typeof keyRow?.content === 'string' ? keyRow.content.trim() : keyRow?.content?.key || '';
     if (!key) return json({ ok: false, message: 'Gladius isn\'t set up yet (the free Nexus key is missing).' });
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': SITE, 'X-Title': 'Apoji_News Gladius o28' },
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': SITE, 'X-Title': 'Apoji News Gladius o28' },
       body: JSON.stringify({ model: 'openrouter/free', stream: true, max_tokens: task === 'note' || task === 'summarize-selection' ? 600 : 2200, messages: [{ role: 'system', content: system }, ...msgs] }) });
     if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); return json({ ok: false, message: j?.error?.message || 'The model said ' + res.status }); }
     return new Response(res.body, { headers: { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'X-Gladius-Left': String(t.left ?? '') } });

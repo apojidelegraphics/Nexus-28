@@ -15,6 +15,6 @@ assert.match(js, /function art\(p/); assert.match(js, /e\.key === '\/'/);
 ok('front page + reader routes, pictures put back where "(image-N)" was, generated covers, / to search');
 assert.match(css, /@media \(max-width: 760px\)/); assert.match(css, /prefers-reduced-motion/);
 assert.match(R('docs/index.html'), /<a href="news\/">News<\/a>/);
-assert.strictEqual(require('../package.json').version, '4.6.1'); assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.6.1');
-ok('phone layout, reduced motion, News on the Nexus site; version 4.6.1');
+assert.ok(require('./_version').atLeast('4.6.1')); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.6.1'));
+ok('phone layout, reduced motion, News on the Nexus site; version 4.6.1+');
 console.log(`\n${n} 4.6.1 checks passed`);

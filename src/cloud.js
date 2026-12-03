@@ -10,7 +10,7 @@ const DEFAULT_KEY = 'sb_publishable_LY-EZORCvEQqW6AeQC5a8w_Z7wmeyjn';
 // aARgon3 & Mexel store backend (orders for redemption). Publishable key: safe to ship.
 const STORE_URL = 'https://yuergfrpfhtcxjkcgjrx.supabase.co';
 const STORE_KEY = 'sb_publishable_tX9wZpRsI3fAlthnz4lQKA_yVdY7768';
-const VOID_STATUS = /^(void|voided|refunded|cancel+ed|canceled|deleted)$/i;
+const VOID_STATUS = /^(void|voided|refunded|cancel+ed|canceled|deleted|paused|gift|expired)$/i;   // 4.7.0: paused, unclaimed gift and expired orders too
 
 // Supabase row name → desktop persona id
 const PROMPT_NAMES = {
@@ -90,7 +90,7 @@ class NexusCloud {
     if (!/^[A-Z0-9]{4,}-[A-Z0-9]{2,}$/.test(id)) throw new Error('That doesn\'t look like an order number (example: MRH33QFL-RA6C).');
     const [order] = await this.lookupOrders([id]);
     if (!order) throw new Error('No aARgon3 or Mexel order has that number.');
-    if (VOID_STATUS.test(order.status || '')) throw new Error(`That order is ${String(order.status).toLowerCase()} and can't be redeemed.`);
+    if (VOID_STATUS.test(order.status || '')) throw new Error(/^gift$/i.test(order.status) ? 'That\'s a gift that hasn\'t been claimed yet. Claim it on the aARgon3 order page first.' : /^paused$/i.test(order.status) ? 'That order is paused. Resume it on the aARgon3 order page, then redeem it.' : `That order is ${String(order.status).toLowerCase()} and can't be redeemed.`);
     const cfg = order.config || {};
     const res = await fetch(`${this.url}/rest/v1/redemptions`, {
       method: 'POST', headers: { ...this.headers(true), Prefer: 'return=minimal' },

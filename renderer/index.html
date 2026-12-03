@@ -140,7 +140,7 @@
             <button class="act-btn" role="menuitem" data-act="focus" data-menufocus><i>◷</i><span>Focus timer<small>Work in blocks; notifications wait</small></span></button>
             <button class="act-btn" role="menuitem" data-act="mindmap"><i>🗺</i><span>Mind map<small>All your chats, connected by topic</small></span></button>
             <button class="act-btn" role="menuitem" data-act="tasks"><i>⚡</i><span>Agent Tasks<small>Running tasks, or start one</small><b class="act-badge" id="taskBadge" hidden></b></span></button>
-            <button class="act-btn" role="menuitem" data-act="news"><i>📰</i><span>News<small>Apoji_News: stories and every update</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="news"><i>📰</i><span>News<small>Apoji News: stories, updates and what you saved</small></span></button>
             <button class="act-btn" role="menuitem" data-act="family"><i>❖</i><span>Family hub<small>Lists, chores, calendar on your home server</small></span></button>
             <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Nexus Terminal<small>Hacker Typer: mash keys, open ports</small></span></button>
             <button class="act-btn study-chip" role="menuitem" id="studyChip" data-act="study"><i>📚</i><span>Study<small>Flashcards and Shared Spaces</small></span><b id="studyDue" hidden>0</b></button>
@@ -360,6 +360,10 @@
       <div class="tab-body" id="tab-terms" hidden></div>
       <div class="tab-body" id="tab-subscription" hidden></div>
       <div class="tab-body" id="tab-general" hidden>
+        <div class="card" id="crashCard"><div class="card-head"><b>Crash reports</b></div>
+          <label class="check"><input type="checkbox" id="crashOn"> Send crash reports to the Apoji Team</label>
+          <div class="note">When something in Nexus breaks, it sends what went wrong (the error, where it happened, the app version and your computer type) so we can fix it. Never your chats, prompts, keys, email or files.</div>
+        </div>
         <div class="card" id="transferCard"><div class="card-head"><b>🔁 Move to another computer</b><span class="badge" id="trBadge"></span></div>
           <div class="note">Bring your chats and Spaces, study decks, memory, Write docs, routines, citations, stats and settings to a new Mac or PC (Mac ↔ Windows works too). Your connectors come along too. Nothing here is deleted, and what's already on the other computer is kept.</div>
           <div class="row"><label class="chk"><input type="checkbox" id="trKeys"> Bring my API keys and connector passwords</label><input type="password" id="trPass" placeholder="Pick a passcode (6+ characters)" autocomplete="new-password" style="flex:1;display:none"></div>

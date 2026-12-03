@@ -97,8 +97,11 @@ function log(...parts) {
   } catch {}
   if (!app.isPackaged) process.stdout.write(line);
 }
-process.on('uncaughtException', e => log('uncaughtException', e));
-process.on('unhandledRejection', e => log('unhandledRejection', e));
+// 4.7.0: crash reports to the Apoji Team (src/crash.js scrubs them; Settings → General → Send crash reports)
+let crashes = null;
+const crashReport = o => { try { crashes?.report(o); } catch { /* never let reporting crash the app */ } };
+process.on('uncaughtException', e => { log('uncaughtException', e); crashReport({ kind: 'crash', error: e, where: 'main' }); });
+process.on('unhandledRejection', e => { log('unhandledRejection', e); crashReport({ kind: 'unhandled', error: e instanceof Error ? e : new Error(String(e)), where: 'main' }); });
 // If the GPU process keeps crashing (it can after re-signing), fall back to software rendering next launch.
 const gpuFlag = path.join(app.getPath('userData'), 'disable-gpu');
 if (process.env.NEXUS_DISABLE_GPU || fsLog.existsSync(gpuFlag)) { app.disableHardwareAcceleration(); log('hardware acceleration disabled'); }
@@ -260,6 +263,7 @@ function accessDecision(persona, binding, s, all = allPersonas()) {
   return access.decide({
     persona, provider: prov, hasOwnKey: !!store.getKey(binding.provider), freeKeyEnabled: s.freeKey?.enabled !== false,
     comped: !!cloud.profile?.comped, unlocked: access.unlockedBy(cloud.extras?.orders, all).has(persona.base || persona.id), used: usedFor(persona),
+    cap: access.capsBy(cloud.extras?.orders, all)[persona.base || persona.id] || 0,
     premium: cloud.session ? cloud.extras?.premium : null
   });
 }
@@ -407,11 +411,12 @@ function watchWindow(win, name) {
   win.webContents.on('preload-error', (_e, p, err) => log(`${name} preload-error`, p, err));
   win.webContents.on('render-process-gone', (_e, d) => {
     log(`${name} render-process-gone`, d);
+    if (d?.reason !== 'clean-exit') crashReport({ kind: 'renderer', message: `The ${name} window stopped (${d?.reason || 'unknown'}${d?.exitCode != null ? ', code ' + d.exitCode : ''})`, where: name });
     if (reloads++ < 3) setTimeout(() => { if (!win.isDestroyed()) win.webContents.reload(); }, 800);
   });
   win.webContents.on('console-message', (...a) => {
     const ev = a[0]; const level = ev?.level ?? a[1]; const msg = ev?.message ?? a[2];
-    if (level === 'error' || level === 3) log(`${name} console`, msg);
+    if (level === 'error' || level === 3) { log(`${name} console`, msg); if (/^(Uncaught|Unhandled)/.test(String(msg))) crashReport({ kind: 'error', message: String(msg).replace(/^Uncaught (\(in promise\) )?/, ''), stack: ev?.sourceId ? `at ${String(ev.sourceId).split('/').pop()}:${ev.lineNumber || 0}` : '', where: name }); }
   });
   win.webContents.on('did-finish-load', () => log(`${name} loaded`));
 }
@@ -997,17 +1002,46 @@ ipcMain.handle('whatsnew:get', async () => {
 // 4.6.0 Apoji_News inside Nexus: the newest articles and updates (☰ → News). Articles from Supabase; agents can read them too.
 const NEWS_URL = 'https://apojidelegraphics.github.io/Nexus-28/news/';
 let newsCache = null;
-async function newsLatest(n = 10) {
-  if (newsCache && Date.now() - newsCache.at < 10 * 60e3) return newsCache.items.slice(0, n);
+async function newsLatest(n = 10, fresh = false) {
+  if (!fresh && newsCache && Date.now() - newsCache.at < 10 * 60e3) return newsCache.items.slice(0, n);
   let arts = [];
-  try { arts = await cloud.rest(`articles?select=num,slug,title,summary,category,publish_at,version&order=publish_at.desc&limit=30`); } catch { /* offline */ }
-  let ups = []; try { ups = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'docs/whats-new/changes.json'), 'utf8')).slice(0, 10); } catch { /* none */ }
-  const items = [...(Array.isArray(arts) ? arts : []).map(a => ({ kind: 'article', title: a.title, summary: a.summary || '', category: a.category || 'News', at: Date.parse(a.publish_at) || 0, url: NEWS_URL + '#/a/' + encodeURIComponent(a.slug) })),
-    ...ups.map(u => ({ kind: 'update', title: `Nexus '28 ${u.version}: ${u.title}`, summary: (u.highlights || [])[0] || '', category: 'Update', at: Date.parse(u.date + 'T12:00:00') || 0, url: NEWS_URL + '#/update/' + u.version }))].sort((a, b) => b.at - a.at);
-  newsCache = { at: Date.now(), items };
-  return items.slice(0, n);
+  try { arts = await cloud.rest(`articles?select=num,slug,title,summary,body,images,category,pinned,publish_at,reading_minutes,version,author&order=publish_at.desc&limit=40`); } catch { /* offline */ }
+  if (!Array.isArray(arts)) arts = [];
+  let ups = []; try { ups = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'docs/whats-new/changes.json'), 'utf8')).slice(0, 12); } catch { /* none */ }
+  const words = t => String(t || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  const items = [...arts.map(a => ({ kind: 'article', key: 'a:' + a.slug, slug: a.slug, num: a.num, title: a.title, summary: a.summary || '', category: a.category || 'News', pinned: !!a.pinned,
+      at: Date.parse(a.publish_at) || 0, version: a.version || '', author: a.author || '', body: String(a.body || '').slice(0, 300000), images: Array.isArray(a.images) ? a.images.filter(i => i && /^https:\/\//.test(i.url || '')).slice(0, 40) : [],
+      minutes: a.reading_minutes || Math.max(1, Math.round(words(a.body) / 220)), url: NEWS_URL + '#/a/' + encodeURIComponent(a.slug) })),
+    ...ups.map(u => ({ kind: 'update', key: 'u:' + u.version, version: u.version, title: `Nexus '28 ${u.version}`, headline: u.title, summary: (u.highlights || [])[0] || '', highlights: (u.highlights || []).slice(0, 20),
+      category: 'Update', at: Date.parse(u.date + 'T12:00:00') || 0, minutes: Math.max(1, Math.round(words((u.highlights || []).join(' ')) / 220)), url: NEWS_URL + '#/update/' + u.version }))].sort((a, b) => b.at - a.at);
+  if (arts.length || !newsCache) newsCache = { at: Date.now(), items };
+  return (arts.length ? items : newsCache.items).slice(0, n);
 }
-ipcMain.handle('news:latest', async () => ({ ok: true, items: await newsLatest(12), url: NEWS_URL }));
+ipcMain.handle('news:latest', async () => { const items = await newsLatest(40); return { ok: true, items, url: NEWS_URL, offline: !items.some(i => i.kind === 'article') }; });
+// 4.7.0: your Apoji News account is your Nexus account: saved posts, follows, reactions
+ipcMain.handle('news:me', async () => { if (!cloud?.session) return null; try { return await cloud.rpc('news_me'); } catch (e) { return { error: e.message }; } });
+ipcMain.handle('news:save', async (_e, o = {}) => {
+  const a = {}; if (o.state && typeof o.state === 'object') a.p_state = o.state; if (Array.isArray(o.topics)) a.p_topics = o.topics.map(String).slice(0, 20);
+  if (typeof o.notify === 'boolean') a.p_notify = o.notify; if (typeof o.email === 'boolean') a.p_email = o.email;
+  try { return await cloud.rpc('news_save', a); } catch (e) { return { error: e.message }; }
+});
+ipcMain.handle('news:reactions', async (_e, keys = []) => { const k = (Array.isArray(keys) ? keys : []).map(String).slice(0, 60); try { return cloud.session ? await cloud.rpc('news_reactions_for', { p_keys: k }) : await cloud.anonRpc('news_reactions_for', { p_keys: k }); } catch { return {}; } });
+ipcMain.handle('news:react', async (_e, key, kind) => { try { return await cloud.rpc('news_react', { p_key: String(key), p_kind: String(kind) }); } catch (e) { return { error: e.message }; } });
+// 4.7.0: a notification when something new is posted in a topic you follow (Apoji News → Your account → Follow)
+let newsCheckT = null;
+async function newsCheck() {
+  try {
+    if (!cloud?.session) return;
+    const me = await cloud.rpc('news_me').catch(() => null);
+    if (!me || me.notify === false || !(me.topics || []).length) return;
+    const items = await newsLatest(40, true), arts = items.filter(i => i.kind === 'article');
+    if (!arts.length) return;
+    const newest = Math.max(...arts.map(a => a.at)), seen = me.last_seen ? Date.parse(me.last_seen) : 0;
+    const t = new Set(me.topics), fresh = seen ? arts.filter(a => a.at > seen && a.at <= Date.now() && (t.has('articles') || t.has('all') || t.has(a.category))) : [];
+    for (const a of fresh.slice(0, 3).reverse()) notify(`📰 Apoji News · ${a.category}`, a.title, () => { showHud(); setTimeout(() => broadcast('news:open', a.slug), 400); });
+    if (newest > seen) await cloud.rpc('news_save', { p_last_seen: new Date(newest).toISOString() }).catch(() => {});
+  } catch (e) { log('news check', e.message); }
+}
 
 // ---------------- App + settings
 let cirkts = null, social = null;   // 4.0
@@ -1455,7 +1489,7 @@ async function runChatCore(args) {
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
         const prior = rollback?.tracked(name) ? await rollback.before(name, a || {}) : null;
-        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), news: n => newsLatest(n), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
+        const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), news: async n => (await newsLatest(n)).map(({ body, images, highlights, ...x }) => ({ ...x, ...(highlights ? { highlights: highlights.slice(0, 6) } : {}) })), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
       },
@@ -2330,9 +2364,13 @@ ipcMain.handle('tasks:agents', () => allPersonas().filter(p => !p.legacy).map(p 
 let hackerWin = null;
 ipcMain.handle('hacker:open', () => {
   if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); return true; }
-  hackerWin = new BrowserWindow({ width: 900, height: 600, minWidth: 480, minHeight: 320, title: 'Nexus Terminal', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
+  // 4.7.0: the Terminal opens where you left it (if that screen is still there)
+  const hb = store.getSettings().hackerBounds, hok = hb && screen.getAllDisplays().some(d => hb.x >= d.bounds.x - 50 && hb.y >= d.bounds.y - 50 && hb.x < d.bounds.x + d.bounds.width - 100 && hb.y < d.bounds.y + d.bounds.height - 60);
+  hackerWin = new BrowserWindow({ width: hok ? hb.width : 900, height: hok ? hb.height : 600, ...(hok ? { x: hb.x, y: hb.y } : {}), minWidth: 480, minHeight: 320, title: 'Nexus Terminal', frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: true, show: false, autoHideMenuBar: true, webPreferences, ...winFrame() });
   hackerWin.loadFile(path.join(__dirname, 'renderer', 'hacker.html'));
   hackerWin.once('ready-to-show', () => { if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); } });
+  let hkT = null; const hkKeep = () => { clearTimeout(hkT); hkT = setTimeout(() => { if (hackerWin && !hackerWin.isDestroyed() && !hackerWin.isMinimized()) store.setSettings({ hackerBounds: hackerWin.getBounds() }); }, 400); };
+  hackerWin.on('moved', hkKeep); hackerWin.on('resized', hkKeep);
   hackerWin.on('closed', () => { hackerWin = null; });
   recordMetric('feature', {});
   return true;
@@ -3943,7 +3981,8 @@ function deskLayoutTick(why = 'time') {
   if (L.id === deskAutoLast) return;   // switched to it already (you can still pick another by hand)
   deskAutoLast = L.id; if (deskLayouts().active !== L.id) deskLayoutUse(L.id, why);
 }
-app.whenReady().then(() => { setTimeout(() => deskLayoutTick('start'), 6000); setInterval(() => deskLayoutTick('time'), 60e3); screen.on('display-added', () => setTimeout(() => deskLayoutTick('monitors'), 4000)); screen.on('display-removed', () => setTimeout(() => deskLayoutTick('monitors'), 4000)); });
+app.whenReady().then(() => { setTimeout(newsCheck, 90e3); newsCheckT = setInterval(newsCheck, 30 * 60e3);   // 4.7.0: Apoji News follows
+  setTimeout(() => deskLayoutTick('start'), 6000); setInterval(() => deskLayoutTick('time'), 60e3); screen.on('display-added', () => setTimeout(() => deskLayoutTick('monitors'), 4000)); screen.on('display-removed', () => setTimeout(() => deskLayoutTick('monitors'), 4000)); });
 // 4.2.0: the monitors you can move your widgets to, and "move them all there"
 ipcMain.handle('deskw:displays', () => { const p = screen.getPrimaryDisplay(); return screen.getAllDisplays().map((d, i) => ({ id: String(d.id), label: d.label || (d.id === p.id ? 'Main monitor' : `Monitor ${i + 1}`), main: d.id === p.id, w: d.size.width, h: d.size.height })); });
 ipcMain.handle('deskw:moveAll', (_e, id) => {
@@ -4610,6 +4649,9 @@ app.whenReady().then(() => {
     loadRefresh: () => store.getKey('nexus:refresh'),
     saveRefresh: t => { try { store.setKey('nexus:refresh', t); } catch {} }
   });
+  crashes = require('./src/crash').create({ version: app.getVersion(), platform: `${process.platform}-${process.arch}`, log,
+    enabled: () => store.getSettings().crashReports !== false && (app.isPackaged || process.env.NEXUS_CRASH_DEV === '1'),
+    send: a => cloud.session ? cloud.rpc('crash_report', a) : cloud.anonRpc('crash_report', a) });
   apex = new Apex({ cloud });
   axiomData = new axiomMod.AxiomData({ file: path.join(store.dir(), 'axiom.json') });
   setupAxiomOps();

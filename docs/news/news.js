@@ -1,4 +1,4 @@
-// Apoji_News (Nexus '28 4.6.1): news, stories and every Nexus '28 update in one place (What's New lives here now).
+// Apoji News (Nexus '28 4.7.0; Apoji_News before): news, stories and every Nexus '28 update in one place (What's New lives here now).
 //   · Articles: Supabase public.articles (written in Apoji Admin → News; only published ones are readable)
 //   · Updates:  ../whats-new/changes.json (written by every release) + release notes from Apoji Admin, one post per version
 //   · Gladius o28: the "news" server function (free Nexus key, 55 questions a day; the key never reaches this page)
@@ -13,7 +13,7 @@
   const md = t => window.NexusMarkdown ? window.NexusMarkdown.render(t) : `<p>${esc(t)}</p>`;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('an.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('an.' + k, JSON.stringify(v)); } catch { /* private mode */ } }
+    set(k, v) { try { localStorage.setItem('an.' + k, JSON.stringify(v)); } catch { /* private mode */ } window.AN?.changed(k); }   // 4.7.0: synced to your account
   };
   const NEW_DAYS = 7;
   let posts = [], view = [], nav = [], cur = null, filter = 'all', q = '', lastList = '#/';
@@ -90,8 +90,8 @@
   }
   const trow = (p, i) => `<a class="trow" href="${hashOf(p)}" data-k="${esc(p.key)}" style="text-decoration:none"><span class="v">${esc(p.version)}</span><span class="t">${esc(p.headline)}${i === 0 && isNew(p) ? '<span class="tag new">New</span>' : ''}</span><span class="d">${fmt(p.date)}</span></a>`;
   function showView(id) {
-    for (const v of ['home', 'browse', 'reader']) $(v).hidden = v !== id;
-    const tab = id === 'home' ? 'home' : id === 'browse' ? ({ articles: 'articles', updates: 'updates', bookmarked: 'saved' })[filter] || '' : '';
+    for (const v of ['home', 'browse', 'reader', 'account']) $(v).hidden = v !== id;
+    const tab = id === 'account' ? 'account' : id === 'home' ? 'home' : id === 'browse' ? ({ articles: 'articles', updates: 'updates', bookmarked: 'saved' })[filter] || '' : '';
     document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
     if (id !== 'reader') { $('progress').style.width = '0'; cur = null; }
   }
@@ -116,7 +116,7 @@
       ${stories.length ? `<div class="sec-head"><div><div class="kicker">From the Apoji Team</div><h2>Latest stories</h2></div><a href="#/articles">All stories →</a></div><div class="grid">${stories.map(card).join('')}</div>` : ''}
       <div class="sec-head"><div><div class="kicker" style="color:var(--cyan)">Changelog</div><h2>Nexus '28 updates</h2></div><a href="#/updates">All ${ups.length} updates →</a></div>
       <div class="card-panel timeline" style="padding:10px">${ups.slice(0, 8).map(trow).join('')}</div>`;
-    showView('home'); document.title = 'Apoji_News';
+    showView('home'); document.title = 'Apoji News';
   }
 
   // ---------- lists
@@ -148,7 +148,7 @@
     document.querySelectorAll('#filters .chip').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
     $('list').innerHTML = view.map(card).join('') || `<div class="empty"><b>Nothing here yet</b>${q ? 'Try different words.' : filter === 'bookmarked' ? 'Tap 🔖 Save on any post to keep it here.' : filter === 'highlighted' ? 'Select some text in a post and pick a color.' : 'Check back soon.'}</div>`;
   }
-  function openList(f, keepQ) { filter = f; if (!keepQ) { q = ''; $('search').value = ''; } groupOnly = ''; paintList(); showView('browse'); document.title = (TITLES[f] || TITLES.all)[1] + ' · Apoji_News'; }
+  function openList(f, keepQ) { filter = f; if (!keepQ) { q = ''; $('search').value = ''; } groupOnly = ''; paintList(); showView('browse'); document.title = (TITLES[f] || TITLES.all)[1] + ' · Apoji News'; }
 
   // ---------- the reader
   function media(im) {
@@ -161,9 +161,9 @@
     cur = p; if (push && location.hash !== hashOf(p)) history.pushState(null, '', hashOf(p));
     if (!nav.includes(p)) nav = posts;
     const m = marks(), size = store.get('size', 'medium'), cover = coverOf(p);
-    document.title = head(p) + ' · Apoji_News';
+    document.title = head(p) + ' · Apoji News';
     const rest = p.images.filter(i => i !== cover && !(p.inlined && p.inlined.has(i)));
-    $('post').innerHTML = `<a class="back" href="${esc(lastList)}">← ${lastList.startsWith('#/updates') ? 'All updates' : lastList.startsWith('#/articles') ? 'All stories' : lastList.startsWith('#/saved') ? 'Saved' : lastList.startsWith('#/browse') ? 'Back to results' : 'Apoji_News'}</a>
+    $('post').innerHTML = `<a class="back" href="${esc(lastList)}">← ${lastList.startsWith('#/updates') ? 'All updates' : lastList.startsWith('#/articles') ? 'All stories' : lastList.startsWith('#/saved') ? 'Saved' : lastList.startsWith('#/browse') ? 'Back to results' : 'Apoji News'}</a>
       <header class="post-head"><div class="tags">${tags(p)}</div>
         <h1>${esc(p.kind === 'update' ? `Nexus '28 ${p.version}` : p.title)}</h1>
         ${p.kind === 'update' ? `<p class="lede">${esc(p.headline)}.</p>` : p.summary && !p.html.includes(p.summary.slice(0, 60)) ? `<p class="lede">${esc(p.summary)}</p>` : ''}
@@ -179,15 +179,18 @@
       ${p.story ? `<a class="story-link" href="${hashOf(p.story)}"><div class="g-badge" style="background:rgba(61,255,160,.1);border-color:rgba(61,255,160,.25)">✦</div><div><b>Read the full story</b><span>${esc(p.story.title)}</span></div></a>` : ''}
       ${p.kind === 'update' ? '' : cover ? `<div class="cover"><img src="${esc(cover.url)}" alt="${esc(cover.alt || '')}" style="width:100%;display:block">${cover.caption ? `<figcaption style="padding:10px">${esc(cover.caption)}</figcaption>` : ''}</div>` : art(p, 'cover')}
       <div class="prose" id="content">${p.html}${rest.map(media).join('')}</div>
-      <div class="stats" id="stats"></div>`;
+      <div class="react-row" id="react"></div>
+      <div class="stats" id="stats"></div>
+      <section id="comments" class="comments"></section>`;
     applyHighlights(p); paintStats(p);
     const i = nav.indexOf(p), prev = nav[i - 1], next = nav[i + 1];
     $('prev').disabled = !prev; $('next').disabled = !next;
     $('prev').innerHTML = prev ? `<small>← Newer</small><span>${esc(prev.kind === 'update' ? `${prev.version}: ${prev.headline}` : prev.title)}</span>` : '';
     $('next').innerHTML = next ? `<small>Older →</small><span>${esc(next.kind === 'update' ? `${next.version}: ${next.headline}` : next.title)}</span>` : '';
     const more = posts.filter(x => x !== p && x.kind === 'article' && x !== prev && x !== next).slice(0, 2);
-    $('related').innerHTML = more.length ? `<div class="sec-head"><div><div class="kicker">Keep reading</div><h2>More from Apoji_News</h2></div></div><div class="grid">${more.map(card).join('')}</div>` : '';
+    $('related').innerHTML = more.length ? `<div class="sec-head"><div><div class="kicker">Keep reading</div><h2>More from Apoji News</h2></div></div><div class="grid">${more.map(card).join('')}</div>` : '';
     showView('reader'); cur = p;
+    window.AN?.post(p, $('post'));
     window.scrollTo(0, 0); progress();
   }
   function paintStats(p) {
@@ -201,6 +204,7 @@
     const pct = end <= 0 ? 100 : Math.max(0, Math.min(100, Math.round(box.scrollTop / end * 100)));
     $('progress').style.width = pct + '%';
     const r = readMap(); if (pct > (r[cur.key] || 0)) { r[cur.key] = pct; store.set('read', r); }
+    const at = store.get('readAt', {}); if (Date.now() - (at[cur.key] || 0) > 60e3) { at[cur.key] = Date.now(); store.set('readAt', at); }   // 4.7.0: your reading history
   }
   function setSize(s) { store.set('size', s); document.documentElement.className = 'size-' + s; document.querySelectorAll('.size-seg button').forEach(b => b.classList.toggle('on', b.dataset.size === s)); }
 
@@ -215,6 +219,7 @@
     if (p) return show(p, false);
     if (/^#\/(a|update)\//.test(h)) { $('post').innerHTML = ''; }
     cur = null;
+    if (h === '#/account') { showView('account'); document.title = 'Your account · Apoji News'; window.scrollTo(0, 0); return window.AN?.page($('account')); }
     if (h === '#/updates') { lastList = h; return openList('updates'); }
     if (h === '#/articles') { lastList = h; return openList('articles'); }
     if (h === '#/saved') { lastList = h; return openList('bookmarked'); }
@@ -342,7 +347,8 @@
   const ASKS = { summarize: 'Summarize it.', points: 'Give me the key points.', explain: 'Explain the main concepts in plain words.', chronos: '', legio: '', senatus: '' };
   const LABELS = { summarize: 'Summarize', points: 'Key points', explain: 'Explain', chronos: 'Chronos Tacticus', legio: 'Legio Archivum', senatus: 'Senatus Sapiens' };
   async function stream(body, onText) {
-    const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const t = window.AN ? await window.AN.token() : null;   // 4.7.0: signed in, Gladius answers more
+    const r = await fetch(FN, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + (t || KEY), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const left = r.headers.get('X-Gladius-Left'); if (left !== null && left !== '') $('gLeft').textContent = `${left} questions left today`;
     if (!r.ok || !/event-stream/.test(r.headers.get('content-type') || '')) { const j = await r.json().catch(() => ({})); throw new Error(j.message || `Gladius couldn't answer (${r.status}).`); }
     const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
@@ -412,6 +418,6 @@
   let rt = 0; const reroute = () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(route); };
   window.addEventListener('hashchange', reroute); window.addEventListener('popstate', reroute);
   setSize(store.get('size', 'medium'));
-  window.ApojiNews = { get posts() { return posts; }, get current() { return cur; }, show, route };   // for tests
+  window.ApojiNews = { get posts() { return posts; }, get current() { return cur; }, show, route, showView };   // for tests
   load().catch(e => { $('boot').hidden = false; $('boot').textContent = e.message; });
 })();

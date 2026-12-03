@@ -31,13 +31,13 @@ ok('agents know the crew: the list goes last and says they are real (no more "Ly
 
 // ---------- Apoji_News site
 const html = R('docs/news/index.html'), js = R('docs/news/news.js'); new vm.Script(js);
-assert.match(html, /<title>Apoji_News<\/title>/); assert.match(html, /news\.css/); assert.match(html, /\.\.\/try\/markdown\.js/); assert.match(html, /rss=1/);
+assert.match(html, /<title>Apoji[_ ]News<\/title>/); assert.match(html, /news\.css/); assert.match(html, /\.\.\/try\/markdown\.js/); assert.match(html, /rss=1/);
 for (const f of ['all', 'updates', 'articles', 'new', 'pinned', 'bookmarked', 'highlighted', 'ainotes']) assert.match(html, new RegExp(`data-f="${f}"`));
 for (const a of ['summarize', 'points', 'explain', 'chronos', 'legio', 'senatus']) assert.match(html, new RegExp(`data-ask="${a}"`));
 assert.match(js, /rest\/v1\/articles\?select=/); assert.match(js, /\.\.\/whats-new\/changes\.json/); assert.match(js, /rest\/v1\/release_notes/); assert.match(js, /up\.story = story/);
 assert.match(js, /#v\?\\d\+/, 'old What\'s New links still land on the right update'); assert.match(js, /sanitize/); assert.doesNotMatch(js + html, /sk-or-/, 'no key in the page');
 assert.match(R('docs/whats-new/index.html'), /location\.replace\('\.\.\/news\/'/);
-assert.ok(JSON.parse(R('docs/news/manifest.webmanifest')).name === 'Apoji_News');
+assert.ok(/^Apoji[_ ]News$/.test(JSON.parse(R('docs/news/manifest.webmanifest')).name));
 ok('Apoji_News: articles + every update on one timeline, filters, bookmarks, highlights, Gladius; What\'s New redirects there; no key in the page');
 
 // ---------- the news server function
@@ -48,10 +48,10 @@ assert.match(fn, /eq\('status', 'published'\)\.lte\('publish_at'/);
 ok('Gladius on the free Nexus key (free models), prompts and the 55-a-day limit from Apoji Admin, maintenance switch, published posts only; one RSS feed');
 
 // ---------- News in Nexus
-assert.match(main, /ipcMain\.handle\('news:latest'/); assert.match(preload, /news: \{ latest: \(\) => call\('news:latest'\) \}/);
-assert.match(R('renderer/index.html'), /data-act="news"/); assert.match(hud, /function newsPanel\(\)/); assert.match(hud, /Read the full story/); assert.match(main, /story: \{ slug: rows\[0\]\.slug/);
+assert.match(main, /ipcMain\.handle\('news:latest'/); assert.match(preload, /news: \{ latest: \(\) => call\('news:latest'\)/);
+assert.match(R('renderer/index.html'), /data-act="news"/); assert.match(hud, /function newsPanel\(/); assert.match(hud, /Read the full story/); assert.match(main, /story: \{ slug: rows\[0\]\.slug/);
 const tools = require('../src/tools'); assert.ok(tools.buildToolset({ agentic: false, settings: {}, helperBuilt: false, mcp: null, text: "what's the latest news?" }).tools.some(t => t.name === 'news_latest'));
-assert.match(main, /news: n => newsLatest\(n\)/);
+assert.match(main, /news: (async )?n => (\(await )?newsLatest\(n\)/);
 ok('News inside Nexus: ☰ → News, "Read the full story" in What\'s New, agents read the latest posts');
 
 // ---------- SQL
@@ -64,6 +64,6 @@ assert.match(sql, /Quantum Clarity, Timeless Mastery/); assert.match(sql, /Monra
 assert.strictEqual((imp.match(/::timestamptz, \d+, 'Apoji_News'\)/g) || []).length, 37, 'the 37 old articles'); assert.match(imp, /on conflict \(slug\) do nothing/);
 ok('nexus-v4.6.0.sql: articles, news bucket, prompts (Gladius x5 + Monra, as written), daily limits; the 37 old articles to import');
 
-assert.match(require('../package.json').version, /^4\.6\.\d+$/); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.6.0'));
+assert.ok(require('./_version').atLeast('4.6.0')); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.6.0'));
 ok('version 4.6.x');
 console.log(`\n${n} 4.6.0 checks passed`);

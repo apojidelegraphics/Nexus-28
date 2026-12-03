@@ -1,6 +1,6 @@
 {
-  "name": "Apoji_News",
-  "short_name": "Apoji_News",
+  "name": "Apoji News",
+  "short_name": "Apoji News",
   "description": "News, stories and every Nexus '28 update from Apoji Delegraphics.",
   "start_url": "./",
   "scope": "./",
