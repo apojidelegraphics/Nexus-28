@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.8.0: Command Center: Nexus goes fullscreen, and the orb gets a lot more detailed</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.0</link>
+    <guid isPermaLink="false">nexus28-4.8.0</guid>
+    <pubDate>Thu, 03 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Command Center: a fullscreen screen with a big orb in the middle and live panels around it. Time and weather, your computer's CPU, memory, battery and network, calendar and reminders with countdowns, goals and study, Agent Tasks and Hand-off, missions as a live flowchart, music, Nexus at Home and an Apoji News ticker.&lt;/li&gt;&lt;li&gt;Open it from ☰ → Command Center, Alt+Shift+C, or just say &amp;quot;go fullscreen&amp;quot;. Type or talk at the bottom; answers show up as cards around the orb that you can pin or dismiss. Esc (or &amp;quot;exit fullscreen&amp;quot;) leaves.&lt;/li&gt;&lt;li&gt;It boots up with a short sequence and a spoken hello, plays small synthesized sounds, shows a scanning sweep while an agent looks at your screen, reads files or searches the web, and fades to a calm orb-and-clock screen when you've been idle.&lt;/li&gt;&lt;li&gt;Move panels left, right or to the bottom, hide the ones you don't want (press L), and pick a solid or see-through look and which screen it opens on.&lt;/li&gt;&lt;li&gt;The orb is much more detailed: tick rings, a counter-turning ring, segments that light up while it thinks, orbiting particles with trails, speaking waves, listening pulses, a red flicker when something fails, and the agent's name around the ring. Prefer the simple one? Settings → General → Orb → Classic.&lt;/li&gt;&lt;li&gt;Eight new orb skins in the Cirkts shop: Halo, Sonar, Gyroscope, Holo Globe, Neural, Arc Reactor, Storm and Singularity.&lt;/li&gt;&lt;li&gt;Signature orbs: turn them on and each agent wears its own look for free. Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor.&lt;/li&gt;&lt;li&gt;N28C has a Mission display (◉ in the header): the big orb, your computer's Agent Tasks and the chat, fullscreen on your phone, and it keeps the screen on.&lt;/li&gt;&lt;li&gt;The guide has the new Terminal commands for hiding the blue App Control icon on macOS 27.3 beta 3.&lt;/li&gt;&lt;li&gt;Orbs stop drawing while their window is hidden, which saves a little battery.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.7.0: Apoji News accounts, a new News in Nexus, and a big stability update</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.7.0</link>
     <guid isPermaLink="false">nexus28-4.7.0</guid>
@@ -215,6 +222,69 @@
     <guid isPermaLink="false">nexus28-3.9.0</guid>
     <pubDate>Thu, 19 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🗺 Mind map of your chats: ☰ → Mind map (or ⌘K) opens a window showing every chat, joined by Space and by what they're about. Search it, focus on a Space or topic, and click a chat to open it.&lt;/li&gt;&lt;li&gt;🏆 Points, achievements and the daily challenge now add up across your Mac and your PC when you're signed in.&lt;/li&gt;&lt;li&gt;🎙 Nexus speech: dictation and Hey Nexus on Windows can use Nexus's own speech-to-text, so no key is needed. Windows also listens for “Hey Nexus” with a newer, more accurate recognizer.&lt;/li&gt;&lt;li&gt;🗣 Voice replies and Read aloud on Windows talk about Windows voices instead of Siri and macOS.&lt;/li&gt;&lt;li&gt;📱 N28C: the Mac tab is now a Computer tab (it says Mac or PC), with a quick switcher between your computers and an Automatic toggle.&lt;/li&gt;&lt;li&gt;🧠 Nexus learns from answers the Apoji Team has reviewed: every agent checks those lessons before it answers.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.8.0: Keep awake that tells the truth, better Windows voice, and helping train Nexus</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.8.0</link>
+    <guid isPermaLink="false">nexus28-3.8.0</guid>
+    <pubDate>Thu, 19 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;☕ Keep awake, rebuilt: pick Off, Awake, or Awake + screen on, keep it on for a set time, choose when to stop on battery, and see what's really keeping your computer awake (with a Reset button if something gets stuck).&lt;/li&gt;&lt;li&gt;🎙 Windows voice: a microphone test in Settings → Voice, clearer messages, and Groq Whisper (free key) for much more accurate dictation.&lt;/li&gt;&lt;li&gt;✨ Windows highlight orb: works without the low-level mouse hook that security software was blocking, and says why if it can't start.&lt;/li&gt;&lt;li&gt;🔎 N28C shows what an answer searched and read, like Test Run.&lt;/li&gt;&lt;li&gt;🐞 Bug reports can include screenshots (or a one-click screenshot of Nexus), and bugs and feature ideas are kept apart.&lt;/li&gt;&lt;li&gt;🧠 Beta testers now share their chats (personal details removed, never incognito) to help train Nexus models. Rate answers with 👍 / 👎 or write a better one, and delete what you shared any time in Settings → Beta.&lt;/li&gt;&lt;li&gt;🧪 Beta testers get a &amp;quot;Needs testing&amp;quot; checklist in Settings → Beta and in Test Run.&lt;/li&gt;&lt;li&gt;🔧 Fixes: settings search clears its suggestions, the Home page install steps, and a temporary password from the Apoji Team now asks you to pick your own.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.7.0: Web search that works, Mac and PC together, and five new beta features</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.7.0</link>
+    <guid isPermaLink="false">nexus28-3.7.0</guid>
+    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;🌐 Web search works again on Mac, PC and in Test Run: when one search engine says no, Nexus tries the next. Test Run now shows chips for what it searched and which pages it read.&lt;/li&gt;&lt;li&gt;🔁 Chat sync: turn it on in Settings → Account and the same chats show up on your Mac and your PC.&lt;/li&gt;&lt;li&gt;🔑 Move to another computer can now bring your API keys and connector passwords too, locked with a passcode you pick.&lt;/li&gt;&lt;li&gt;📱 N28C works with a Mac and a PC: it uses whichever one is on, or the one you pick (tap the status at the top).&lt;/li&gt;&lt;li&gt;🧪 In beta: Second Look (a second agent double-checks quick answers), Branch a chat, Incognito chats, smart clipboard chips in Quick Chat, and a key spend tracker. Rate them with one tap from the ⋯ menu → Beta feedback.&lt;/li&gt;&lt;li&gt;🧪 Test Run: the Apoji Team has no daily limits, and Incognito, Branch, Second Look and the key spend tracker are in its beta too.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.6.0: A guided tour, a better Windows app, and moving to a new computer</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.6.0</link>
+    <guid isPermaLink="false">nexus28-3.6.0</guid>
+    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;✦ A new guided tour: after a quick setup, a spotlight walks you through every part of Nexus (take it again from ⌘K → Take the tour).&lt;/li&gt;&lt;li&gt;🔁 Move to another computer: Settings → General. Upload from your Mac, then copy it onto your PC (or the other way round): chats, Spaces, study decks, memory, docs, routines, stats and settings come with you.&lt;/li&gt;&lt;li&gt;🪟 Windows: clicking the tray icon opens Nexus every time, it shows in the taskbar while open, notifications work, dictation keeps your last words, and the highlight orb is here too.&lt;/li&gt;&lt;li&gt;⬆ Windows updates itself: new versions download in the background and install when you restart Nexus.&lt;/li&gt;&lt;li&gt;🌐 Test Run: the first web search after a while no longer fails.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.5.0: Nexus '28 for Windows</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.5.0</link>
+    <guid isPermaLink="false">nexus28-3.5.0</guid>
+    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;🪟 Nexus '28 now runs on Windows 10 and 11. Download Nexus-28-Setup from the release: the whole crew, Quick Chat, Quick Ask, Explain this, Watch a window, missions, routines, study, N28C and more, in your system tray.&lt;/li&gt;&lt;li&gt;🎙 On Windows, voice, &amp;quot;Hey Nexus&amp;quot; and meeting notes use Windows' own speech recognition, reading aloud uses Windows voices, and text in screenshots and PDFs is read on your PC.&lt;/li&gt;&lt;li&gt;🖥 Paragon on Windows opens apps, files and links, sets the volume, switches dark mode, controls whatever is playing, sets timers and finds files with Windows Search. Calendar and reminders use Outlook if you have it.&lt;/li&gt;&lt;li&gt;⏰ Routines can run when you join Wi-Fi, connect headphones or open an app on Windows too.&lt;/li&gt;&lt;li&gt;🎨 Test Run: pick any accent color, not just the six presets.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.4.1: Pictures and profiles in Test Run, and fixes</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.4.1</link>
+    <guid isPermaLink="false">nexus28-3.4.1</guid>
+    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;🖼 Test Run: add pictures to your messages with 📎, or paste or drop them in, and ask about them.&lt;/li&gt;&lt;li&gt;📈 Test Run: 200 free answers a day (up from 100).&lt;/li&gt;&lt;li&gt;👤 Test Run: change your picture, name, username, email and password in Settings → Account. Your profile shows at the bottom of the sidebar.&lt;/li&gt;&lt;li&gt;👑 The Owner's crown now shows on the top-left of their picture (it was hidden on photos).&lt;/li&gt;&lt;li&gt;🛠 When an agent or an @feature is down for maintenance, Nexus now tells you instead of quietly leaving it out (Mac, N28C and Test Run).&lt;/li&gt;&lt;li&gt;🧹 Long chat titles no longer stretch past the Test Run sidebar.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.4.0: Real screen dimming, settings search, a bigger Wrapped, and Test Run</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.4.0</link>
+    <guid isPermaLink="false">nexus28-3.4.0</guid>
+    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;🧪 No Mac? Nexus '28 Test Run is Nexus in your browser: Flash, Lyte and Neodela with their @features, web search, quizzes and flashcards, and saved chats. Share it with friends: apojidelegraphics.github.io/Nexus-28/try&lt;/li&gt;&lt;li&gt;🌙 Dimming now lowers your screen's real brightness (and puts it back exactly when you return). Nexus checks your screens when it starts; “Try it” shows you right away.&lt;/li&gt;&lt;li&gt;🔎 Search Settings: type what you're looking for (or press ⌘F) and jump straight to it.&lt;/li&gt;&lt;li&gt;🎁 Nexus Wrapped has more to show: your first message of the year, your biggest day, words Nexus wrote for you, your crew, month-by-month, and a poster to save and share.&lt;/li&gt;&lt;li&gt;📤 Settings → Phone shows exactly what your Mac sends to N28C.&lt;/li&gt;&lt;li&gt;👑 The Owner's profile picture now wears a crown.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.3.2: Edit your messages, delete chats on N28C, dim slider</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.2</link>
+    <guid isPermaLink="false">nexus28-3.3.2</guid>
+    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;✎ Edit any message you sent: Save, or Save &amp;amp; ask again for a new answer. Or delete it along with its answer. On your Mac (hover a message, or double-click it) and on N28C (tap your message).&lt;/li&gt;&lt;li&gt;🗑 Delete a chat from N28C, just like on your Mac (the ⋯ next to it).&lt;/li&gt;&lt;li&gt;🌙 A slider for how dim the screen gets when you step away: from 0% (dark) through 55% to None.&lt;/li&gt;&lt;li&gt;☕ The keep-awake switches in Settings → Phone work every time now, not just on the first click.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.3.1: Lid-closed mode fix</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.1</link>
+    <guid isPermaLink="false">nexus28-3.3.1</guid>
+    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;💻 Lid-closed mode can't get stuck on anymore. It switches off as soon as Nexus closes, even if Nexus quits unexpectedly, and any earlier leftover is cleaned up the next time Nexus opens.&lt;/li&gt;&lt;li&gt;🔒 Closing the lid always locks your Mac, even with “Keep the screen on” turned on.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>Nexus '28 3.3.0: Stay awake on battery, Agent Task results, sharper orbs</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.0</link>
+    <guid isPermaLink="false">nexus28-3.3.0</guid>
+    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;☕ Keep this Mac awake now works on battery too (it lets go below 20%), and so does lid-closed mode. Turn on “Only while plugged in” if you'd rather it didn't.&lt;/li&gt;&lt;li&gt;🌙 “Keep the screen on” now dims the screen after a while away (1 to 20 minutes, your pick). Touch anything and it's back.&lt;/li&gt;&lt;li&gt;✅ Agent Tasks end with a result: Verifying, then Success or Failed. Close the box with ✕, or let it fade away by itself.&lt;/li&gt;&lt;li&gt;🌐 The Hologram orb takes on your agent's color.&lt;/li&gt;&lt;li&gt;🔆 Orbs look right at small sizes on N28C.&lt;/li&gt;&lt;li&gt;☰ The actions menu is solid now, so the chat behind it doesn't show through.&lt;/li&gt;&lt;li&gt;🍎 Scripts are checked before you're asked to approve them, so fewer broken ones reach you.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

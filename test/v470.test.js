@@ -73,6 +73,6 @@ const demo = R('docs/demo/index.html'); assert.match(demo, /solis: \{ name: 'SOL
 for (const f of ['ImagineEngine', 'LuminaCanvas', 'LuminaRender', 'ResonanceCore', 'StoryLattice', 'AuraSync', 'Envision', 'MultiVerseImmersive', 'Echo', 'NexusForge', 'Magyk', 'OmniBrief', 'VoxLink']) assert.ok(demo.includes(`['${f}',`), f);
 ok('demo: Solis paints a picture (drawn in the page) and tours all its features, with a New! tag for 10 days');
 
-assert.strictEqual(require('../package.json').version, '4.7.0'); assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.7.0');
-ok('version 4.7.0');
+assert.ok(require('./_version').atLeast('4.7.0')); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.7.0'));
+ok('version 4.7.0 or newer');
 console.log(`\n${n} 4.7.0 checks passed`);

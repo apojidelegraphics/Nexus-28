@@ -1,0 +1,78 @@
+// 4.8.0: the Command Center opens fullscreen with its orb and panels, boots (and can be skipped), fills its panels with
+// live data, saves a layout change, goes ambient, and Esc closes it.
+// NEXUS_HELPER=test/fake-helper.js xvfb-run -a npx electron --no-sandbox test/command-smoke.js   (SHOT=dir saves screenshots)
+const { app, BrowserWindow } = require('electron');
+const path = require('path'), fs = require('fs');
+const dir = path.join(require('os').tmpdir(), 'nexus-ccsmoke');
+fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ onboarded: true, seenWhatsNew: '9.9.9', termsSeen: '9.9', nickname: 'Lucas',
+  weeklyGoals: { week: require('../src/goals').week(), items: [{ id: 'g1', text: 'Finish the Jarvis update', done: false }, { id: 'g2', text: 'Study 20 cards', done: true }] },
+  chatReminders: [{ id: 'r1', at: Date.now() + 42 * 60e3, note: 'Stand-up call' }] }));
+app.setPath('userData', dir); process.env.NEXUS_KEEP_USERDATA = '1';
+app.commandLine.appendSwitch('password-store', 'basic');
+// a mock model: first turn uses fetch_url (so the scan sweep shows), then answers
+const http = require('http');
+let sawScan = false;
+const model = http.createServer((req, res) => { let raw = ''; req.on('data', c => raw += c); req.on('end', () => {
+  const sse = ev => { res.writeHead(200, { 'Content-Type': 'text/event-stream' }); res.end(ev.map(e => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n'); };
+  if (req.url === '/page') { res.writeHead(200, { 'Content-Type': 'text/html' }); return setTimeout(() => res.end('<title>P</title><p>The code word is ORBIT.</p>'), 900); }
+  let body = {}; try { body = JSON.parse(raw); } catch { return res.end('{}'); }
+  const tool = (body.messages || []).find(m => m.role === 'tool');
+  if (!tool) return sse([{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'fetch_url', arguments: JSON.stringify({ url: `http://127.0.0.1:${model.address().port}/page` }) } }] } }] }]);
+  sse([{ choices: [{ delta: { content: `**Command Center online.** The word is ${/ORBIT/.test(tool.content) ? 'ORBIT' : 'unknown'}.` } }] }]);
+}); }).listen(0);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const find = re => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && re.test(w.webContents.getURL()));
+const fail = (why, x) => { console.log('CCSMOKE FAIL ' + why, JSON.stringify(x || {})); app.exit(1); };
+app.whenReady().then(async () => {
+  const { safeStorage } = require('electron'); if (!safeStorage.isEncryptionAvailable() && safeStorage.setUsePlainTextEncryption) safeStorage.setUsePlainTextEncryption(true);
+  require('../main.js');
+  await wait(4500);
+  const hud = find(/index\.html/); if (!hud) return fail('no hud');
+  await hud.webContents.executeJavaScript(`window.nexus.command.open()`);
+  await wait(1200);
+  const w = find(/command\.html/); if (!w) return fail('no command window');
+  const errs = []; w.webContents.on('console-message', (...a) => { const ev = a[0]; const lvl = ev?.level ?? a[1]; const msg = ev?.message ?? a[2]; if (lvl === 'error' || lvl === 3) errs.push(String(msg)); });
+  const js = s => w.webContents.executeJavaScript(s);
+  const booting = await js(`!document.getElementById('boot').hidden`);
+  if (process.env.SHOT) { await wait(900); fs.writeFileSync(path.join(process.env.SHOT, 'command-boot.png'), (await w.capturePage()).toPNG()); }
+  await wait(2600);
+  const bounds = w.getBounds(), disp = require('electron').screen.getPrimaryDisplay().bounds;
+  await wait(5600);   // one data push
+  const look = await js(`({ panels: [...document.querySelectorAll('.pn')].map(p => p.dataset.panel), bootGone: document.getElementById('boot').hidden,
+    clock: document.querySelector('[data-live="clock"]')?.textContent || '', cpu: document.querySelector('[data-panel="system"] .meter span:last-child')?.textContent || '',
+    goals: document.querySelectorAll('[data-goal]').length, rem: /Stand-up call/.test(document.querySelector('[data-panel="calendar"]')?.textContent || ''),
+    agent: document.getElementById('agentName').textContent, orbW: document.getElementById('orb').width })`);
+  if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command.png'), (await w.capturePage()).toPNG());
+  // its own chat: a question → the scan sweep while the tool runs → an answer card + transcript
+  await hud.webContents.executeJavaScript(`window.nexus.setSettings({ bindings: { paragon: { provider: 'ollama', model: 'mock' } }, baseUrls: { ollama: 'http://127.0.0.1:${model.address().port}/v1' } })`);
+  await js(`document.getElementById('ccInput').value = 'What is the code word?'; document.getElementById('ccSend').click()`);
+  for (let i = 0; i < 40 && !sawScan; i++) { await wait(100); sawScan = await js(`!document.getElementById('scan').hidden`); }
+  if (process.env.SHOT && sawScan) fs.writeFileSync(path.join(process.env.SHOT, 'command-scan.png'), (await w.capturePage()).toPNG());
+  let chat = null;
+  for (let i = 0; i < 60; i++) { await wait(200); chat = await js(`({ card: document.querySelector('#cards .card .md')?.textContent || '', tr: document.getElementById('trList')?.textContent || '', scan: !document.getElementById('scan').hidden })`); if (chat.card) break; }
+  await wait(400);
+  if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-answer.png'), (await w.capturePage()).toPNG());
+  // layout: hide the news panel → saved in settings
+  await js(`document.querySelector('[data-panel="news"] [data-hide]').click()`); await wait(700);
+  const saved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.layout || []).find(x => x.id === 'news'))`);
+  const hiddenNow = await js(`!document.querySelector('[data-panel="news"]') && /Apoji News/.test(document.getElementById('hiddenList').textContent)`);
+  // edit mode + an answer card + ambient
+  await js(`document.getElementById('btnEdit').click()`); await wait(400);
+  const editing = await js(`document.body.classList.contains('editing') && !document.getElementById('editBar').hidden && document.getElementById('edDisplay').options.length >= 3`);
+  if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-edit.png'), (await w.capturePage()).toPNG());
+  await js(`document.getElementById('edDone').click()`);
+  await js(`document.getElementById('btnAmbient').click()`); await wait(1400);
+  const ambient = await js(`document.body.classList.contains('ambient') && !document.getElementById('ambientClock').hidden`);
+  if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-ambient.png'), (await w.capturePage()).toPNG());
+  await js(`document.getElementById('btnAmbient').click()`); await wait(300);
+  w.focus(); w.webContents.focus();
+  w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  await wait(900);
+  const closed = !find(/command\.html/);
+  const out = { sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
+  console.log('CCSMOKE', JSON.stringify(out));
+  if (!sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
+    || !saved || saved.on !== false || !hiddenNow || !editing || !ambient || !closed || !out.full || errs.length) return fail('checks', out);
+  console.log('CCSMOKE OK'); app.exit(0);
+});

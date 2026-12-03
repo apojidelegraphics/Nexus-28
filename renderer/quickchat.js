@@ -271,6 +271,8 @@
       session.conv = await api.conv.get(session.convId); renderThread();
       return;
     }
+    const ci = !atts.length && window.NexusChat.commandIntent?.(text);   // 4.8.0
+    if (ci) { input.value = ''; autosize(); return ci === 'open' ? api.command.open() : api.command.close(); }
     const wi = !atts.length && window.NexusChat.watchIntent(text);
     if (wi) {
       input.value = ''; autosize();

@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
 const SITE = 'https://apojidelegraphics.github.io/Nexus-28';
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function build(list) {
-  const items = list.slice(0, 30).map(r => {
+  const items = list.slice(0, 40).map(r => {
     const html = `<ul>${(r.highlights || []).map(h => `<li>${esc(h)}</li>`).join('')}</ul>`;
     return `  <item>
     <title>${esc(`Nexus '28 ${r.version}: ${r.title}`)}</title>

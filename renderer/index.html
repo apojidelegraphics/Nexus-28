@@ -143,6 +143,7 @@
             <button class="act-btn" role="menuitem" data-act="news"><i>📰</i><span>News<small>Apoji News: stories, updates and what you saved</small></span></button>
             <button class="act-btn" role="menuitem" data-act="family"><i>❖</i><span>Family hub<small>Lists, chores, calendar on your home server</small></span></button>
             <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Nexus Terminal<small>Hacker Typer: mash keys, open ports</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="command"><i>◉</i><span>Command Center<small>Fullscreen orb with live panels (Alt+Shift+C)</small></span></button>
             <button class="act-btn study-chip" role="menuitem" id="studyChip" data-act="study"><i>📚</i><span>Study<small>Flashcards and Shared Spaces</small></span><b id="studyDue" hidden>0</b></button>
           </div>
         </div>
@@ -360,6 +361,24 @@
       <div class="tab-body" id="tab-terms" hidden></div>
       <div class="tab-body" id="tab-subscription" hidden></div>
       <div class="tab-body" id="tab-general" hidden>
+        <!-- 4.8.0 "Jarvis" -->
+        <div class="card" id="orbCard"><div class="card-head"><b>◉ Orb</b><span class="badge">NEW</span></div>
+          <div class="row"><label class="chk"><input type="radio" name="orbStyle" value="detailed"> Detailed</label><label class="chk"><input type="radio" name="orbStyle" value="classic"> Classic</label><canvas id="orbPreview" style="width:96px;height:96px;margin-left:auto"></canvas></div>
+          <div class="note">Detailed adds instrument rings, ticks, orbiting particles, speaking waves and a name ring around the orb. Classic is the simple orb from before.</div>
+          <label class="check"><input type="checkbox" id="sigOrbs"> Signature orbs: each agent wears its own (Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor)</label>
+          <div class="note">Signature orbs are free and don't need to be bought. Axiom always wears Crucible. Turn this off to use the skin you picked in the Cirkts shop.</div>
+        </div>
+        <div class="card" id="commandCard"><div class="card-head"><b>Command Center</b><span class="badge">NEW</span></div>
+          <div class="note">A fullscreen view with a big orb in the middle and live panels around it: time and weather, your computer's stats, calendar and reminders, goals, Agent Tasks, missions, music, Nexus at Home and Apoji News. Type or talk to it at the bottom. Open it from ☰, the hotkey, or say "go fullscreen".</div>
+          <div class="row"><label>Look <select id="ccStyle"><option value="solid">Solid (a dark screen)</option><option value="glass">See-through (your desktop shows behind it)</option></select></label>
+            <label>Screen <select id="ccDisplay"><option value="primary">Main screen</option><option value="cursor">Where my mouse is</option></select></label></div>
+          <label class="check"><input type="checkbox" data-cc="boot"> Boot sequence when it opens</label>
+          <label class="check"><input type="checkbox" data-cc="bootVoice"> Say hello when it opens (uses your voice reply setting)</label>
+          <label class="check"><input type="checkbox" data-cc="scan"> Scanning effect while an agent uses a tool</label>
+          <label class="check"><input type="checkbox" data-cc="ambient"> Ambient mode after <select id="ccAmbientMin"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="30">30</option></select> idle minutes (just the orb and a clock)</label>
+          <div class="row"><label class="check" style="margin:0"><input type="checkbox" data-cc="sounds"> Sounds</label><label style="flex:1;display:flex;align-items:center;gap:8px">Volume <input type="range" id="ccVolume" min="0" max="100" step="5" style="flex:1"></label></div>
+          <div class="row"><button class="ghost-btn primary" id="ccOpen">Open Command Center</button><button class="ghost-btn" id="ccReset">Reset panel layout</button></div>
+        </div>
         <div class="card" id="crashCard"><div class="card-head"><b>Crash reports</b></div>
           <label class="check"><input type="checkbox" id="crashOn"> Send crash reports to the Apoji Team</label>
           <div class="note">When something in Nexus breaks, it sends what went wrong (the error, where it happened, the app version and your computer type) so we can fix it. Never your chats, prompts, keys, email or files.</div>
@@ -421,6 +440,10 @@
         <label class="field"><span>Jot a note hotkey</span>
           <input class="hotkey" data-slot="hotkeyJot" placeholder="Alt+Shift+J">
           <small data-note="hotkeyJot"></small>
+        </label>
+        <label class="field"><span>Command Center hotkey</span>
+          <input class="hotkey" data-slot="hotkeyCommand" placeholder="Alt+Shift+C">
+          <small data-note="hotkeyCommand"></small>
         </label>
         <!-- 4.0.6: themes, the see-through controls and the theme editor live in Profile → Cirkts shop → App themes. The editor
              waits here until that tab shows it. -->

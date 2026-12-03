@@ -34,7 +34,8 @@ const DEFAULTS = {
   hotkeyQuickChat: 'Alt+Shift+Space',
   hotkeyScreen: 'Alt+Shift+S',     // look at the front window → Quick Chat
   hotkeyExplain: 'Alt+Shift+E',
-  hotkeyJot: 'Alt+Shift+J',         // 4.3.0 Jots everywhere    // Explain this: the highlighted text → Quick Chat
+  hotkeyJot: 'Alt+Shift+J',         // 4.3.0 Jots everywhere
+  hotkeyCommand: 'Alt+Shift+C',     // 4.8.0 Command Center (fullscreen)
   quickChatPos: null,            // { x, y } — remembered when you drag Quick Chat
   quickChatConv: '',             // the chat Quick Chat types to ('' = new chat)
   answerConfidence: true,        // 3.12: a confidence meter on each answer
@@ -66,6 +67,9 @@ const DEFAULTS = {
   missionTemplates: [],
   beta: { optOut: [], preview: '', prerelease: true }, // beta channel: early features you turned off, admin preview, beta updates
   orbSkin: 'aurora',             // unlocked with points (Settings → Stats)
+  orbStyle: 'detailed',          // 4.8.0: 'detailed' (rings, ticks, particles) or 'classic' (the simple orb from before)
+  signatureOrbs: false,          // 4.8.0: each agent wears its own orb (Solis → Solar, Flash → Storm …)
+  command: { style: 'solid', display: 'primary', boot: true, bootVoice: true, sounds: true, volume: 40, ambient: true, ambientMin: 3, scan: true, layout: [] },   // 4.8.0 Command Center
   phone: { enabled: false, agent: 'flash', convId: '' }, // phone companion (beta)
   feedbackTo: 'github',          // where feedback goes: 'github' (public issue) or 'email'          // your own mission templates (goal text with {blanks})              // theme editor: [{ id: 'custom-…', name, accent, accent2, bg, text, glass }]
   nickname: '',                  // what agents and greetings call you

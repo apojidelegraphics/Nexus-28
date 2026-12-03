@@ -19,7 +19,7 @@
   const providerLabel = p => (providers[bindOf(p).provider]?.label || 'model').replace(/ \(.*\)/, '');
 
   // v3.2: Axiom always shows his own Crucible orb here too (Quick Ask used to show your skin for him)
-  const skinOf = () => active().apex ? 'crucible' : (init.flags?.flags?.orb_skins?.on ? state.settings.orbSkin || 'aurora' : 'aurora');
+  const skinOf = () => active().apex ? 'crucible' : window.NexusOrb.skinFor(active(), state.settings, !!init.flags?.flags?.orb_skins?.on);   // 4.8.0 signature orbs
   const orb = window.NexusOrb.create($('orb'), { minimal: true, color: active().color, skin: skinOf() });
   const capture = window.NexusVoice.createCapture(api, {
     getState: () => state,

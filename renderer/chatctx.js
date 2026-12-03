@@ -47,6 +47,11 @@
     return m ? 'tell me when ' + m[1].replace(/[.?!]+$/, '').trim() : null;
   }
 
+  // 4.8.0 Command Center by voice or typing: "go fullscreen", "open the command center", "jarvis mode", "exit fullscreen"
+  const CMD_OPEN = /^(?:(?:hey|ok|okay)\s+)?(?:nexus\s+)?(?:please\s+)?(?:go|enter|open|switch to|start|show(?: me)?)\s+(?:the\s+)?(?:full ?screen(?: mode)?|command (?:center|centre)|jarvis mode|mission display)(?:\s+please)?[.!]*$|^(?:full ?screen|command (?:center|centre)|jarvis mode)[.!]*$/i;
+  const CMD_CLOSE = /^(?:(?:hey|ok|okay)\s+)?(?:nexus\s+)?(?:please\s+)?(?:exit|leave|close|quit|stop)\s+(?:the\s+)?(?:full ?screen(?: mode)?|command (?:center|centre)|jarvis mode)(?:\s+please)?[.!]*$/i;
+  function commandIntent(t) { const s = String(t || '').trim(); return CMD_OPEN.test(s) ? 'open' : CMD_CLOSE.test(s) ? 'close' : null; }
+
   // Voice commands that end a voice session. They only count when said on their own
   // (optionally with "hey"/"ok"/"Nexus"/an agent name), never inside a longer sentence.
   const STOP_PHRASES = {
@@ -108,5 +113,5 @@
     return null;
   }
 
-  window.NexusChat = { toApiMessages, spokenAgent, stopCommand, parseMentions, mentionCandidates, screenIntent, lookAgain, watchIntent, replyMessage, groupIntent };
+  window.NexusChat = { toApiMessages, spokenAgent, stopCommand, commandIntent, parseMentions, mentionCandidates, screenIntent, lookAgain, watchIntent, replyMessage, groupIntent };
 })();

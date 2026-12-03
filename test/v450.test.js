@@ -25,7 +25,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
   const n444 = R('docs/companion/n444.js'); new vm.Script(n444);
   assert.match(n444, /\.n45-seg button\.sel\{background:var\(--accent\);color:var\(--on-accent/, 'the picked time is readable');
   assert.match(n444, /grid-auto-flow:column/, 'one even row of times'); assert.match(n444, /data-n44agent/); assert.match(n444, /Clear finished/); assert.match(n444, /done in/); assert.match(n444, /task_handoff/);
-  assert.doesNotMatch(n444, /id="n44Agent"/, 'no big select any more'); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.5\.0/);
+  assert.doesNotMatch(n444, /id="n44Agent"/, 'no big select any more'); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.(5|[6-9])\.\d/);   // 4.8.0: or newer
   ok('N28C Agent Tasks: readable time picker in one row, agent chips, compact finished list, Clear finished, Hand-off switch');
 
   // ---------- Nexus Terminal

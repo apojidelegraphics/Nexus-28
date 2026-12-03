@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.8.0",
+    "date": "2026-12-03",
+    "title": "Command Center: Nexus goes fullscreen, and the orb gets a lot more detailed",
+    "highlights": [
+      "Command Center: a fullscreen screen with a big orb in the middle and live panels around it. Time and weather, your computer's CPU, memory, battery and network, calendar and reminders with countdowns, goals and study, Agent Tasks and Hand-off, missions as a live flowchart, music, Nexus at Home and an Apoji News ticker.",
+      "Open it from ☰ → Command Center, Alt+Shift+C, or just say \"go fullscreen\". Type or talk at the bottom; answers show up as cards around the orb that you can pin or dismiss. Esc (or \"exit fullscreen\") leaves.",
+      "It boots up with a short sequence and a spoken hello, plays small synthesized sounds, shows a scanning sweep while an agent looks at your screen, reads files or searches the web, and fades to a calm orb-and-clock screen when you've been idle.",
+      "Move panels left, right or to the bottom, hide the ones you don't want (press L), and pick a solid or see-through look and which screen it opens on.",
+      "The orb is much more detailed: tick rings, a counter-turning ring, segments that light up while it thinks, orbiting particles with trails, speaking waves, listening pulses, a red flicker when something fails, and the agent's name around the ring. Prefer the simple one? Settings → General → Orb → Classic.",
+      "Eight new orb skins in the Cirkts shop: Halo, Sonar, Gyroscope, Holo Globe, Neural, Arc Reactor, Storm and Singularity.",
+      "Signature orbs: turn them on and each agent wears its own look for free. Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor.",
+      "N28C has a Mission display (◉ in the header): the big orb, your computer's Agent Tasks and the chat, fullscreen on your phone, and it keeps the screen on.",
+      "The guide has the new Terminal commands for hiding the blue App Control icon on macOS 27.3 beta 3.",
+      "Orbs stop drawing while their window is hidden, which saves a little battery."
+    ]
+  },
+  {
     "version": "4.7.0",
     "date": "2026-12-03",
     "title": "Apoji News accounts, a new News in Nexus, and a big stability update",

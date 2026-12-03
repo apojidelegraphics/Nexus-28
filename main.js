@@ -120,6 +120,7 @@ const listeners = new Map();      // speech session id -> webContents
 const pendingConfirms = new Map(); // callId -> { resolve, requestId }
 let convos = null;
 let home = null;   // 4.5.0 Nexus at Home (src/home.js)
+let commandWin = null;   // 4.8.0 Command Center window
 function smartHomeClient() { try { return home?.smart() || null; } catch { return null; } }
 ipcMain.handle('home:pickFolder', async () => { const r = await dialog.showOpenDialog({ title: 'Where should backups go?', message: 'Pick a folder (your Dropbox, iCloud Drive or Google Drive folder works well)', properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? { ok: false } : { ok: true, folder: r.filePaths[0] }; });
 ipcMain.handle('home:restart', () => { app.relaunch(); app.exit(0); });
@@ -421,12 +422,12 @@ function watchWindow(win, name) {
   win.webContents.on('did-finish-load', () => log(`${name} loaded`));
 }
 function lockDown(win) {
-  watchWindow(win, win === hud ? 'hud' : win === quick ? 'quick' : 'quickchat');
+  watchWindow(win, win === hud ? 'hud' : win === quick ? 'quick' : win === commandWin ? 'command' : 'quickchat');
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
 }
 function broadcast(channel, data) {
-  for (const w of [hud, quick, quickChat]) if (w && !w.isDestroyed()) w.webContents.send(channel, data);
+  for (const w of [hud, quick, quickChat, commandWin]) if (w && !w.isDestroyed()) w.webContents.send(channel, data);   // 4.8.0 + the Command Center
   if (channel === 'settings:changed') for (const w of deskWins.values()) try { if (!w.isDestroyed()) w.webContents.send(channel, data); } catch {}
   if (/^(reminders:changed|metrics:changed|goals:changed|settings:changed)$/.test(channel)) { clearTimeout(broadcast.dw); broadcast.dw = setTimeout(() => { try { deskRefresh(); } catch {} if (channel === 'reminders:changed' || channel === 'goals:changed') { try { companion?.mark?.('status'); } catch {} } }, 300); }   // 3.13 desktop widgets
 }
@@ -692,15 +693,15 @@ async function watchFront(condition) {
 }
 
 // ---------------- Hotkeys + tray
-const HOTKEY_FNS = { toggle: () => toggleHud(), quick: () => triggerQuick(), quickChat: () => toggleQuickChat(), screen: () => screenToQuickChat(), explain: () => explainSelection(), jot: () => openJotWindow() };
-const SLOT_OF = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot' };
+const HOTKEY_FNS = { command: () => toggleCommand(), toggle: () => toggleHud(), quick: () => triggerQuick(), quickChat: () => toggleQuickChat(), screen: () => screenToQuickChat(), explain: () => explainSelection(), jot: () => openJotWindow() };
+const SLOT_OF = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command' };
 function registerHotkey(slot, accel) {
   if (hotkeys[slot]) { try { globalShortcut.unregister(hotkeys[slot]); } catch {} }
   hotkeys[slot] = null;
   try { if (accel && globalShortcut.register(accel, HOTKEY_FNS[slot])) { hotkeys[slot] = accel; return true; } } catch {}
   return false;
 }
-const hotkeyStatus = () => ({ toggle: !!hotkeys.toggle, quick: !!hotkeys.quick, quickChat: !!hotkeys.quickChat, screen: !!hotkeys.screen, explain: !!hotkeys.explain, jot: !!hotkeys.jot });
+const hotkeyStatus = () => ({ toggle: !!hotkeys.toggle, quick: !!hotkeys.quick, quickChat: !!hotkeys.quickChat, screen: !!hotkeys.screen, explain: !!hotkeys.explain, jot: !!hotkeys.jot, command: !!hotkeys.command });
 
 function createTray() {
   // Same hexagon logo as the chat window header; a template image so macOS tints it for light/dark menu bars.
@@ -1047,7 +1048,9 @@ async function newsCheck() {
 let cirkts = null, social = null;   // 4.0
 const cosmetics = require('./renderer/cosmetics');
 // v3.2: Overlord is for everyone (Axiom has his own Crucible, which is never sold for points); Hologram is new
-const ORB_SKINS = { aurora: 0, reactor: 100, nebula: 250, pulse: 500, tide: 600, prism: 750, ember: 900, pixel: 1000, vortex: 1250, crystal: 1400, eclipse: 1500, circuit: 1750, overlord: 2000, quasar: 2250, solar: 2500, glyph: 2750, hologram: 3000 };   // 4.0: + ember, crystal, quasar, glyph (bought with Cirkts)   // 3.13: tide, vortex, circuit, solar
+const ORB_SKINS = { aurora: 0, reactor: 100, nebula: 250, pulse: 500, tide: 600, prism: 750, ember: 900, pixel: 1000, vortex: 1250, crystal: 1400, eclipse: 1500, circuit: 1750, overlord: 2000, quasar: 2250, solar: 2500, glyph: 2750, hologram: 3000,
+  halo: 150, sonar: 400, gyro: 800, globe: 1100, neural: 1600, arc: 2000, storm: 2400, singularity: 3500 };   // 4.8.0 "Jarvis" skins
+const SIGNATURE_ORBS = { solis: 'solar', neodela: 'nebula', flash: 'storm', lyte: 'halo', paragon: 'arc' };   // 4.8.0 (same list as renderer/orb.js)   // 4.0: + ember, crystal, quasar, glyph (bought with Cirkts)   // 3.13: tide, vortex, circuit, solar
 // Admins can unlock every skin (Settings → Stats → "Unlock all skins"), or turn it off to earn them like everyone.
 const allSkins = () => flagState().realChannel === 'admin' && store.getSettings().beta?.allSkins === true;
 // 4.0: skins are owned (bought with Cirkts, or kept from before), not unlocked by having enough points
@@ -1101,6 +1104,8 @@ function applySettings(patch) {
   if (patch.media !== undefined) patch = { ...patch, media: { nowPlaying: patch.media?.nowPlaying !== false, appleMusic: !!patch.media?.appleMusic } };   // 4.2.0 Media connectors
   if (patch.glass !== undefined) { patch = { ...patch, glass: Math.max(0, Math.min(85, Math.round(+patch.glass || 0))) }; setTimeout(applyGlass, 0); }   // 4.0.4 see-through (4.0.6: up to 85%)
   if (patch.glassOn !== undefined || patch.frost !== undefined) { patch = { ...patch, ...(patch.glassOn !== undefined ? { glassOn: !!patch.glassOn } : {}), ...(patch.frost !== undefined ? { frost: !!patch.frost } : {}) }; setTimeout(applyGlass, 0); }
+  if (patch.command !== undefined) patch = { ...patch, command: require('./src/command').clean(patch.command) };   // 4.8.0
+  if (patch.orbStyle !== undefined) patch = { ...patch, orbStyle: patch.orbStyle === 'classic' ? 'classic' : 'detailed' };
   if (patch.orbSkin !== undefined && !orbSkinOk(patch.orbSkin)) { const { orbSkin, ...rest } = patch; patch = rest; }
   if (patch.theme !== undefined && !shopThemeOk(patch.theme)) { const { theme, ...rest } = patch; patch = rest; }   // 4.0 app themes from the shop
   if (patch.cirkts !== undefined) { const { cirkts: _c, ...rest } = patch; patch = rest; }   // the wallet is only changed in main
@@ -2361,6 +2366,66 @@ ipcMain.handle('tasks:clear', () => { agentTasksInit().clear(); return true; });
 ipcMain.handle('tasks:open', () => openTasksWindow(false));
 ipcMain.handle('tasks:agents', () => allPersonas().filter(p => !p.legacy).map(p => ({ id: p.id, name: String(p.name).replace(/^Nexus '28 /, ''), color: p.color, gradient: p.gradient || null })));
 // 4.4.4 Hacker Typer: a just-for-fun terminal in its own window (renderer/hacker.html). Nothing in it runs anything.
+
+// ---------------- 4.8.0 Command Center ("Jarvis mode"): a fullscreen orb with HUD panels (renderer/command.html)
+const CMD = require('./src/command');
+let cmdSys = null, cmdCal = { at: 0, v: [] }, cmdTimer = null;
+const cmdSettings = () => CMD.clean(store.getSettings().command);
+function cmdDisplay() {
+  const c = cmdSettings(), all = screen.getAllDisplays();
+  if (c.display === 'cursor') return screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  return all.find(d => String(d.id) === c.display) || screen.getPrimaryDisplay();
+}
+function openCommand(opts = {}) {
+  if (commandWin && !commandWin.isDestroyed()) { commandWin.show(); commandWin.focus(); commandWin.webContents.send('cmd:shown', { boot: false }); return true; }
+  const c = cmdSettings(), d = cmdDisplay(), glass = c.style === 'glass';
+  commandWin = new BrowserWindow({ ...d.bounds, title: "Nexus '28 Command Center", frame: false, transparent: glass, backgroundColor: glass ? '#00000000' : '#03070a', hasShadow: false,
+    show: false, resizable: false, movable: false, fullscreenable: !glass, skipTaskbar: false, autoHideMenuBar: true, webPreferences });
+  commandWin.setAlwaysOnTop(true, 'screen-saver');
+  commandWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  if (!glass && process.platform === 'darwin') { try { commandWin.setSimpleFullScreen(true); } catch {} }
+  lockDown(commandWin);
+  commandWin.loadFile(path.join(__dirname, 'renderer', 'command.html'), { query: { boot: opts.boot === false || !c.boot ? '0' : '1' } });
+  commandWin.once('ready-to-show', () => { if (commandWin && !commandWin.isDestroyed()) { commandWin.show(); commandWin.focus(); } });
+  commandWin.on('closed', () => { commandWin = null; clearInterval(cmdTimer); cmdTimer = null; });
+  clearInterval(cmdTimer); cmdTimer = setInterval(() => { if (commandWin && !commandWin.isDestroyed() && commandWin.isVisible()) cmdPush().catch(() => {}); }, 5000);
+  recordMetric('feature', {});
+  return true;
+}
+function closeCommand() { if (commandWin && !commandWin.isDestroyed()) commandWin.close(); return true; }
+function toggleCommand() { return commandWin && !commandWin.isDestroyed() ? closeCommand() : openCommand(); }
+async function cmdCalendar() {
+  const s = store.getSettings();
+  if (!(s.apple?.calendar && helperCaps.eventkit && helper?.available())) return null;   // null = not connected (the panel says how)
+  if (Date.now() - cmdCal.at < 5 * 60e3) return cmdCal.v;
+  cmdCal.at = Date.now();
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  try { const ev = await helper.request({ cmd: 'cal_list', id: 'cc-' + Date.now(), start: day / 1000, end: day / 1000 + 2 * 86400 }, ['result'], 10000); cmdCal.v = CMD.calView(ev.data || []); } catch { cmdCal.at = Date.now() - 4 * 60e3; }
+  return cmdCal.v;
+}
+async function cmdData() {
+  cmdSys = cmdSys || CMD.createSys({ exec: (c, a) => runCmd(c, a, { timeout: 4000 }), readFile: f => require('fs').promises.readFile(f, 'utf8') });
+  const out = { at: Date.now(), settings: cmdSettings(), orb: orbLook(), version: app.getVersion() };
+  const tryOr = async (fn, d = null) => { try { return await fn(); } catch { return d; } };
+  out.widget = await tryOr(() => widgetLocal());
+  out.extra = await tryOr(() => deskExtra({ visitors: false }), {});
+  out.sys = await tryOr(() => cmdSys.stats());
+  out.cal = await tryOr(() => cmdCalendar());
+  out.tasks = await tryOr(() => agentTasksInit().list().map(CMD.shortTask), []);
+  out.handoff = store.getSettings().handoff?.enabled !== false;
+  out.mission = await tryOr(() => CMD.missionView(missions?.state()));
+  out.home = await tryOr(() => CMD.homeView(home?.state()));
+  out.news = await tryOr(async () => CMD.newsView(await newsLatest(8)), []);
+  return out;
+}
+async function cmdPush() { if (commandWin && !commandWin.isDestroyed()) commandWin.webContents.send('cmd:data', await cmdData()); }
+ipcMain.handle('cmd:open', (_e, o) => openCommand(o || {}));
+ipcMain.handle('cmd:close', () => closeCommand());
+ipcMain.handle('cmd:toggle', () => toggleCommand());
+ipcMain.handle('cmd:data', () => cmdData());
+ipcMain.handle('cmd:displays', () => { const p = screen.getPrimaryDisplay().id; return screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: d.label || `Display ${i + 1}`, primary: d.id === p, w: d.size.width, h: d.size.height })); });
+ipcMain.handle('cmd:layout', (_e, l) => { const c = cmdSettings(); applySettings({ command: { ...c, layout: CMD.cleanLayout(l) } }); return cmdSettings().layout; });
+
 let hackerWin = null;
 ipcMain.handle('hacker:open', () => {
   if (hackerWin && !hackerWin.isDestroyed()) { hackerWin.show(); hackerWin.focus(); return true; }
@@ -3575,8 +3640,8 @@ function openQuickChatWithText(text, { app = 'Clipboard', auto = null, label = '
 // The orb the person sees: Axiom's own Crucible skin while Axiom is active, otherwise their own skin
 function orbLook() {
   const s = store.getSettings(), p = allPersonas().find(x => x.id === s.activePersona) || {};
-  const skin = p.apex ? 'crucible' : flagOn('orb_skins') && s.orbSkin && orbSkinOk(s.orbSkin) ? s.orbSkin : 'aurora';
-  return { color: HEX.test(p.color || '') ? p.color : '#3dffa0', skin };
+  const skin = p.apex ? 'crucible' : s.signatureOrbs && SIGNATURE_ORBS[p.id] ? SIGNATURE_ORBS[p.id] : flagOn('orb_skins') && s.orbSkin && orbSkinOk(s.orbSkin) ? s.orbSkin : 'aurora';
+  return { color: HEX.test(p.color || '') ? p.color : '#3dffa0', skin, detail: s.orbStyle !== 'classic' };
 }
 const orbMuted = () => (store.getSettings().orbMutedApps || []).map(a => String(a.bundle || a.name || ''));
 function selWatchWanted() { return store.getSettings().clipOrb !== false && !!helperCaps.selwatch && helper.available(); }
@@ -4005,17 +4070,19 @@ const deskRefresh = () => { if (!deskWins.size) return; const c = deskCfg(), dat
 // 4.0: the widgets do things: tick goals, finish or snooze reminders, ask a question, start focus, review a card, control Spotify, see the weather
 let deskWx = { at: 0, v: null };
 let deskVis = { at: 0, v: null };
-ipcMain.handle('deskw:extra', async () => {
+ipcMain.handle('deskw:extra', () => deskExtra());
+// 4.8.0: shared by the desktop widgets and the Command Center
+async function deskExtra({ visitors = true } = {}) {
   const s = store.getSettings(), out = {};
   try { const q = study.queue(null, { limit: 1, newLimit: 1 }); const c = Array.isArray(q) ? q[0] : (q?.cards || q?.queue || [])[0]; if (c) out.card = { id: c.id, front: String(c.front || '').slice(0, 220), back: String(c.back || '').slice(0, 300) }; } catch {}
   try { out.focus = focus.state(); } catch {}
-  if (cloud?.session && (s.deskWidgets?.items || []).includes('visitors')) { if (Date.now() - deskVis.at > 5 * 60e3) { try { const r = await social.visitors(7); deskVis = { at: Date.now(), v: { total: r?.total || 0, list: (r?.visitors || []).slice(0, 5).map(v => ({ name: v.hidden ? 'someone' : (v.name || v.username || ''), avatar: v.hidden ? '' : v.avatar_url || '', frame: v.frame || '', custom: v.custom || null, frameImg: v.frame_img || '' })) } }; } catch {} } out.visitors = deskVis.v; }
+  if (visitors && cloud?.session && (s.deskWidgets?.items || []).includes('visitors')) { if (Date.now() - deskVis.at > 5 * 60e3) { try { const r = await social.visitors(7); deskVis = { at: Date.now(), v: { total: r?.total || 0, list: (r?.visitors || []).slice(0, 5).map(v => ({ name: v.hidden ? 'someone' : (v.name || v.username || ''), avatar: v.hidden ? '' : v.avatar_url || '', frame: v.frame || '', custom: v.custom || null, frameImg: v.frame_img || '' })) } }; } catch {} } out.visitors = deskVis.v; }
   if (s.spotify?.connected && s.spotify?.enabled !== false) try { out.music = (await spotify.call('spotify_now_playing')).text; } catch (e) { out.music = e.message; }
   // 4.2.0: without Spotify connected (or when it has nothing), the music widget shows what's playing in Apple Music / Spotify (Mac) or any media app (Windows)
   if ((!out.music || /nothing|not playing/i.test(out.music)) && (s.media || {}).nowPlaying !== false && (process.platform === 'darwin' || WIN)) try { const n = await mediaKit().nowPlaying(); if (n) { out.music = mediaKit().describe(n); out.media = n; } } catch {}
   if (s.weather?.enabled !== false && s.weather?.location) { if (Date.now() - deskWx.at > 20 * 60e3) { try { const r = await weatherApi.forecast({ location: s.weather.location, days: 1, units: s.weather.units }); deskWx = { at: Date.now(), v: r.card ? { place: r.card.place, temp: r.card.now.temp, unit: r.card.unit, text: r.card.now.text, hi: r.card.daily?.[0]?.hi, lo: r.card.daily?.[0]?.lo } : null }; } catch { deskWx.at = Date.now() - 15 * 60e3; } } out.weather = deskWx.v; }
   return out;
-});
+}
 ipcMain.handle('deskw:action', async (_e, a = {}) => {
   try {
     if (a.type === 'goal') { goalsSave(goals.toggle(store.getSettings().weeklyGoals, a.id)); }
@@ -4670,6 +4737,7 @@ app.whenReady().then(() => {
   registerHotkey('toggle', s.hotkeyToggle);
   registerHotkey('quick', s.hotkeyQuick);
   registerHotkey('quickChat', s.hotkeyQuickChat);
+  registerHotkey('command', s.hotkeyCommand);   // 4.8.0 Command Center
   registerHotkey('screen', s.hotkeyScreen);
   registerHotkey('explain', s.hotkeyExplain);
   registerHotkey('jot', s.hotkeyJot || 'Alt+Shift+J');   // 4.3.0 jot from anywhere

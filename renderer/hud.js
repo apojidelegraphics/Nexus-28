@@ -25,7 +25,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   const persona = id => personas.find(p => p.id === id) || personas[0];
   const active = () => persona(state.settings.activePersona);
 
-  const orb = window.NexusOrb.create($('orb'), { color: active().color, skin: active().apex ? 'crucible' : boot.flags?.flags?.orb_skins?.on ? boot.settings.orbSkin || 'aurora' : 'aurora' });
+  const orbSkinOf = p => window.NexusOrb.skinFor(p, state.settings || boot.settings, !!boot.flags?.flags?.orb_skins?.on);   // 4.8.0 signature orbs
+  const orb = window.NexusOrb.create($('orb'), { color: active().color, skin: window.NexusOrb.skinFor(active(), boot.settings, !!boot.flags?.flags?.orb_skins?.on), detail: window.NexusOrb.detailOn(boot.settings) });
   const speaker = window.NexusVoice.createSpeaker(api, { onLevel: v => orb.setLevel(v), getSettings: () => state.settings });
   const reader = View.createReader(speaker, { readAlongOn: () => state.settings.voice.readAlong !== false });
   const vstate = { get settings() { return state.settings; }, get keys() { return state.keys; }, helperBuilt: boot.helper.built };
@@ -74,7 +75,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     paintLattice();
     orb.setColor(p.color);
     // Axiom wears the Overlord skin while it's active (your own skin comes back when you switch away)
-    orb.setSkin(p.apex ? 'crucible' : boot.flags?.flags?.orb_skins?.on ? state.settings.orbSkin || 'aurora' : 'aurora');
+    orb.setSkin(p.apex ? 'crucible' : orbSkinOf(p)); orb.setDetail(window.NexusOrb.detailOn(state.settings));
     $('omniToggle').classList.toggle('on', !!state.settings.omnibrief);
     const web = webAvailable(p);
     $('webChip').classList.toggle('on', web);
@@ -799,6 +800,10 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         content: saved.ok ? `⟳ **Routine created:** ${saved.routine.name}\n\n**When:** ${rp.when} · **Agent:** ${active().handle}\n\nEach run posts in the **Routines** space and sends a notification. Change or pause it in Settings → Routines.` : saved.error }, c.id);
       return;
     }
+
+    // 4.8.0 "go fullscreen" / "exit fullscreen" → the Command Center
+    const ci = !atts.length && window.NexusChat.commandIntent?.(text);
+    if (ci) { input.value = ''; autosize(); hideMentions(); return ci === 'open' ? api.command.open() : api.command.close(); }
 
     // "watch this window and tell me when…" → the Watch picker with the condition filled in
     const wi = !atts.length && window.NexusChat.watchIntent(text);
@@ -1668,6 +1673,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (a === 'mindmap') return api.mindmap.open();
     if (a === 'tasks') return api.agentTasks.open();   // 4.4.3
     if (a === 'hacker') return api.hacker.open();      // 4.4.4
+    if (a === 'command') return api.command.open();    // 4.8.0
     if (a === 'news') return newsPanel();              // 4.6.0
     if (a === 'family') { window.NexusHome?.open('family'); return settings.open('home'); }   // 4.5.0
     if (a === 'focus') return openFocus(b);
@@ -2048,6 +2054,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     add('Actions', 'Family hub', () => { window.NexusHome?.open('family'); settings.open('home'); }, { icon: '❖', words: 'family hub chores lists calendar kids parent home server' });
     add('Actions', 'Home Server', () => { window.NexusHome?.open('server'); settings.open('home'); }, { icon: '⌂', words: 'home server nas backup always on agents shared models smart home supabase' });
     add('Actions', 'Nexus Terminal', () => api.hacker.open(), { icon: '⌨', words: 'hacker typer hack terminal prank geek fun matrix code' });
+    add('Actions', 'Command Center (fullscreen)', () => api.command.open(), { icon: '◉', words: 'command center centre fullscreen full screen jarvis hud mission display orb dashboard' });   // 4.8.0
     add('Actions', 'Hand-off Delegation (on/off)', async () => { const r = await api.agentTasks.handoff(); const x = await api.agentTasks.handoff({ on: !r.handoff?.on }); toast?.(x.handoff?.on ? `Hand-off Delegation is on${x.started ? ': ' + x.started.agent.name + ' took the first task' : ''}` : 'Hand-off Delegation is off'); if (x.handoff?.on) api.agentTasks.open(); }, { icon: '⇄', words: 'hand off handoff delegation auto agent tasks random chain' });
     add('Actions', 'Agent Tasks', () => api.agentTasks.open(), { icon: '⚡', words: 'agent task tasks running code stream background plexiagent' });
     add('Actions', 'Backlinks for this chat', () => showBacklinks(state.conv.active), { icon: '🔗', words: 'backlinks links related similar chats obsidian' });   // 3.10

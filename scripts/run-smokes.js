@@ -8,7 +8,7 @@ const SMOKES = [
   ['smoke', { NEXUS_TEST_ALLOW_PRIVATE: '1' }],
   ['orb-smoke', { NEXUS_TEST_ALLOW_PRIVATE: '1', FAKE_HIGHLIGHT: 'some highlighted words here', FAKE_HIGHLIGHT_DELAY: '1500', FAKE_HIGHLIGHT_AGAIN: '1' }],
   ['widgets-smoke', { PHASE: '1' }], ['widgets-smoke', { PHASE: '2' }],
-  ['tasks-smoke', {}], ['hacker-smoke', {}], ['home-smoke', {}]
+  ['tasks-smoke', {}], ['hacker-smoke', {}], ['home-smoke', {}], ['command-smoke', { NEXUS_TEST_ALLOW_PRIVATE: '1' }]
 ].filter(([f]) => require('fs').existsSync(path.join(__dirname, '..', 'test', f + '.js')));
 const only = process.argv.slice(2);
 let failed = 0;

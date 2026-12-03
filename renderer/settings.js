@@ -25,7 +25,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       const jump = ACC_ALIAS[tab]; if (jump) tab = 'account';   // 4.0.1: Profile & Cirkts and Stats are sections of the account page now
       switchTab(TABS.includes(tab) ? tab : current);
       if (jump) setTimeout(() => accJumpTo(jump), 260);
-      if (current === 'general') paintA11y();
+      if (current === 'general') { paintA11y(); paintJarvis(); }
       // The Beta tab is for testers and admins; everyone else signs up from Account.
       api.flags.state().then(f => { const btn = document.querySelector('#tabs [data-tab="beta"]'); if (btn) btn.hidden = f.realChannel === 'stable' && !f.trainingNeeded; if (btn?.hidden && current === 'beta') switchTab('account'); });
       if (anchor) setTimeout(() => { const el = $(anchor + 'Card'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400); (el.querySelector('textarea') || el.querySelector('input'))?.focus(); } }, 60);
@@ -80,7 +80,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['phone', 'Direct connection', 'tailscale direct'], ['phone', 'What your phone gets', 'sent data privacy sync phone gets'],
       ['themes', 'App themes & see-through window', 'theme colors dark light custom accent see-through see through transparent clear glass frosted blur editor'], ['general', 'Keyboard shortcuts', 'hotkey shortcut keys quick ask quick chat'], ['general', 'Feedback', 'feedback bug report idea github email'],
       ['general', 'Updates', 'update version release'], ['general', 'Crash reports', 'crash report error bug send apoji team privacy'],
-      ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
+      ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['@command', 'Command Center (fullscreen)', 'command center centre fullscreen full screen jarvis hud mission display orb panels dashboard'],
+      ['general', 'Orb style (Detailed or Classic)', 'orb style detailed classic simple rings particles signature agent orb skin look'], ['general', 'Command Center', 'command center fullscreen jarvis boot sound ambient scan layout panels display screen see-through'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
       ['activity', 'Activity log', 'activity log history'], ['activity', 'Rollback', 'undo rollback revert'],
       ['axiom', 'Axiom', 'axiom apex kits dossier threat briefing operations sentinel'],
       ['training', 'Help train Nexus', 'training data share chats consent model learn'], ['training', 'Your own rules', 'rules instructions always never custom preferences how to answer'],
@@ -90,7 +91,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['subscription', 'Subscription', 'subscription plan order renew renews billing seats people members invite family team pro max paragon key pricing'],
       ['subscription', 'People in your plan', 'invite add people members seats share plan remove'], ['subscription', 'Paragon on the Nexus key', 'paragon axiom premium key tasks a day pro max'], ['subscription', 'Where your data lives', 'local connection data folder storage move documents hls private']
     ];
-    const ACTIONS = { '@tasks': () => api.agentTasks?.open(), '@hacker': () => api.hacker?.open(), '@news': () => document.querySelector('[data-act="news"]')?.click() };   // 4.7.0: things that open their own window
+    const ACTIONS = { '@tasks': () => api.agentTasks?.open(), '@hacker': () => api.hacker?.open(), '@command': () => api.command?.open(), '@news': () => document.querySelector('[data-act="news"]')?.click() };   // 4.7.0: things that open their own window
     const TAB_NAME = t => ACTIONS[t] ? 'Opens its own window' : document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
     function searchSettings(q) {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean), hits = [], seen = new Set();
@@ -151,6 +152,36 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     new MutationObserver(() => document.getElementById('shell')?.classList.toggle('settings-open', !$('settings').hidden)).observe($('settings'), { attributes: true, attributeFilter: ['hidden'] });
 
     // 4.7.0: crash reports on/off (Settings → General)
+    // 4.8.0 Orb style, signature orbs and the Command Center
+    let orbPrev = null;
+    function paintJarvis() {
+      const st = ctx.settings || {}, c = st.command || {};
+      document.querySelectorAll('input[name="orbStyle"]').forEach(r => { r.checked = r.value === (st.orbStyle === 'classic' ? 'classic' : 'detailed'); });
+      if ($('sigOrbs')) $('sigOrbs').checked = !!st.signatureOrbs;
+      if ($('orbPreview') && window.NexusOrb) {
+        const p = (ctx.personas || []).find(x => x.id === st.activePersona) || (ctx.personas || [])[0] || {};
+        if (!orbPrev) orbPrev = window.NexusOrb.create($('orbPreview'), { color: p.color || '#3dffa0', skin: window.NexusOrb.skinFor(p, st, true), detail: st.orbStyle !== 'classic', label: p.handle || '' });
+        else { orbPrev.setColor(p.color || '#3dffa0'); orbPrev.setSkin(window.NexusOrb.skinFor(p, st, true)); orbPrev.setDetail(st.orbStyle !== 'classic'); }
+      }
+      if ($('ccStyle')) $('ccStyle').value = c.style === 'glass' ? 'glass' : 'solid';
+      document.querySelectorAll('[data-cc]').forEach(el => { el.checked = c[el.dataset.cc] !== false; });
+      if ($('ccAmbientMin')) $('ccAmbientMin').value = String(c.ambientMin || 3);
+      if ($('ccVolume')) $('ccVolume').value = String(c.volume ?? 40);
+      if ($('ccDisplay')) api.command?.displays().then(ds => {
+        $('ccDisplay').innerHTML = '<option value="primary">Main screen</option><option value="cursor">Where my mouse is</option>' + ds.map(d => `<option value="${d.id}">${String(d.name).replace(/[<>&"]/g, '')} (${d.w}×${d.h})</option>`).join('');
+        $('ccDisplay').value = c.display || 'primary'; }).catch(() => {});
+    }
+    const saveCc = patch => save({ command: { ...(ctx.settings.command || {}), ...patch } });
+    document.querySelectorAll('input[name="orbStyle"]').forEach(r => r.addEventListener('change', async () => { await save({ orbStyle: r.value }); paintJarvis(); ctx.onAgentChange?.(); }));
+    $('sigOrbs')?.addEventListener('change', async e => { await save({ signatureOrbs: e.target.checked }); paintJarvis(); ctx.onAgentChange?.(); });
+    $('ccStyle')?.addEventListener('change', e => saveCc({ style: e.target.value }));
+    $('ccDisplay')?.addEventListener('change', e => saveCc({ display: e.target.value }));
+    $('ccAmbientMin')?.addEventListener('change', e => saveCc({ ambientMin: +e.target.value }));
+    $('ccVolume')?.addEventListener('change', e => saveCc({ volume: +e.target.value }));
+    document.querySelectorAll('[data-cc]').forEach(el => el.addEventListener('change', () => saveCc({ [el.dataset.cc]: el.checked })));
+    $('ccOpen')?.addEventListener('click', () => api.command.open());
+    $('ccReset')?.addEventListener('click', () => api.command.layout([]));
+    paintJarvis();
     const paintCrash = () => { if ($('crashOn')) $('crashOn').checked = ctx.settings?.crashReports !== false; };
     new MutationObserver(() => { if (!$('settings').hidden) paintCrash(); }).observe($('settings'), { attributes: true, attributeFilter: ['hidden'] });
     $('crashOn')?.addEventListener('change', e => save({ crashReports: e.target.checked }));
@@ -1848,14 +1879,15 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     });
 
     // ---------- General
-    const SLOT = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot' };
+    const SLOT = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command' };
     const NOTES = {
       hotkeyToggle: 'Shows or hides this chat window. Clicking the menu-bar icon does the same.',
       hotkeyQuick: 'Press once to talk; it stops when you pause. Press again to interrupt.',
       hotkeyQuickChat: 'A small typing bar. Drag it anywhere; it remembers where you left it.',
       hotkeyScreen: 'Looks at the window you are using and opens Quick Chat with it attached.',
       hotkeyExplain: 'Highlight text in any app, press this, and pick Explain, Rewrite, Translate…',
-      hotkeyJot: 'A tiny box from anywhere. Type, press Enter, and it is saved in Jots & Docs.'
+      hotkeyJot: 'A tiny box from anywhere. Type, press Enter, and it is saved in Jots & Docs.',
+      hotkeyCommand: 'Opens or closes the fullscreen Command Center (big orb, live panels).'
     };
     // v3.6 Move to another computer
     // 3.12: accessibility and the answer confidence meter (General)
