@@ -1,0 +1,17 @@
+# 4.7.1: keep LF line endings everywhere, Windows included. Without this, GitHub's Windows runner checks the files out
+# with CRLF and the tests (which read the source files) fail there.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.zip binary
+*.mp4 binary
+*.mov binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.car binary
