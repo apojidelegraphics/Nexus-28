@@ -113,7 +113,7 @@ ok('battery from pmset (Mac), with charging and time left; no battery → nothin
 
   // N28C + guide + smoke registered
   const n48 = R('docs/companion/n48.js'); new vm.Script(n48);
-  assert.match(R('docs/companion/index.html'), /n444\.js"><\/script>\n<script src="n48\.js">/); assert.match(R('docs/companion/sw.js'), /'\.\/n48\.js'/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.0/);
+  assert.match(R('docs/companion/index.html'), /n444\.js"><\/script>\n<script src="n48\.js">/); assert.match(R('docs/companion/sw.js'), /'\.\/n48\.js'/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
   assert.match(n48, /wakeLock/); assert.match(n48, /detail: true/);
   const g = R('src/guide.js'); assert.match(g, /com\.apple\.liveactivitiesd AppAuthorizationRecords -dict-add com\.apple\.accessibility\.AXVisualSupportAgent -int 0/); assert.match(g, /NSStatusItem VisibleCC Item-0/); assert.match(g, /'Command Center'/);
   assert.match(R('scripts/run-smokes.js'), /'command-smoke'/);

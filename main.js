@@ -319,7 +319,18 @@ const wake = { active: false, error: '', paused: new Set() };
 // speech and Nexus speech (Whisper) checks each one for "Hey Nexus". Settings → Voice can switch back to Windows speech.
 const winWake = () => WIN && (store.getSettings().voice || {}).wakeEngine !== 'windows';
 const wakeSupported = () => winWake() || !!helperCaps.wake;
-function wakeWanted() { return !!store.getSettings().wakeWord && wakeSupported() && wake.paused.size === 0; }
+// 4.8.1: Hey Nexus is always on while the Command Center is open (it's how you talk to it), even if it's off in Settings
+function wakeWanted() { return (!!store.getSettings().wakeWord || commandOpen()) && wakeSupported() && wake.paused.size === 0; }
+// What a wake does: in the Command Center it listens there (the usual Quick Ask orb stays away); otherwise Quick Ask as before.
+// "Hey Nexus, what's on my calendar?" said in one go sends the question straight in.
+function onWakeWord(text = '') {
+  if (commandOpen()) {
+    const rest = String(text || '').replace(/^.*?\b(hey|hi|hay|a|ok|okay)[\s,.!-]*(nexus|nexes|nexis|necks us|next us|lexus)\b[\s,.!?-]*/i, '').trim();
+    commandWin.webContents.send('cmd:wake', { text: rest.split(/\s+/).length >= 3 ? rest : '' });
+    return;
+  }
+  triggerQuick('wake');
+}
 let wakeWin = null;
 function startWakeWin() {
   if (wakeWin && !wakeWin.isDestroyed()) return;
@@ -345,7 +356,7 @@ ipcMain.handle('wake:check', async (_e, { audio, seconds }) => {
   if (!text) return { ok: true, woke: false };
   if (WAKE_RE.test(text) || (wakeAny() && WAKE_NAME_RE.test(text))) {
     wake.lastWake = Date.now(); wake.heard = { at: Date.now(), text, status: 'woke', confidence: 'nexus' }; wakeLog(text, 0.9, true); log('wake (nexus speech)', text);
-    recordMetric('wake'); triggerQuick('wake'); return { ok: true, woke: true };
+    recordMetric('wake'); onWakeWord(text); return { ok: true, woke: true };
   }
   wake.heard = { at: Date.now(), text, status: '', confidence: 'not the wake word' }; wakeLog(text, 0.2, false); broadcast('wake:status', wakeStatus());
   return { ok: true, woke: false };
@@ -377,7 +388,7 @@ function resumeWake(reason, delay = 600) { wake.paused.delete(reason); setTimeou
 
 helper.on('event', ev => {
   if (ev.event === 'selection' || ev.event === 'sel_clear' || ev.event === 'sel_watch' || ev.event === 'sel_miss') return onSelectionEvent(ev);
-  if (ev.event === 'wake') { wake.active = false; wake.lastWake = Date.now(); wake.heard = { at: Date.now(), text: ev.text || '', status: 'woke', confidence: ev.confidence || '' }; wakeLog(ev.text || 'Hey Nexus', ev.confidence, true); log('wake word heard', ev.text || '', ev.confidence || ''); recordMetric('wake'); triggerQuick('wake'); return; }
+  if (ev.event === 'wake') { wake.active = false; wake.lastWake = Date.now(); wake.heard = { at: Date.now(), text: ev.text || '', status: 'woke', confidence: ev.confidence || '' }; wakeLog(ev.text || 'Hey Nexus', ev.confidence, true); log('wake word heard', ev.text || '', ev.confidence || ''); recordMetric('wake'); onWakeWord(ev.text || ''); return; }
   // 3.11 (Windows): what the listener heard that wasn't a wake, or why it couldn't hear (shown in Settings → Voice)
   if (ev.event === 'wake_heard') { wake.heard = { at: Date.now(), text: ev.text || '', status: ev.status || '', confidence: ev.confidence || '', engine: ev.engine || '' }; if (!ev.status) wakeLog(ev.text, ev.confidence, false); log('wake heard', ev.status || '', ev.text || '', ev.confidence || ''); broadcast('wake:status', wakeStatus()); return; }
   if (ev.event === 'wake_error') { wake.active = false; wake.error = ev.error; log('wake error', ev.error); broadcast('wake:status', wakeStatus()); return; }
@@ -1173,7 +1184,17 @@ async function localFallback(s) {
   return await ollama() || await lms() || apple();
 }
 let lastOnline = true;
-setInterval(() => { const on = isOnline(); if (on !== lastOnline) { lastOnline = on; broadcast('net:changed', { offline: !on }); log('network', on ? 'online' : 'offline'); if (on) setTimeout(flushOfflineQueue, 3000); } }, 4000).unref?.();
+// 4.8.1: one publish to N28C; if it fails (a Wi-Fi blip), one more try 20 s later so the phone doesn't see a gap. Offline: skip.
+let pubRetry = null;
+function companionPublish(why = '') {
+  if (!companion || !isOnline()) return;
+  companion.publish().then(() => { clearTimeout(pubRetry); pubRetry = null; }).catch(e => {
+    if (!pubRetry) { log('companion publish', e.message + (why ? ` (${why})` : '')); pubRetry = setTimeout(() => { pubRetry = null; companion.publish().catch(err => log('companion publish retry', err.message)); }, 20e3); }
+  });
+}
+setInterval(() => { const on = isOnline(); if (on !== lastOnline) { lastOnline = on; broadcast('net:changed', { offline: !on }); log('network', on ? 'online' : 'offline'); if (on) { setTimeout(flushOfflineQueue, 3000); setTimeout(cameBack, 2500); } } }, 4000).unref?.();
+// 4.8.1: back online (or awake): tell the phone right away instead of waiting up to 2 minutes (N28C said "offline" meanwhile)
+function cameBack() { try { if (store.getSettings().phone?.enabled && cloud?.session) companionPublish('back online'); } catch {} }
 // 3.12: send what was queued while offline, one chat at a time; the "queued" note is replaced by the real answer
 let flushing = false;
 async function flushOfflineQueue() {
@@ -2376,22 +2397,44 @@ function cmdDisplay() {
   if (c.display === 'cursor') return screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   return all.find(d => String(d.id) === c.display) || screen.getPrimaryDisplay();
 }
+let cmdHudWasVisible = false, cmdReopening = false;
 function openCommand(opts = {}) {
   if (commandWin && !commandWin.isDestroyed()) { commandWin.show(); commandWin.focus(); commandWin.webContents.send('cmd:shown', { boot: false }); return true; }
   const c = cmdSettings(), d = cmdDisplay(), glass = c.style === 'glass';
-  commandWin = new BrowserWindow({ ...d.bounds, title: "Nexus '28 Command Center", frame: false, transparent: glass, backgroundColor: glass ? '#00000000' : '#03070a', hasShadow: false,
-    show: false, resizable: false, movable: false, fullscreenable: !glass, skipTaskbar: false, autoHideMenuBar: true, webPreferences });
-  commandWin.setAlwaysOnTop(true, 'screen-saver');
-  commandWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  if (!glass && process.platform === 'darwin') { try { commandWin.setSimpleFullScreen(true); } catch {} }
-  lockDown(commandWin);
-  commandWin.loadFile(path.join(__dirname, 'renderer', 'command.html'), { query: { boot: opts.boot === false || !c.boot ? '0' : '1' } });
-  commandWin.once('ready-to-show', () => { if (commandWin && !commandWin.isDestroyed()) { commandWin.show(); commandWin.focus(); } });
-  commandWin.on('closed', () => { commandWin = null; clearInterval(cmdTimer); cmdTimer = null; });
+  // 4.8.1: the chat window hides while the Command Center is up (it showed through the see-through look) and comes back after
+  if (!opts.reopen) cmdHudWasVisible = !!(hud && !hud.isDestroyed() && hud.isVisible()); if (hud && !hud.isDestroyed() && hud.isVisible()) hud.hide();
+  const w = new BrowserWindow({ ...d.bounds, title: "Nexus '28 Command Center", frame: false, transparent: glass, backgroundColor: glass ? '#00000000' : '#03070a', hasShadow: false,
+    show: false, resizable: false, movable: false, fullscreenable: false, enableLargerThanScreen: true, skipTaskbar: false, autoHideMenuBar: true, roundedCorners: false,
+    ...(glass && process.platform === 'darwin' ? { vibrancy: 'fullscreen-ui', visualEffectState: 'active' } : {}), webPreferences });
+  commandWin = w;
+  w.setAlwaysOnTop(true, 'screen-saver');
+  w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  lockDown(w);
+  w.loadFile(path.join(__dirname, 'renderer', 'command.html'), { query: { boot: opts.boot === false || !c.boot ? '0' : '1' } });
+  // 4.8.1: always cover the whole screen it was opened on (macOS could nudge it below the menu bar or off to the side)
+  const fit = () => { if (!w.isDestroyed()) { const b = cmdDisplay().bounds; w.setBounds(b); } };
+  w.once('ready-to-show', () => { if (w.isDestroyed()) return; fit(); w.show(); w.focus(); setTimeout(fit, 250); });
+  w.on('closed', () => {
+    if (commandWin === w) { commandWin = null; clearInterval(cmdTimer); cmdTimer = null; }
+    if (!cmdReopening && cmdHudWasVisible && hud && !hud.isDestroyed()) hud.show();
+    setTimeout(syncWake, 300);   // Hey Nexus goes back to normal (or off, if it's off in Settings)
+  });
   clearInterval(cmdTimer); cmdTimer = setInterval(() => { if (commandWin && !commandWin.isDestroyed() && commandWin.isVisible()) cmdPush().catch(() => {}); }, 5000);
+  setTimeout(syncWake, 300);   // 4.8.1: Hey Nexus listens while the Command Center is open
   recordMetric('feature', {});
   return true;
 }
+// 4.8.1: changing the look or the screen closes the window and opens a new one, waiting for the old one to be gone first
+function reopenCommand() {
+  if (!commandWin || commandWin.isDestroyed()) return openCommand({ boot: false });
+  const w = commandWin; cmdReopening = true;
+  w.once('closed', () => { setTimeout(() => { cmdReopening = false; openCommand({ boot: false, reopen: true }); }, 120); });
+  w.close();
+  return true;
+}
+// 4.8.1: a screen unplugged or resized while it's open: cover the screen it's on now
+app.whenReady().then(() => { for (const ev of ['display-removed', 'display-added', 'display-metrics-changed']) screen.on(ev, () => setTimeout(() => { if (commandWin && !commandWin.isDestroyed()) { const b = cmdDisplay().bounds, c = commandWin.getBounds(); if (b.x !== c.x || b.y !== c.y || b.width !== c.width || b.height !== c.height) commandWin.setBounds(b); } }, 400)); });
+function commandOpen() { return !!(commandWin && !commandWin.isDestroyed() && commandWin.isVisible()); }
 function closeCommand() { if (commandWin && !commandWin.isDestroyed()) commandWin.close(); return true; }
 function toggleCommand() { return commandWin && !commandWin.isDestroyed() ? closeCommand() : openCommand(); }
 async function cmdCalendar() {
@@ -2404,7 +2447,8 @@ async function cmdCalendar() {
   return cmdCal.v;
 }
 async function cmdData() {
-  cmdSys = cmdSys || CMD.createSys({ exec: (c, a) => runCmd(c, a, { timeout: 4000 }), readFile: f => require('fs').promises.readFile(f, 'utf8') });
+  cmdSys = cmdSys || CMD.createSys({ exec: (c, a) => runCmd(c, a, { timeout: 4000 }), readFile: f => require('fs').promises.readFile(f, 'utf8'),
+    thermalBin: app.isPackaged ? path.join(process.resourcesPath, 'bin', 'apoji-thermal') : path.join(__dirname, 'bin', 'apoji-thermal') });   // 4.8.1
   const out = { at: Date.now(), settings: cmdSettings(), orb: orbLook(), version: app.getVersion() };
   const tryOr = async (fn, d = null) => { try { return await fn(); } catch { return d; } };
   out.widget = await tryOr(() => widgetLocal());
@@ -2418,10 +2462,27 @@ async function cmdData() {
   out.news = await tryOr(async () => CMD.newsView(await newsLatest(8)), []);
   return out;
 }
+// 4.8.1: a small copy for N28C's command center (sent with the phone status): system, weather, music
+let cmdLive = { at: 0, v: null, busy: false };
+function cmdLiveFor() {
+  if (!cmdLive.busy && Date.now() - cmdLive.at > 60e3) {
+    cmdLive.busy = true;
+    (async () => {
+      cmdSys = cmdSys || CMD.createSys({ exec: (c, a) => runCmd(c, a, { timeout: 4000 }), readFile: f => require('fs').promises.readFile(f, 'utf8'),
+        thermalBin: app.isPackaged ? path.join(process.resourcesPath, 'bin', 'apoji-thermal') : path.join(__dirname, 'bin', 'apoji-thermal') });
+      const sys = await cmdSys.stats().catch(() => null), ex = await deskExtra({ visitors: false }).catch(() => ({}));
+      cmdLive.v = { at: Date.now(), sys: sys ? { cpu: sys.cpu, mem: sys.mem.pct, battery: sys.battery, temp: sys.temp, net: sys.net.online ? sys.net.kind || 'Online' : '', host: sys.host } : null,
+        weather: ex.weather || null, music: ex.music && !/nothing|not playing/i.test(ex.music) ? String(ex.music).slice(0, 120) : '' };
+    })().catch(() => {}).finally(() => { cmdLive.busy = false; cmdLive.at = Date.now(); });
+  }
+  return cmdLive.v;
+}
 async function cmdPush() { if (commandWin && !commandWin.isDestroyed()) commandWin.webContents.send('cmd:data', await cmdData()); }
 ipcMain.handle('cmd:open', (_e, o) => openCommand(o || {}));
 ipcMain.handle('cmd:close', () => closeCommand());
 ipcMain.handle('cmd:toggle', () => toggleCommand());
+ipcMain.handle('cmd:reopen', () => reopenCommand());
+ipcMain.handle('cmd:rewake', () => { setTimeout(syncWake, 200); return true; });
 ipcMain.handle('cmd:data', () => cmdData());
 ipcMain.handle('cmd:displays', () => { const p = screen.getPrimaryDisplay().id; return screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: d.label || `Display ${i + 1}`, primary: d.id === p, w: d.size.width, h: d.size.height })); });
 ipcMain.handle('cmd:layout', (_e, l) => { const c = cmdSettings(); applySettings({ command: { ...c, layout: CMD.cleanLayout(l) } }); return cmdSettings().layout; });
@@ -2505,9 +2566,10 @@ ipcMain.handle('handoff:send', async (_e, id) => {
   try { await cloud.write('POST', 'companion_sync?on_conflict=user_id,key', { key: 'handoff', data, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal'); return { ok: true }; }
   catch (e) { return { ok: false, error: e.message }; }
 });
-let handoffSeen = 0;
+let handoffSeen = 0, handoffFails = 0, handoffSkip = 0;
 async function handoffTick() {
-  if (!cloud?.session || !flagOn('continue_on')) return;
+  if (!cloud?.session || !flagOn('continue_on') || !isOnline()) return;
+  if (handoffSkip > 0) { handoffSkip--; return; }   // 4.8.1: after failures, check less often (up to every ~2 minutes) and log once
   try {
     const [row] = await cloud.authedGet('companion_sync?select=data,updated_at&key=eq.handoff&limit=1');
     const d = row?.data; if (!d?.conv?.id || !d.at || d.from?.id === thisDevice().id) return;
@@ -2520,7 +2582,8 @@ async function handoffTick() {
     convos.save(); convos.select(d.conv.id); broadcastConvos();
     const n = new Notification({ title: `Continue: ${d.conv.title || 'a chat'}`, body: `Sent from ${d.from?.name || 'your other computer'}. Click to open it.` });
     n.on('click', () => showHud()); n.show(); showHud();
-  } catch (e) { log('handoff', e.message); }
+  } catch (e) { if (!handoffFails) log('handoff', e.message); handoffFails++; handoffSkip = Math.min(10, handoffFails); return; }
+  if (handoffFails) { log('handoff', `ok again after ${handoffFails} failed checks`); handoffFails = 0; }
 }
 setInterval(handoffTick, 12e3).unref?.();
 ipcMain.handle('mindmap:openChat', (_e, id) => { if (!convos.get(id)) return false; convos.select(id); broadcastConvos(); showHud(); return true; });
@@ -3550,7 +3613,7 @@ function phoneExtra() {
   const live = ms && missionSteps.id === ms.id ? { id: ms.id, status: ms.status, steps: missionSteps.list.slice(-12) } : null;
   const spaces = convos.summary().spaces || [];
   let report = null; try { report = weeklyReport(); } catch (e) { log('report', e.message); }
-  return { approvals, missionLive: live, brief: dailyBriefCard(), report,
+  return { approvals, missionLive: live, brief: dailyBriefCard(), report, cc: cmdLiveFor(),   // 4.8.1 N28C command center
     spacesLive: spaces.filter(x => !x.builtin).slice(0, 8).map(x => spaceLive(x.id)).filter(Boolean),   // 4.3.1: your own Spaces (not Routines, Missions, Phone)
     focus: (() => { const f = focus.state(); return f.on ? { phase: f.phase, task: f.task || '', left: f.left, endsAt: f.endsAt, paused: f.paused, block: f.block, blocks: f.blocks, minutes: f.minutes } : null; })(),   // 4.3.1 Focus timer in N28C
     remote: { on: !!ph.remote, peek: !!ph.peek, platform: process.platform },
@@ -3656,9 +3719,12 @@ function hideOrb() { clearTimeout(clipOrbHide); if (clipOrb && !clipOrb.isDestro
 function inOrb(pt) { const b = orbSel.bounds; return !!b && pt.x >= b.x && pt.x <= b.x + b.width && pt.y >= b.y && pt.y <= b.y + b.height; }
 function onSelectionEvent(ev) {
   if (ev.event === 'sel_watch') {
+    const was = orbSel.status + orbSel.error;
     orbSel.status = ev.ok ? 'on' : ev.error === 'AX_DENIED' ? 'needs-access' : 'error'; orbSel.error = ev.ok ? '' : ev.error || '';
-    log('highlight orb', ev.ok ? 'watching' : 'not started: ' + (ev.error || '?'));
-    if (!ev.ok && selWatchWanted()) selRetry = setTimeout(syncSelWatch, 60e3);      // try again once Accessibility is on
+    if (was !== orbSel.status + orbSel.error) log('highlight orb', ev.ok ? 'watching' : 'not started: ' + (ev.error || '?'));   // 4.8.1: once, not every minute
+    orbSel.tries = ev.ok ? 0 : (orbSel.tries || 0) + 1;
+    // try again once Accessibility is on: every minute at first, then less often (up to every 15 minutes); opening Settings → Permissions or turning it on checks right away
+    if (!ev.ok && selWatchWanted()) selRetry = setTimeout(syncSelWatch, Math.min(15, [1, 1, 2, 5, 10][orbSel.tries - 1] || 15) * 60e3);
     broadcast('cliporb:status', orbStatus()); return;
   }
   if (ev.event === 'sel_clear') { if (!inOrb(screen.getCursorScreenPoint())) hideOrb(); return; }
@@ -3915,8 +3981,13 @@ function deskKeep(k, w, why = 'move') {
 // 4.2.0: a saved spot remembers its monitor (id + its size then), so it can go back there
 const deskSpotOf = (b, dsp) => ({ x: b.x, y: b.y, d: dsp.id, fb: { x: dsp.bounds.x, y: dsp.bounds.y, width: dsp.bounds.width, height: dsp.bounds.height } });
 // a monitor was plugged in or out: put every widget where it belongs now (its own monitor if connected, else carried)
+// 4.8.1: macOS sends "display-metrics-changed" for small things (the menu bar, the Dock, a fullscreen window); only move
+// widgets when the screens themselves changed (which ones, their size or scaling)
+let deskSig = '';
+const deskDisplaySig = () => screen.getAllDisplays().map(d => [d.id, d.bounds.x, d.bounds.y, d.bounds.width, d.bounds.height, d.scaleFactor].join(':')).sort().join('|');
 function deskReplace(why) {
   if (!deskWins.size) return;
+  const sig = deskDisplaySig(); if (why === 'display-metrics-changed' && sig === deskSig) return; deskSig = sig;
   const c = deskCfg();
   for (const [k, w] of deskWins) {
     if (w.isDestroyed()) continue;
@@ -4790,7 +4861,8 @@ app.whenReady().then(() => {
       outboxRemove: id => { const ph = store.getSettings().phone || {}; const outbox = (ph.outbox || []).filter(i => i.id !== id); store.setSettings({ phone: { ...ph, outbox } }); companion.put('outbox', { items: outbox }).catch(() => {}); }
     }, study, metrics, routines, version: app.getVersion(), enabled: phoneOn, newPhoneChat,
     personas: () => allPersonas(), runRoutine: id => routines.runNow(id, 'phone') });
-  setInterval(() => { if (phoneOn()) companion.publish().catch(e => log('companion publish', e.message)); }, 120000);
+  setInterval(() => { if (phoneOn()) companionPublish(); }, 120000);
+  powerMonitor.on('resume', () => setTimeout(cameBack, 4000)); powerMonitor.on('unlock-screen', () => setTimeout(cameBack, 1500));
   setInterval(() => { if (cloud.session) eventsState({ claim: true }).catch(() => {}); }, 30 * 60e3);   // 4.3.0 seasonal events
   // Every minute: study reminder, streak-saver, Shared Space posts → your phone
   setTimeout(() => planStudySlots(true).catch(e => log('study slots', e.message)), 20000);

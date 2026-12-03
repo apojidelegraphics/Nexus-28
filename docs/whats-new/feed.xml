@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.8.1: Hey Nexus in the Command Center, a fuller Command Center on your phone, and a stability pass</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.1</link>
+    <guid isPermaLink="false">nexus28-4.8.1</guid>
+    <pubDate>Thu, 03 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;The Command Center listens for &amp;quot;Hey Nexus&amp;quot; the whole time it's open, even if Hey Nexus is off in Settings. Say &amp;quot;Hey Nexus&amp;quot; and ask, or say it all in one go (&amp;quot;Hey Nexus, what's next today?&amp;quot;). It answers out loud there, and the usual Quick Ask orb stays out of the way. Space works too, and the keyboard button (or just typing) shows the text box.&lt;/li&gt;&lt;li&gt;The Command Center's panels now fill the screen instead of leaving big gaps, the CPU graph uses the whole panel, and the layout bar sits at the top where it doesn't cover anything.&lt;/li&gt;&lt;li&gt;Changing the look (solid or see-through) or the screen in the layout bar no longer breaks the Command Center: it reopens cleanly, covering the whole screen. The chat window hides while it's open and comes back after, and see-through blurs what's behind it.&lt;/li&gt;&lt;li&gt;The System panel shows your CPU temperature (or the Mac's thermal state when it can't read the sensors).&lt;/li&gt;&lt;li&gt;N28C's ◉ button is now a full Command Center on your phone: your computer's CPU, memory, battery and temperature, the weather, what's next with a countdown, this week's goals, your streak and Cirkts, Agent Tasks, the mission, what's playing and the chat.&lt;/li&gt;&lt;li&gt;N28C stops saying your computer is offline when it isn't: the computer tells your phone right away when it wakes up or gets back online, tries again if a check-in fails, and the phone waits 5 minutes (not 3) before calling it offline.&lt;/li&gt;&lt;li&gt;Chat sync no longer fails every hour with &amp;quot;JWT expired&amp;quot;: Nexus refreshes your sign-in first, and tries once more if the server says it ran out.&lt;/li&gt;&lt;li&gt;Less busywork in the background: Continue on another computer checks less often after a failure (and not at all while you're offline), the highlight orb stops retrying every minute when Accessibility is off, and desktop widgets no longer get rearranged every time the menu bar or Dock changes.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.8.0: Command Center: Nexus goes fullscreen, and the orb gets a lot more detailed</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.0</link>
     <guid isPermaLink="false">nexus28-4.8.0</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.3.1</guid>
     <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;💻 Lid-closed mode can't get stuck on anymore. It switches off as soon as Nexus closes, even if Nexus quits unexpectedly, and any earlier leftover is cleaned up the next time Nexus opens.&lt;/li&gt;&lt;li&gt;🔒 Closing the lid always locks your Mac, even with “Keep the screen on” turned on.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.3.0: Stay awake on battery, Agent Task results, sharper orbs</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.0</link>
-    <guid isPermaLink="false">nexus28-3.3.0</guid>
-    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;☕ Keep this Mac awake now works on battery too (it lets go below 20%), and so does lid-closed mode. Turn on “Only while plugged in” if you'd rather it didn't.&lt;/li&gt;&lt;li&gt;🌙 “Keep the screen on” now dims the screen after a while away (1 to 20 minutes, your pick). Touch anything and it's back.&lt;/li&gt;&lt;li&gt;✅ Agent Tasks end with a result: Verifying, then Success or Failed. Close the box with ✕, or let it fade away by itself.&lt;/li&gt;&lt;li&gt;🌐 The Hologram orb takes on your agent's color.&lt;/li&gt;&lt;li&gt;🔆 Orbs look right at small sizes on N28C.&lt;/li&gt;&lt;li&gt;☰ The actions menu is solid now, so the chat behind it doesn't show through.&lt;/li&gt;&lt;li&gt;🍎 Scripts are checked before you're asked to approve them, so fewer broken ones reach you.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

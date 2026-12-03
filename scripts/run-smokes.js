@@ -17,7 +17,7 @@ for (const [name, env] of SMOKES) {
   const t = Date.now();
   const args = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.join('test', name + '.js')];
   const r = spawnSync(electron, args, { cwd: path.join(__dirname, '..'), env: { ...process.env, ...base, ...env }, encoding: 'utf8', timeout: 240e3 });
-  const ok = r.status === 0;
+  const ok = r.status === 0 && !r.error;   // 4.8.1: a smoke that timed out is a failure
   if (!ok) { failed++; process.stdout.write((r.stdout || '').split('\n').slice(-25).join('\n') + (r.stderr || '').split('\n').slice(-10).join('\n') + '\n'); }
   console.log(`${ok ? '✓' : '✗'} ${name}${env.PHASE ? ' (phase ' + env.PHASE + ')' : ''} · ${((Date.now() - t) / 1000).toFixed(1)}s${ok ? '' : ` · exit ${r.status}${r.error ? ' ' + r.error.message : ''}`}`);
 }

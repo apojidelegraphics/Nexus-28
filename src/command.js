@@ -60,8 +60,29 @@ function parsePmset(txt) {
   const state = m[2].trim().toLowerCase();
   return { pct: +m[1], charging: /^charg|charged|finishing/.test(state) || /AC Power/.test(txt), state, left: m[3] && /\d/.test(m[3]) ? m[3] : '' };
 }
-function createSys({ exec, platform = process.platform, readFile } = {}) {
-  let last = os.cpus().map(c => c.times), lastAt = Date.now(), bat = { at: 0, v: null };
+// 4.8.1 CPU temperature: Mac → bin/apoji-thermal (JSON: { c, state }), Windows → WMI thermal zone (often needs admin, so it may
+// be empty), Linux → /sys/class/thermal. Nothing found → null (the panel just leaves the row out).
+function parseThermal(txt) { try { const j = JSON.parse(String(txt || '').trim().split('\n').pop()); return { c: Number.isFinite(j.c) ? Math.round(j.c * 10) / 10 : null, state: String(j.state || '').slice(0, 12) }; } catch { return null; } }
+function createSys({ exec, platform = process.platform, readFile, thermalBin } = {}) {
+  let last = os.cpus().map(c => c.times), lastAt = Date.now(), bat = { at: 0, v: null }, tmp = { at: 0, v: null, fails: 0 };
+  async function temp() {
+    if (Date.now() - tmp.at < (tmp.fails > 2 ? 600e3 : 15e3)) return tmp.v;   // stops asking every few seconds when it can't tell
+    tmp.at = Date.now();
+    let v = null;
+    try {
+      if (platform === 'darwin' && exec && thermalBin) v = parseThermal(await exec(thermalBin, []));
+      else if (platform === 'win32' && exec) {
+        const out = String(await exec('powershell', ['-NoProfile', '-Command', '(Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop | Measure-Object CurrentTemperature -Maximum).Maximum'])).trim();
+        const k = parseFloat(out); if (Number.isFinite(k) && k > 0) v = { c: Math.round((k / 10 - 273.15) * 10) / 10, state: '' };
+      } else if (readFile) {
+        const m = parseFloat(String(await readFile('/sys/class/thermal/thermal_zone0/temp')).trim()); if (Number.isFinite(m)) v = { c: Math.round(m / 100) / 10, state: '' };
+      }
+    } catch { v = null; }
+    if (v && v.c != null && (v.c < 5 || v.c > 130)) v.c = null;
+    if (v && v.c == null && !v.state) v = null;
+    tmp.fails = v ? 0 : tmp.fails + 1; tmp.v = v;
+    return v;
+  }
   function cpu() {
     const now = os.cpus().map(c => c.times);
     let idle = 0, total = 0;
@@ -93,10 +114,10 @@ function createSys({ exec, platform = process.platform, readFile } = {}) {
   async function stats() {
     if (Date.now() - lastAt < 200) await new Promise(r => setTimeout(r, 250));   // the first reading needs a moment to measure
     const total = os.totalmem(), free = os.freemem();
-    return { cpu: cpu(), cores: os.cpus().length, mem: { used: total - free, total, pct: Math.round((1 - free / total) * 100) }, battery: await battery(), net: net(),
+    return { cpu: cpu(), cores: os.cpus().length, mem: { used: total - free, total, pct: Math.round((1 - free / total) * 100) }, battery: await battery(), temp: await temp(), net: net(),
       uptime: Math.round(os.uptime()), load: os.loadavg()[0], host: os.hostname().replace(/\.local$/, '').slice(0, 40), platform };
   }
-  return { stats, cpu, net, battery };
+  return { stats, cpu, net, battery, temp };
 }
 
 // ---------- shaping data for the panels (kept small: this is sent every few seconds)
@@ -116,4 +137,4 @@ const newsView = list => (Array.isArray(list) ? list : []).slice(0, 8).map(n => 
 const calView = (events, now = Date.now()) => (Array.isArray(events) ? events : []).map(e => ({ title: String(e.title || 'Event').slice(0, 80), start: (+e.start || 0) * 1000, end: (+e.end || 0) * 1000, allDay: !!e.allDay, cal: String(e.calendar || '').slice(0, 30) }))
   .filter(e => e.end > now || e.allDay).sort((a, b) => a.start - b.start).slice(0, 6);
 
-module.exports = { PANELS, DEFAULTS, clean, cleanLayout, createSys, parsePmset, shortTask, missionView, homeView, newsView, calView };
+module.exports = { PANELS, DEFAULTS, clean, cleanLayout, createSys, parsePmset, parseThermal, shortTask, missionView, homeView, newsView, calView };

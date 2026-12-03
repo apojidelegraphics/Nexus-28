@@ -209,7 +209,8 @@ contextBridge.exposeInMainWorld('nexus', {
   hacker: { open: () => call('hacker:open') },   // 4.4.4
   // 4.8.0 Command Center (fullscreen orb + HUD panels)
   command: { open: o => call('cmd:open', o || {}), close: () => call('cmd:close'), toggle: () => call('cmd:toggle'), data: () => call('cmd:data'), displays: () => call('cmd:displays'),
-    layout: l => call('cmd:layout', l), onData: on('cmd:data'), onShown: on('cmd:shown'), onSpeak: on('cmd:speak') },
+    layout: l => call('cmd:layout', l), onData: on('cmd:data'), onShown: on('cmd:shown'), onSpeak: on('cmd:speak'),
+    reopen: () => call('cmd:reopen'), rewake: () => call('cmd:rewake'), onWake: on('cmd:wake') },   // 4.8.1
   news: { latest: () => call('news:latest'), me: () => call('news:me'), save: o => call('news:save', o), reactions: keys => call('news:reactions', keys), react: (key, kind) => call('news:react', key, kind), onOpen: on('news:open') },   // 4.6.0 Apoji_News
   // 4.5.0 Nexus at Home (src/home.js): home server, Home Supabase, backups, always-on agents, family hub, smart home
   home: Object.assign(Object.fromEntries(['state', 'role', 'discover', 'pair', 'leave', 'code', 'revoke', 'rename', 'screen', 'sync', 'status', 'models', 'backupSet', 'backupNow', 'backups', 'restore', 'agents', 'agentSave', 'agentDelete', 'agentRun', 'agentsPause', 'family', 'familyOp', 'member', 'sbSave', 'sbSetup', 'sbCheck', 'sbKey', 'sbSync', 'sbCopyNow', 'sbWipe', 'smartSave', 'smartOff', 'smartList', 'pickFolder', 'restart']

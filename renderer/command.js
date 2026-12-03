@@ -78,6 +78,7 @@
       const b = s.battery;
       return `${meter('CPU', s.cpu)}<canvas class="spark" id="cpuSpark"></canvas>${meter('MEMORY', s.mem.pct, bytes(s.mem.used))}
         ${b ? meter(b.charging ? 'BATT ⚡' : 'BATTERY', b.pct) : ''}
+        ${s.temp ? (s.temp.c != null ? meter('TEMP', Math.max(0, Math.min(100, (s.temp.c - 30) / 70 * 100)), `${Math.round(s.temp.c)}°C`) : `<div class="kv"><span>THERMAL</span><b style="color:${/serious|critical/.test(s.temp.state) ? 'var(--danger)' : 'inherit'}">${esc(String(s.temp.state || '').toUpperCase())}</b></div>`) : ''}
         <div class="kv"><span>NETWORK</span><b>${s.net.online ? esc(s.net.kind || 'Online') : 'OFFLINE'}</b></div>
         <div class="kv"><span>CORES</span><b>${s.cores}</b></div><div class="kv"><span>UPTIME</span><b>${ago(s.uptime * 1000)}</b></div>`; } },
     calendar: { title: 'Schedule', body: () => {
@@ -113,8 +114,11 @@
       return `<div class="kv"><span>ROLE</span><b>${h.role === 'server' ? 'SERVER' : 'CLIENT'}${h.name ? ' · ' + esc(h.name) : ''}</b></div><div class="kv"><span>STATUS</span><b style="color:${h.online ? 'var(--accent)' : 'var(--danger)'}">${h.online ? 'ONLINE' : 'OFFLINE'}</b></div>
         ${h.role === 'server' ? `<div class="kv"><span>DEVICES</span><b>${h.devicesOn}/${h.devices}</b></div><div class="kv"><span>ALWAYS-ON AGENTS</span><b>${h.agents}</b></div>` : ''}
         ${h.backupAt ? `<div class="kv"><span>LAST BACKUP</span><b>${ago(Date.now() - h.backupAt)} ago</b></div>` : ''}`; } },
+    // 4.8.1: voice first. "Hey Nexus" (always on while this is open) or Space talks; ⌨ (or just start typing) shows the text box
     transcript: { title: 'Transcript', sub: () => esc(convTitle()), body: () => `<div class="tr-list" id="trList">${transcriptRows()}</div>
-      <div class="tr-in"><input id="ccInput" placeholder="Ask ${esc(active().handle || active().name)}… (@mention to switch agents)" spellcheck="false" autocomplete="off"><button class="mic" id="ccMic" title="Dictate (Space)">${SVG.mic}</button><button id="ccSend">SEND</button></div>` },
+      <div class="tr-voice" id="ccVoice" ${state.typing ? 'hidden' : ''}><i class="wv"><b></b><b></b><b></b><b></b><b></b></i><span id="ccHint">${esc(voiceHint())}</span><span class="sp"></span>
+        <button class="mic" id="ccMic" title="Talk now (Space)">${SVG.mic}</button><button class="kb" id="ccKb" title="Type instead">⌨</button></div>
+      <div class="tr-in" id="ccType" ${state.typing ? '' : 'hidden'}><input id="ccInput" placeholder="Ask ${esc(active().handle || active().name)}… (@mention to switch agents)" spellcheck="false" autocomplete="off"><button class="mic" id="ccMic2" title="Talk instead">${SVG.mic}</button><button id="ccSend">SEND</button></div>` },
     news: { title: 'Apoji News', body: () => { const n = state.data?.news || []; return n.length ? `<div class="tick"><div>${n.map(x => `<span><b>${x.kind === 'update' ? 'UPDATE' : 'NEWS'}</b>${esc(x.title)}</span>`).join('')}</div></div>` : '<div class="empty">No news right now.</div>'; } }
   };
 
@@ -131,6 +135,7 @@
       $({ l: 'colL', r: 'colR', b: 'colB' }[it.side]).appendChild(el);
     }
     paintPanels(true);
+    requestAnimationFrame(fitPanels);
     if ($('ccInput')) { $('ccInput').value = keepInput; if (hadFocus) $('ccInput').focus(); }
     $('hiddenList').innerHTML = layout().filter(x => !x.on).map(x => `<button data-show="${x.id}">＋ ${esc(PANEL[x.id]?.title || x.id)}</button>`).join('') || '<span class="muted">none</span>';
   }
@@ -145,6 +150,19 @@
     drawSpark();
     const tl = $('trList'); if (tl) tl.scrollTop = tl.scrollHeight;
   }
+  // 4.8.1: panels grow a little on big screens so the columns are filled instead of leaving a gap at the bottom
+  function fitPanels() {
+    const cols = ['colL', 'colR'].map($).filter(c => c && c.children.length);
+    document.documentElement.style.setProperty('--pz', '1');
+    let k = 1.4;
+    for (const c of cols) { const need = [...c.children].reduce((a, el) => a + el.offsetHeight, 0) + 12 * (c.children.length - 1); if (need > 0) k = Math.min(k, (c.clientHeight - 4) / need); }
+    k = Math.max(.75, Math.min(1.4, k));
+    document.documentElement.style.setProperty('--pz', k.toFixed(3));
+  }
+  const fitSoon = () => { clearTimeout(fitPanels.t); fitPanels.t = setTimeout(fitPanels, 120); };
+  addEventListener('resize', fitSoon);
+  // the columns get shorter when the transcript at the bottom grows: fit again (zoom only changes the panels, not the columns, so this can't loop)
+  try { const ro = new ResizeObserver(fitSoon); ['colL', 'colR'].forEach(id => $(id) && ro.observe($(id))); } catch { /* old engine */ }
   async function saveLayout(list) { const l = await api.command.layout(list); state.data = { ...(state.data || {}), settings: { ...C(), layout: l } }; buildPanels(); }
   function movePanel(id, how) {
     const list = layout().map(x => ({ ...x })), i = list.findIndex(x => x.id === id); if (i < 0) return;
@@ -160,9 +178,10 @@
     const x = c.getContext('2d'); x.scale(D, D);
     const pts = state.cpuHist, acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3dffa0';
     if (pts.length < 2) return;
-    x.beginPath(); pts.forEach((v, i) => { const px = i / (40 - 1) * w, py = h - 2 - v / 100 * (h - 4); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+    const n = pts.length - 1;
+    x.beginPath(); pts.forEach((v, i) => { const px = i / n * w, py = h - 2 - v / 100 * (h - 4); i ? x.lineTo(px, py) : x.moveTo(px, py); });
     x.strokeStyle = acc; x.lineWidth = 1.3; x.shadowColor = acc; x.shadowBlur = 6; x.stroke();
-    x.lineTo((pts.length - 1) / 39 * w, h); x.lineTo(0, h); x.closePath(); x.globalAlpha = .15; x.fillStyle = acc; x.shadowBlur = 0; x.fill();
+    x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.globalAlpha = .15; x.fillStyle = acc; x.shadowBlur = 0; x.fill();
   }
 
   // ---------- data
@@ -173,7 +192,7 @@
     if (d.sys) { state.cpuHist.push(d.sys.cpu); if (state.cpuHist.length > 40) state.cpuHist.shift(); }
     $('netChip').classList.toggle('off', d.sys ? !d.sys.net.online : !navigator.onLine);
     $('netChip').querySelector('span').textContent = (d.sys ? d.sys.net.online : navigator.onLine) ? 'ONLINE' : 'OFFLINE';
-    if (styleChanged) buildPanels(); else paintPanels(false);
+    if (styleChanged) buildPanels(); else { paintPanels(false); fitPanels(); }
     paintSound();
   }
   api.command.onData(applyData);
@@ -186,6 +205,12 @@
     if (session.convId) session.conv = await api.conv.get(session.convId).catch(() => null);
   }
   const convTitle = () => session.conv?.title || 'New chat';
+  const voiceHint = () => state.listening ? 'Listening…' : state.current ? 'Working on it…' : state.wakeOff ? 'Press Space to talk' : 'Say “Hey Nexus”';
+  function setTyping(on) {
+    state.typing = on; const v = $('ccVoice'), t = $('ccType'); if (v) v.hidden = on; if (t) t.hidden = !on;
+    if (on) setTimeout(() => $('ccInput')?.focus(), 0);
+  }
+  const paintHint = () => { const h = $('ccHint'); if (h) h.textContent = voiceHint(); $('ccVoice')?.classList.toggle('live', !!state.listening); };
   function transcriptRows() {
     const msgs = (session.conv?.messages || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(-12);
     const rows = msgs.map(m => { const p = m.role === 'assistant' ? persona(m.persona) : null;
@@ -193,16 +218,16 @@
     if (state.current) rows.push(`<div class="tr-row"><b style="color:${esc(state.current.persona.color)}">${esc(String(state.current.persona.handle || '').toUpperCase())}</b><span>${esc(state.current.text.slice(-400)) || '…'}</span></div>`);
     return rows.join('') || '<div class="empty">Say something, or type below. Answers show up as cards around the orb.</div>';
   }
-  async function send() {
-    const input = $('ccInput'); if (!input) return;
+  async function send(spoken) {
+    const input = $('ccInput');
     if (state.current) { api.abort?.(state.current.requestId); return; }
-    const text = input.value.trim(); if (!text) return;
+    const text = String(spoken ?? input?.value ?? '').trim(); if (!text) return;
     const ci = window.NexusChat.commandIntent?.(text);
     if (ci === 'close') return exit();
     if (ci === 'open') { input.value = ''; return; }
     const mentions = window.NexusChat.parseMentions(text, personas, catalog);
     if (mentions.agent) { await api.setSettings({ activePersona: mentions.agent.id }); state.settings.activePersona = mentions.agent.id; paintAgent(); }
-    input.value = ''; SFX.send(); wake();
+    if (input) input.value = ''; SFX.send(); wake(); paintHint();
     const conv = await api.conv.append({ role: 'user', content: text, via: 'command' }, session.convId || 'new');
     if (session.convId !== conv.id) api.setSettings({ commandConv: conv.id });
     session.convId = conv.id; session.conv = conv;
@@ -216,6 +241,7 @@
     paintPanels(false);
     if (!res.ok && !res.aborted) { SFX.error(); setOrbStatus('ERROR', 'error'); setTimeout(() => setOrbStatus('STANDING BY', 'idle'), 2600); }
     else { SFX.done(); setOrbStatus('STANDING BY', 'idle'); }
+    paintHint();
     if (msg.content) addCard({ title: String(p.handle || p.name).toUpperCase(), color: p.color, body: msg.content, error: !res.ok });
     if (res.ok && msg.content && (res.featureData?.speak || state.speakNext)) { setOrbStatus('SPEAKING', 'speaking'); speaker.speak(msg.content, undefined, { persona: msg.persona }).finally(() => setOrbStatus('STANDING BY', 'idle')); }
     state.speakNext = false;
@@ -278,14 +304,23 @@
   });
   async function dictate() {
     if (capture.listening) return capture.stop();
-    $('ccMic')?.classList.add('live'); setOrbStatus('LISTENING', 'listening'); SFX.blip();
-    try {
-      const text = await capture.start();
-      if (text && window.NexusChat.stopCommand(text)) { if ($('ccInput')) $('ccInput').value = ''; }
-      else if (text) { $('ccInput').value = text; state.speakNext = state.settings.voice?.speakChatReplies !== false; send(); }
-    } catch (e) { addCard({ title: 'MIC', body: e.message, error: true }); }
-    finally { $('ccMic')?.classList.remove('live'); if (!state.current) setOrbStatus('STANDING BY', 'idle'); }
+    if (state.current) return;
+    speaker.stop?.();
+    state.listening = true; paintHint(); setOrbStatus('LISTENING', 'listening'); SFX.blip(); wake();
+    let text = '';
+    try { text = await capture.start(); }
+    catch (e) { addCard({ title: 'MIC', body: e.message, error: true }); }
+    finally { state.listening = false; paintHint(); if (!state.current) setOrbStatus('STANDING BY', 'idle'); }
+    if (text && window.NexusChat.stopCommand(text)) { api.command.rewake(); return; }
+    if (text) { state.speakNext = state.settings.voice?.speakChatReplies !== false; await send(text); }
+    else api.command.rewake();   // nothing heard: Hey Nexus listens again
   }
+  // Hey Nexus (main sends this instead of opening Quick Ask while the Command Center is open)
+  api.command.onWake?.(async ({ text } = {}) => {
+    wake(); if ($('boot') && !$('boot').hidden) $('boot').click();
+    if (text) { state.speakNext = state.settings.voice?.speakChatReplies !== false; await send(text); api.command.rewake(); }
+    else dictate();
+  });
 
   // ---------- ambient mode
   function wake() {
@@ -317,17 +352,18 @@
     if (t.dataset.mu) { SFX.blip(); return api.deskWidgets.action({ type: 'music', action: t.dataset.mu, source: t.dataset.src || '' }).then(() => setTimeout(() => api.command.data().then(applyData), 700)); }
     if (t.dataset.open === 'tasks') return api.agentTasks.open();
     if (t.id === 'ccSend') return send();
-    if (t.id === 'ccMic') return dictate();
+    if (t.id === 'ccMic' || t.id === 'ccMic2') { if (t.id === 'ccMic2') setTyping(false); return dictate(); }
+    if (t.id === 'ccKb') return setTyping(true);
   });
   document.addEventListener('keydown', e => {
-    if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } if (e.key === 'Escape') { e.target.blur(); } return; }
+    if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } if (e.key === 'Escape') { e.target.blur(); if (!e.target.value) setTyping(false); } return; }
     if (e.target.tagName === 'SELECT') return;
     if (e.key === 'Escape') return state.editing ? edit(false) : exit();
     if (e.key === 'l' || e.key === 'L') return edit(!state.editing);
     if (e.key === 'm' || e.key === 'M') return toggleSound();
     if (e.key === 'a' || e.key === 'A') return setAmbient(!document.body.classList.contains('ambient'));
     if (e.key === ' ' && !e.repeat) { e.preventDefault(); return dictate(); }
-    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput')) { $('ccInput').focus(); }
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput') && !['l', 'L', 'm', 'M', 'a', 'A'].includes(e.key)) { setTyping(true); }
   });
   async function toggleSound() { const c = { ...C(), sounds: C().sounds === false }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; paintSound(); SFX.blip(); }
   $('btnSound').onclick = toggleSound;
@@ -346,7 +382,7 @@
   $('edDone').onclick = () => edit(false);
   $('edReset').onclick = () => saveLayout([]);
   // style and screen take effect when the Command Center opens again
-  const saveCmd = async patch => { const c = { ...C(), ...patch }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; await api.command.close(); api.command.open({ boot: false }); };
+  const saveCmd = async patch => { const c = { ...C(), ...patch }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; api.command.reopen(); };   // 4.8.1: main waits for this window to close first
   $('edStyle').onchange = e => saveCmd({ style: e.target.value });
   $('edDisplay').onchange = e => saveCmd({ display: e.target.value });
   async function exit() { SFX.close(); speaker.stop?.(); setTimeout(() => api.command.close(), 120); }
@@ -354,6 +390,9 @@
   api.onSettings?.(s => { state.settings = s; paintAgent(); });
   api.onPersonas?.(ps => { personas = ps; paintAgent(); });
   api.command.onShown?.(() => { wake(); });
+  // Hey Nexus needs on-device speech (Mac helper) or Nexus speech (Windows); without it the hint says to press Space
+  const paintWake = st => { state.wakeOff = !st?.supported; paintHint(); };
+  api.wake?.status().then(paintWake).catch(() => {}); api.wake?.onChange?.(paintWake);
 
   // ---------- boot sequence
   const data0 = api.command.data().then(d => { applyData(d); return d; }).catch(() => null);

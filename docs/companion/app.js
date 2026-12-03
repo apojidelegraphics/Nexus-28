@@ -19,12 +19,13 @@ const DEFAULT_AGENTS = [{ id: 'flash', name: "Nexus '28 Flash", color: '#ffd36b'
 const agents = () => S.status?.agents?.length ? S.status.agents : DEFAULT_AGENTS;
 const agentOf = id => agents().find(a => a.id === id) || { id, name: id || 'Nexus', color: '#7aa894', handle: id };
 const short = n => String(n || '').replace("Nexus '28 ", '');
-const online = () => S.direct.ok || Date.now() - S.lastSeen < 180e3;
+// 4.8.1: 5 minutes, not 3 (the computer checks in every 2; one missed check-in on a Wi-Fi blip used to say "offline")
+const online = () => S.direct.ok || Date.now() - S.lastSeen < 300e3;
 // 3.7: more than one computer. S.devices: every Mac or PC that sent a heartbeat in the last 10 minutes (newest first).
 // S.target: 'auto' (whichever computer is on) or one computer's id. Asks carry meta.device so only that one answers;
 // if it's been off for 2+ minutes another one picks it up.
 S.devices = []; S.target = store.get('target', 'auto');
-const devFresh = d => Date.now() - d.seen < 180e3;
+const devFresh = d => Date.now() - d.seen < 300e3;   // 4.8.1: see online()
 const devName = d => d ? (d.name || (d.platform === 'windows' ? 'PC' : 'Mac')) : 'computer';
 const devIcon = d => d?.platform === 'windows' ? '🪟' : '🍎';
 function chosenDevice() { return S.target === 'auto' ? null : S.devices.find(d => d.id === S.target) || null; }

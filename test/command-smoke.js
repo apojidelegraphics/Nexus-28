@@ -29,6 +29,7 @@ app.whenReady().then(async () => {
   require('../main.js');
   await wait(4500);
   const hud = find(/index\.html/); if (!hud) return fail('no hud');
+  hud.show(); await wait(500);
   await hud.webContents.executeJavaScript(`window.nexus.command.open()`);
   await wait(1200);
   const w = find(/command\.html/); if (!w) return fail('no command window');
@@ -53,6 +54,15 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 60; i++) { await wait(200); chat = await js(`({ card: document.querySelector('#cards .card .md')?.textContent || '', tr: document.getElementById('trList')?.textContent || '', scan: !document.getElementById('scan').hidden })`); if (chat.card) break; }
   await wait(400);
   if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-answer.png'), (await w.capturePage()).toPNG());
+  // 4.8.1: voice first (the text box is hidden until ⌨), and "Hey Nexus, …" goes to the Command Center, not Quick Ask
+  const voiceFirst = await js(`!document.getElementById('ccVoice').hidden && document.getElementById('ccType').hidden && /Hey Nexus|Space/.test(document.getElementById('ccHint').textContent)`);
+  await js(`document.getElementById('ccKb').click()`); await wait(150);
+  const typing = await js(`!document.getElementById('ccType').hidden && document.activeElement?.id === 'ccInput'`);
+  w.webContents.send('cmd:wake', { text: 'what is the code word again' });
+  let woke = null;
+  for (let i = 0; i < 60; i++) { await wait(200); woke = await js(`document.querySelectorAll('#cards .card').length >= 1 && (document.getElementById('trList')?.textContent || '')`); if (woke && /code word again[\s\S]*ORBIT/.test(woke)) break; }
+  const quickShown = !!BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && /quick\.html/.test(x.webContents.getURL()) && x.isVisible());
+  const fz = await js(`+getComputedStyle(document.documentElement).getPropertyValue('--pz') || 0`);
   // layout: hide the news panel → saved in settings
   await js(`document.querySelector('[data-panel="news"] [data-hide]').click()`); await wait(700);
   const saved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.layout || []).find(x => x.id === 'news'))`);
@@ -61,18 +71,27 @@ app.whenReady().then(async () => {
   await js(`document.getElementById('btnEdit').click()`); await wait(400);
   const editing = await js(`document.body.classList.contains('editing') && !document.getElementById('editBar').hidden && document.getElementById('edDisplay').options.length >= 3`);
   if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-edit.png'), (await w.capturePage()).toPNG());
-  await js(`document.getElementById('edDone').click()`);
-  await js(`document.getElementById('btnAmbient').click()`); await wait(1400);
-  const ambient = await js(`document.body.classList.contains('ambient') && !document.getElementById('ambientClock').hidden`);
-  if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-ambient.png'), (await w.capturePage()).toPNG());
-  await js(`document.getElementById('btnAmbient').click()`); await wait(300);
-  w.focus(); w.webContents.focus();
-  w.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); w.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+  // 4.8.1: changing the look reopens a new full-screen window (it used to come back half off the screen)
+  await js(`document.getElementById('edStyle').value = 'glass'; document.getElementById('edStyle').dispatchEvent(new Event('change'))`);
+  let w2 = null; for (let i = 0; i < 30; i++) { await wait(200); w2 = BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && x !== w && /command\.html/.test(x.webContents.getURL())); if (w2 && w2.isVisible()) break; }
+  await wait(600);
+  const reopened = !!w2 && w.isDestroyed() && (() => { const b = w2.getBounds(), d = require('electron').screen.getPrimaryDisplay().bounds; return Math.abs(b.x - d.x) <= 2 && Math.abs(b.y - d.y) <= 2 && Math.abs(b.width - d.width) <= 2; })();
+  const glass = reopened && await w2.webContents.executeJavaScript(`document.body.classList.contains('glass') && document.getElementById('boot').hidden`);
+  const hudHidden = !hud.isVisible();
+  if (process.env.SHOT && w2) fs.writeFileSync(path.join(process.env.SHOT, 'command-glass.png'), (await w2.capturePage()).toPNG());
+  await w2.webContents.executeJavaScript(`window.nexus.setSettings({ command: { style: 'solid' } })`);
+  const jsw = s2 => w2.webContents.executeJavaScript(s2);
+  await jsw(`document.getElementById('btnAmbient').click()`); await wait(1400);
+  const ambient = await jsw(`document.body.classList.contains('ambient') && !document.getElementById('ambientClock').hidden`);
+  await jsw(`document.getElementById('btnAmbient').click()`); await wait(300);
+  w2.focus(); w2.webContents.focus();
+  w2.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); w2.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
   await wait(900);
+  const hudBack = hud.isVisible();
   const closed = !find(/command\.html/);
-  const out = { sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
+  const out = { voiceFirst, typing, woke: /ORBIT/.test(woke || ''), quickShown, fz, reopened, glass, hudHidden, hudBack, sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
   console.log('CCSMOKE', JSON.stringify(out));
-  if (!sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
+  if (!voiceFirst || !typing || !out.woke || quickShown || !(fz >= .75 && fz <= 1.4) || !reopened || !glass || !hudHidden || !hudBack || !sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
     || !saved || saved.on !== false || !hiddenNow || !editing || !ambient || !closed || !out.full || errs.length) return fail('checks', out);
   console.log('CCSMOKE OK'); app.exit(0);
 });

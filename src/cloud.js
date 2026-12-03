@@ -53,9 +53,18 @@ class NexusCloud {
     return h;
   }
   async rest(path, { auth = false } = {}) {
-    const res = await fetch(`${this.url}/rest/v1/${path}`, { headers: this.headers(auth) });
+    if (auth) await this.ensureFresh();   // 4.8.1: chat sync read with an expired token every hour ("JWT expired")
+    let res = await fetch(`${this.url}/rest/v1/${path}`, { headers: this.headers(auth) });
+    if (auth && res.status === 401 && this.session && await this.forceRefresh()) res = await fetch(`${this.url}/rest/v1/${path}`, { headers: this.headers(auth) });
     if (!res.ok) throw new Error(`Nexus cloud ${res.status}: ${(await res.text()).slice(0, 160)}`);
     return res.json();
+  }
+  // 4.8.1: the server said the token is expired (the computer slept through the refresh): get a new one once, then retry
+  async forceRefresh() {
+    if (this._refreshing) return this._refreshing;
+    this._refreshing = (async () => { const before = this.session?.accessToken; try { await this.restore(); } catch { /* offline */ } return !!this.session?.accessToken && this.session.accessToken !== before; })()
+      .finally(() => { setTimeout(() => { this._refreshing = null; }, 0); });
+    return this._refreshing;
   }
 
   // ---------- Free Nexus key (same OpenRouter key the web Nexus uses). Kept in memory only.
@@ -489,7 +498,9 @@ class NexusCloud {
   async write(method, path, body, prefer = 'return=representation') {
     if (!this.session) throw new Error('Sign in to your Nexus account first.');
     await this.ensureFresh();
-    const res = await fetch(`${this.url}/rest/v1/${path}`, { method, headers: { ...this.headers(true), Prefer: prefer }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const go = () => fetch(`${this.url}/rest/v1/${path}`, { method, headers: { ...this.headers(true), Prefer: prefer }, body: body === undefined ? undefined : JSON.stringify(body) });
+    let res = await go();
+    if (res.status === 401 && await this.forceRefresh()) res = await go();   // 4.8.1
     if (!res.ok) throw new Error(`Nexus cloud ${res.status}: ${(await res.text()).slice(0, 160)}`);
     return res.status === 204 ? null : res.json().catch(() => null);
   }
