@@ -66,6 +66,16 @@ const main = R('main.js');
   assert.match(cs, /:focus-visible \{ outline: 2px solid var\(--accent\)/); assert.match(R('.github/workflows/tests.yml'), /-screen 0 1600x1000x24/);
   ok('Command Center: drag panels by the title and they snap in; first-time help (?); focus rings; CI screen size');
 
+  // the wiki is made from the app (guide, changelog, settings) and never mentions the restricted beta agent
+  const W = require('../scripts/build-wiki'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wiki-'));
+  const files = W.build(dir);
+  for (const f of ['Home.md', 'Getting-Started.md', 'Agents.md', 'Features.md', 'Keyboard-Shortcuts-and-Voice-Commands.md', 'Troubleshooting.md', 'Release-History.md', 'For-Developers.md', '_Sidebar.md', '_Footer.md']) assert.ok(files.includes(f), f);
+  const all = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+  assert.ok(!/axiom/i.test(all)); assert.ok(all.includes('Alt+Shift+C') && all.includes('tccutil reset ScreenCapture'));
+  const rh = fs.readFileSync(path.join(dir, 'Release-History.md'), 'utf8'); for (const c of JSON.parse(R('docs/whats-new/changes.json'))) assert.ok(rh.includes(`### ${c.version}`), c.version);
+  for (const link of all.match(/(?<!\\)\[\[([^\]]+)\]\]/g)) { const name = link.slice(2, -2).replace(/ /g, '-') + '.md'; assert.ok(files.includes(name), 'wiki link to a missing page: ' + link); }
+  assert.match(R('src/guide.js'), /Cirkts shop → Orb skins \(Settings → Profile\): Orb style/);
+  ok('wiki: 10 pages built from the guide, changelog and settings; every release listed; every [[link]] has a page');
   assert.ok(require('./_version').atLeast('4.8.4')); ok('version 4.8.4');
   console.log(`v4.8.4: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exit(1); });

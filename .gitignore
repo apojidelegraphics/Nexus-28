@@ -6,3 +6,4 @@ bin/
 smoke.png
 .env
 .env.*
+wiki-out/
