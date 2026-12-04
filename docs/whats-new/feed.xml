@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.8.3: Hey Paragon, pause Nexus mid-sentence, and talk to the orb on your phone</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.3</link>
+    <guid isPermaLink="false">nexus28-4.8.3</guid>
+    <pubDate>Thu, 03 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Say &amp;quot;Hey Paragon&amp;quot;, &amp;quot;Hey Lyte&amp;quot;, &amp;quot;Hey Flash&amp;quot;, &amp;quot;Hey Neodela&amp;quot; or &amp;quot;Hey Solis&amp;quot; (and your own agents' names) and Nexus wakes up already talking to that agent. Turn it off in Settings → Voice.&lt;/li&gt;&lt;li&gt;Pause Nexus while it talks and pick up where it stopped, or stop it: a small bar shows up in the chat window while it speaks, the Command Center has Pause and Stop (or press P), and Alt+Shift+P works from anywhere.&lt;/li&gt;&lt;li&gt;In N28C's Command Center, tap the orb to talk: it listens, answers out loud and listens again (say &amp;quot;bye&amp;quot; to stop).&lt;/li&gt;&lt;li&gt;Swipe up on the orb in N28C's Command Center to open the chat on your computer.&lt;/li&gt;&lt;li&gt;N28C's Command Center updates every 15 seconds while it's open (it was every 2 minutes).&lt;/li&gt;&lt;li&gt;N28C's Command Center panels line up two to a row with no gaps on iPad and iPhone, and the music buttons show up again.&lt;/li&gt;&lt;li&gt;The Command Center's ambient screen keeps the orb in the middle instead of pushing it up under the notch.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.8.2: Talk to the Command Center like Hey Nexus, a phone Command Center you can use, and a tidier menu</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.2</link>
     <guid isPermaLink="false">nexus28-4.8.2</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.4.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🧪 No Mac? Nexus '28 Test Run is Nexus in your browser: Flash, Lyte and Neodela with their @features, web search, quizzes and flashcards, and saved chats. Share it with friends: apojidelegraphics.github.io/Nexus-28/try&lt;/li&gt;&lt;li&gt;🌙 Dimming now lowers your screen's real brightness (and puts it back exactly when you return). Nexus checks your screens when it starts; “Try it” shows you right away.&lt;/li&gt;&lt;li&gt;🔎 Search Settings: type what you're looking for (or press ⌘F) and jump straight to it.&lt;/li&gt;&lt;li&gt;🎁 Nexus Wrapped has more to show: your first message of the year, your biggest day, words Nexus wrote for you, your crew, month-by-month, and a poster to save and share.&lt;/li&gt;&lt;li&gt;📤 Settings → Phone shows exactly what your Mac sends to N28C.&lt;/li&gt;&lt;li&gt;👑 The Owner's profile picture now wears a crown.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.3.2: Edit your messages, delete chats on N28C, dim slider</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.2</link>
-    <guid isPermaLink="false">nexus28-3.3.2</guid>
-    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;✎ Edit any message you sent: Save, or Save &amp;amp; ask again for a new answer. Or delete it along with its answer. On your Mac (hover a message, or double-click it) and on N28C (tap your message).&lt;/li&gt;&lt;li&gt;🗑 Delete a chat from N28C, just like on your Mac (the ⋯ next to it).&lt;/li&gt;&lt;li&gt;🌙 A slider for how dim the screen gets when you step away: from 0% (dark) through 55% to None.&lt;/li&gt;&lt;li&gt;☕ The keep-awake switches in Settings → Phone work every time now, not just on the first click.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

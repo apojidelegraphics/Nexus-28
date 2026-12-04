@@ -36,6 +36,7 @@ const DEFAULTS = {
   hotkeyExplain: 'Alt+Shift+E',
   hotkeyJot: 'Alt+Shift+J',         // 4.3.0 Jots everywhere
   hotkeyCommand: 'Alt+Shift+C',     // 4.8.0 Command Center (fullscreen)
+  hotkeyPauseSpeech: 'Alt+Shift+P', // 4.8.3 pause / resume Nexus talking
   quickChatPos: null,            // { x, y } — remembered when you drag Quick Chat
   quickChatConv: '',             // the chat Quick Chat types to ('' = new chat)
   answerConfidence: true,        // 3.12: a confidence meter on each answer

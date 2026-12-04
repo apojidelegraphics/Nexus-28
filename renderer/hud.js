@@ -37,6 +37,12 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   const orbSkinOf = p => window.NexusOrb.skinFor(p, state.settings || boot.settings, !!boot.flags?.flags?.orb_skins?.on);   // 4.8.0 signature orbs
   const orb = window.NexusOrb.create($('orb'), { color: active().color, skin: window.NexusOrb.skinFor(active(), boot.settings, !!boot.flags?.flags?.orb_skins?.on), detail: window.NexusOrb.detailOn(boot.settings) });
   const speaker = window.NexusVoice.createSpeaker(api, { onLevel: v => orb.setLevel(v), getSettings: () => state.settings });
+  // 4.8.3: while Nexus talks, a small bar lets you pause, resume or stop it (Alt+Shift+P anywhere does the same)
+  { const bar = document.createElement('div'); bar.className = 'speak-ctl'; bar.hidden = true;
+    bar.innerHTML = '<i></i><span>Speaking</span><button data-sp="toggle" title="Pause (Alt+Shift+P)">Pause</button><button data-sp="stop" title="Stop">Stop</button>';
+    document.body.appendChild(bar);
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; if (b.dataset.sp === 'stop') speaker.stop(); else speaker.toggle(); });
+    speaker.onState?.(({ speaking, paused }) => { bar.hidden = !speaking; bar.classList.toggle('paused', paused); bar.querySelector('span').textContent = paused ? 'Paused' : 'Speaking'; bar.querySelector('[data-sp="toggle"]').textContent = paused ? 'Resume' : 'Pause'; }); }
   const reader = View.createReader(speaker, { readAlongOn: () => state.settings.voice.readAlong !== false });
   const vstate = { get settings() { return state.settings; }, get keys() { return state.keys; }, helperBuilt: boot.helper.built };
   const capture = window.NexusVoice.createCapture(api, {

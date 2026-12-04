@@ -158,9 +158,14 @@
   }
 
   function createSpeaker(api, { onLevel = () => {}, getSettings = null } = {}) {
+    const me = { ref: null };
+    try { api.voice?.onToggle?.(({ action } = {}) => { const sp = me.ref; if (!sp || !sp.speaking) return; if (action === 'stop') sp.stop(); else if (action === 'pause') sp.pause(); else if (action === 'resume') sp.resume(); else sp.toggle(); }); } catch {}
     // 4.4.4: gen goes up on every speak/stop, so an older speak that was still waiting for audio can never start playing
     // over a newer one (two replies at once was one of the "buggy" bits).
     let audio = null, url = null, ac = null, raf = 0, gen = 0;
+    // 4.8.3: pause / resume. Audio pauses in the window; the Mac's own voice (\`say\`) is paused by main.
+    let paused = false, saying = false;
+    const stateCbs = new Set(); const emitState = () => stateCbs.forEach(f => { try { f({ speaking: !!audio || saying, paused }); } catch {} });
     const cleanup = () => {
       cancelAnimationFrame(raf); onLevel(0);
       if (audio) { audio.pause(); audio.src = ''; audio = null; }
@@ -190,14 +195,26 @@
           };
           raf = requestAnimationFrame(tick);
         } catch {}
-        const end = interrupted => { cleanup(); resolve({ ok: true, interrupted }); };
+        const end = interrupted => { cleanup(); paused = false; emitState(); resolve({ ok: true, interrupted }); };
         audio.onended = () => end(false);
         audio.onerror = () => end(false);
         audio._end = () => end(true);
-        audio.play().catch(() => end(false));
+        audio.play().then(emitState).catch(() => end(false));
       });
     }
-    return {
+    function pause() {
+      if (paused) return true;
+      if (audio && !audio.paused) { audio.pause(); paused = true; }
+      else if (saying) { paused = true; api.voice.pauseSpeaking?.().then(ok => { if (!ok) paused = false; emitState(); }); }
+      emitState(); return paused;
+    }
+    function resume() {
+      if (!paused) return false;
+      paused = false;
+      if (audio) audio.play().catch(() => {}); else if (saying) api.voice.resumeSpeaking?.();
+      emitState(); return true;
+    }
+    return (me.ref = {
       async speak(text, purpose, opts = {}) {
         this.stop();
         const my = ++gen;
@@ -227,10 +244,13 @@
         // v3.1: with read-along on, the macOS voice is rendered to audio first (Nexus then plays it), so the highlight
         // follows the real audio. Without read-along, `say` speaks straight away. If rendering fails, `say` still speaks
         // (and the highlight's timing is estimated).
-        const render = engine === 'system' && !!opts.onStart;
+        // 4.8.3: on Windows the system voice is rendered to audio first too, so it can be paused
+        const render = engine === 'system' && !!opts.onStart || (engine === 'system' && !!window.nexusPlatform?.win);
         if (engine === 'system' && !render) opts.onStart?.({ mode: 'say', wpm: v.rate || 185 });
+        saying = !render; if (saying) emitState();
         let r = await api.voice.speak(text, purpose, opts.persona, render);
-        if (r.ok && r.renderFailed && my === gen) { opts.onStart?.({ mode: 'say', wpm: v.rate || 185 }); r = await api.voice.speak(text, purpose, opts.persona, false); }
+        if (r.ok && r.renderFailed && my === gen) { opts.onStart?.({ mode: 'say', wpm: v.rate || 185 }); saying = true; emitState(); r = await api.voice.speak(text, purpose, opts.persona, false); }
+        if (saying) { saying = false; paused = false; emitState(); }
         if (my !== gen) return { ok: true, interrupted: true };
         if (!r.ok) return r;
         if (!r.audio) return r; // macOS `say` already finished speaking
@@ -240,8 +260,13 @@
         gen++;
         api.voice.stopSpeaking();
         if (audio) audio._end ? audio._end() : cleanup();
-      }
-    };
+        saying = false; paused = false; emitState();
+      },
+      pause, resume,
+      toggle() { return paused ? resume() : pause(); },
+      get speaking() { return !!audio || saying; }, get paused() { return paused; },
+      onState(f) { stateCbs.add(f); return () => stateCbs.delete(f); }
+    });
   }
 
   window.NexusVoice = { createCapture, createSpeaker };

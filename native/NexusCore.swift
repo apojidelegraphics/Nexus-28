@@ -210,9 +210,18 @@ final class WakeWord {
     private static let heyOnly = "\\b(hey|hi|okay|ok|yo)[ ,.]+(nexus|nexis|nexxus|nexes|next us)\\b"
     private static let heyOrName = "(^\\s*(nexus|nexis|nexxus|nexes)\\b)|\\b(hey|hi|okay|ok|yo)[ ,.]+(nexus|nexis|nexxus|nexes|next us)\\b"
     private var pattern: NSRegularExpression? = try? NSRegularExpression(pattern: WakeWord.heyOnly, options: [.caseInsensitive])
+    // 4.8.3: "Hey Paragon", "Hey Lyte"… too: extra names (with sound-alikes) from Nexus, also given to the recognizer as hints
+    private var hints: [String] = []
 
-    func start(any: Bool = false) {
-        pattern = try? NSRegularExpression(pattern: any ? WakeWord.heyOrName : WakeWord.heyOnly, options: [.caseInsensitive])
+    func start(any: Bool = false, names: [String] = []) {
+        let extra = names.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { NSRegularExpression.escapedPattern(for: $0) }
+        if extra.isEmpty {
+            pattern = try? NSRegularExpression(pattern: any ? WakeWord.heyOrName : WakeWord.heyOnly, options: [.caseInsensitive])
+        } else {
+            let hey = "\\b(hey|hi|okay|ok|yo)[ ,.]+(nexus|nexis|nexxus|nexes|next us|" + extra.joined(separator: "|") + ")\\b"
+            pattern = try? NSRegularExpression(pattern: any ? "(^\\s*(nexus|nexis|nexxus|nexes)\\b)|" + hey : hey, options: [.caseInsensitive])
+        }
+        hints = ["Hey Nexus"] + names.prefix(12).map { "Hey " + $0 }
         if running { return }
         running = true
         SFSpeechRecognizer.requestAuthorization { status in
@@ -249,6 +258,7 @@ final class WakeWord {
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
         req.requiresOnDeviceRecognition = true
+        req.contextualStrings = hints
         request = req
 
         let input = engine.inputNode
@@ -276,7 +286,7 @@ final class WakeWord {
                     let range = NSRange(location: 0, length: (text as NSString).length)
                     if let re = self.pattern, re.firstMatch(in: text, options: [], range: range) != nil {
                         self.stop()
-                        emit(["event": "wake"])
+                        emit(["event": "wake", "text": text])   // 4.8.3: what was heard, so Nexus knows which agent you called
                         return
                     }
                     if result.isFinal { self.cycle(); return }
@@ -866,7 +876,7 @@ struct NexusCore {
             wake.stop()
             listener.start(id: id, locale: msg["locale"] as? String)
         case "wake_start":
-            wake.start(any: (msg["any"] as? Bool) ?? false)
+            wake.start(any: (msg["any"] as? Bool) ?? false, names: (msg["names"] as? [String]) ?? [])
         case "wake_stop":
             wake.stop()
         case "stop":

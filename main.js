@@ -324,8 +324,11 @@ function wakeWanted() { return (!!store.getSettings().wakeWord || commandOpen())
 // What a wake does: in the Command Center it listens there (the usual Quick Ask orb stays away); otherwise Quick Ask as before.
 // "Hey Nexus, what's on my calendar?" said in one go sends the question straight in.
 function onWakeWord(text = '') {
+  // 4.8.3: "Hey Paragon" switches to Paragon first (everything else then talks to it)
+  const list = wakeList(), who = WN.agentFrom(text, list);
+  if (who && who !== store.getSettings().activePersona) { try { applySettings({ activePersona: who }); } catch (e) { log('wake agent', e.message); } }
   if (commandOpen()) {
-    const rest = String(text || '').replace(/^.*?\b(hey|hi|hay|a|ok|okay)[\s,.!-]*(nexus|nexes|nexis|necks us|next us|lexus)\b[\s,.!?-]*/i, '').trim();
+    const rest = WN.afterWake(text, list);
     commandWin.webContents.send('cmd:wake', { text: rest.split(/\s+/).length >= 3 ? rest : '' });
     return;
   }
@@ -343,6 +346,10 @@ const wakeChecks = [];
 const WAKE_RE = /\b(hey|hi|hay|a|ok|okay)[\s,.!-]*(nexus|nexes|nexis|necks us|next us|lexus)\b/i;
 const WAKE_NAME_RE = /^\W*(nexus|nexes|nexis)\b/i;   // 4.0: just "Nexus" at the start of what you say (Settings → Voice)
 const wakeAny = () => store.getSettings().voice?.wakePhrase === 'any';
+// 4.8.3: "Hey Paragon", "Hey Lyte"… (Settings → Voice → Hey {agent}; on by default)
+const WN = require('./src/wakenames');
+const wakeList = () => { try { return store.getSettings().voice?.wakeAgents === false ? [] : WN.agentWords(allPersonas()); } catch { return []; } };
+const wakeNames = () => WN.allWords(wakeList());
 ipcMain.handle('wake:check', async (_e, { audio, seconds }) => {
   if (!winWake() || !wakeWanted()) return { ok: false };
   const now = Date.now(); while (wakeChecks.length && now - wakeChecks[0] > 3600e3) wakeChecks.shift();
@@ -354,7 +361,7 @@ ipcMain.handle('wake:check', async (_e, { audio, seconds }) => {
   if (!r.ok) { wake.error = /sign in|account/i.test(r.error || '') ? 'Hey Nexus on Windows uses Nexus speech: sign in (Settings → Profile), or add a Groq key in Settings → Models & keys.' : 'Couldn’t check what it heard: ' + (r.error || 'speech-to-text failed'); broadcast('wake:status', wakeStatus()); return { ok: false }; }
   const text = String(r.text || '').trim(); wake.error = '';
   if (!text) return { ok: true, woke: false };
-  if (WAKE_RE.test(text) || (wakeAny() && WAKE_NAME_RE.test(text))) {
+  if (WAKE_RE.test(text) || WN.wakeRegex(wakeList()).test(text) || (wakeAny() && WAKE_NAME_RE.test(text))) {
     wake.lastWake = Date.now(); wake.heard = { at: Date.now(), text, status: 'woke', confidence: 'nexus' }; wakeLog(text, 0.9, true); log('wake (nexus speech)', text);
     recordMetric('wake'); onWakeWord(text); return { ok: true, woke: true };
   }
@@ -375,7 +382,8 @@ function syncWake() {
     return broadcast('wake:status', wakeStatus());
   }
   if (wakeWin) { stopWakeWin(); wake.active = false; }
-  if (wakeWanted()) { if (!wake.active && helper.send({ cmd: 'wake_start', any: wakeAny() })) { wake.active = true; wake.error = ''; wake.any = wakeAny(); } else if (wake.active && wake.any !== wakeAny()) { helper.send({ cmd: 'wake_stop' }); helper.send({ cmd: 'wake_start', any: wakeAny() }); wake.any = wakeAny(); } }
+  const names = wakeNames(), sig = wakeAny() + '|' + names.join(',');   // 4.8.3: restart when the names change too
+  if (wakeWanted()) { if (!wake.active && helper.send({ cmd: 'wake_start', any: wakeAny(), names })) { wake.active = true; wake.error = ''; wake.sig = sig; } else if (wake.active && wake.sig !== sig) { helper.send({ cmd: 'wake_stop' }); helper.send({ cmd: 'wake_start', any: wakeAny(), names }); wake.sig = sig; } }
   else if (wake.active) { helper.send({ cmd: 'wake_stop' }); wake.active = false; }
   broadcast('wake:status', wakeStatus());
 }
@@ -704,15 +712,18 @@ async function watchFront(condition) {
 }
 
 // ---------------- Hotkeys + tray
-const HOTKEY_FNS = { command: () => toggleCommand(), toggle: () => toggleHud(), quick: () => triggerQuick(), quickChat: () => toggleQuickChat(), screen: () => screenToQuickChat(), explain: () => explainSelection(), jot: () => openJotWindow() };
-const SLOT_OF = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command' };
+const HOTKEY_FNS = { pauseSpeech: () => speechToggle(), command: () => toggleCommand(), toggle: () => toggleHud(), quick: () => triggerQuick(), quickChat: () => toggleQuickChat(), screen: () => screenToQuickChat(), explain: () => explainSelection(), jot: () => openJotWindow() };
+const SLOT_OF = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command', hotkeyPauseSpeech: 'pauseSpeech' };
 function registerHotkey(slot, accel) {
   if (hotkeys[slot]) { try { globalShortcut.unregister(hotkeys[slot]); } catch {} }
   hotkeys[slot] = null;
   try { if (accel && globalShortcut.register(accel, HOTKEY_FNS[slot])) { hotkeys[slot] = accel; return true; } } catch {}
   return false;
 }
-const hotkeyStatus = () => ({ toggle: !!hotkeys.toggle, quick: !!hotkeys.quick, quickChat: !!hotkeys.quickChat, screen: !!hotkeys.screen, explain: !!hotkeys.explain, jot: !!hotkeys.jot, command: !!hotkeys.command });
+// 4.8.3: pause / resume / stop whatever Nexus is saying, in any window (each window's speaker listens for this)
+function speechToggle(action = 'toggle') { broadcast('speech:toggle', { action }); for (const w of deskWins?.values?.() || []) try { if (!w.isDestroyed()) w.webContents.send('speech:toggle', { action }); } catch {} }
+ipcMain.handle('speech:control', (_e, action) => { speechToggle(['pause', 'resume', 'stop', 'toggle'].includes(action) ? action : 'toggle'); return true; });
+const hotkeyStatus = () => ({ pauseSpeech: !!hotkeys.pauseSpeech, toggle: !!hotkeys.toggle, quick: !!hotkeys.quick, quickChat: !!hotkeys.quickChat, screen: !!hotkeys.screen, explain: !!hotkeys.explain, jot: !!hotkeys.jot, command: !!hotkeys.command });
 
 function createTray() {
   // Same hexagon logo as the chat window header; a template image so macOS tints it for light/dark menu bars.
@@ -1930,6 +1941,8 @@ ipcMain.handle('voice:chunks', (_e, { text, purpose }) => {
   return { engine, chunks: engine === 'elevenlabs' || engine === 'openai' ? voice.speechChunks(say) : [say].filter(Boolean) };
 });
 ipcMain.handle('voice:stopSpeaking', () => { voice.stopSpeaking(); return true; });
+ipcMain.handle('voice:pauseSpeaking', () => voice.pauseSpeaking());     // 4.8.3
+ipcMain.handle('voice:resumeSpeaking', () => voice.resumeSpeaking());
 ipcMain.handle('voice:systemVoices', () => voice.listSystemVoices());
 
 // ---------------- Attachments, screen, quick answers, export, feedback
@@ -2476,6 +2489,20 @@ function cmdLiveFor() {
     })().catch(() => {}).finally(() => { cmdLive.busy = false; cmdLive.at = Date.now(); });
   }
   return cmdLive.v;
+}
+// 4.8.3: while N28C's Command Center is open (it asks every minute), check the computer's numbers and tell the phone every
+// 15 seconds instead of every 2 minutes. Stops by itself 90 seconds after the phone stops asking.
+let ccWatchUntil = 0, ccWatchT = null;
+function ccWatch() {
+  ccWatchUntil = Date.now() + 90e3;
+  if (ccWatchT) return;
+  const tick = async () => {
+    if (Date.now() > ccWatchUntil || !companion) { clearInterval(ccWatchT); ccWatchT = null; return; }
+    cmdLive.at = 0; cmdLiveFor();
+    for (let i = 0; i < 20 && cmdLive.busy; i++) await new Promise(r => setTimeout(r, 150));
+    companion.publish(['status']).catch(e => log('cc watch publish', e.message));
+  };
+  tick(); ccWatchT = setInterval(tick, 15e3);
 }
 async function cmdPush() { if (commandWin && !commandWin.isDestroyed()) commandWin.webContents.send('cmd:data', await cmdData()); }
 ipcMain.handle('cmd:open', (_e, o) => openCommand(o || {}));
@@ -3664,6 +3691,9 @@ async function phoneAct(op, m) {
   if (op === 'task_start') { const r = startAgentTasks({ ms: Math.round(Math.max(0.1, Math.min(1440, +m.minutes || 5)) * 60e3), agent: String(m.agent || ''), current: store.getSettings().activePersona || '', count: Math.max(1, Math.min(8, +m.count || 1)), source: 'phone' }); if (!r.ok) throw new Error(r.error); companion.mark('status'); return { n: r.tasks.length, agent: r.agent.name }; }
   if (op === 'task_handoff') { const r = handoffSet({ on: !!m.on, ...(m.range ? { range: String(m.range) } : {}) }); companion.mark('status'); return { on: r.handoff.on, started: r.started ? r.started.agent.name : '' }; }   // 4.5.0
   if (op === 'task_clear') { agentTasksInit().clear(); companion.mark('status'); return {}; }   // 4.5.0
+  // 4.8.3 N28C Command Center: keep the computer's numbers fresh while it's open on the phone, and open your chat here
+  if (op === 'cc_watch') { ccWatch(); return {}; }
+  if (op === 'show_chat') { const ph = store.getSettings().phone || {}, id = [String(m.convId || ''), ph.convId].find(x => x && convos.get(x)); if (id) { convos.select(id); broadcastConvos(); } showHud(); return { id: id || null }; }
   if (op === 'task_stop') { agentTasksInit().stop(String(m.id || '')); companion.mark('status'); return {}; }
   if (op === 'focus_start') { needRemote(); const r = focus.start({ minutes: Math.max(5, Math.min(120, +m.minutes || 25)), task: String(m.task || '').slice(0, 80) }); broadcast('focus:state', focus.state()); return { focus: !!r }; }
   if (op === 'focus_stop') { needRemote(); focus.stop(false); broadcast('focus:state', focus.state()); return {}; }
@@ -4812,6 +4842,7 @@ app.whenReady().then(() => {
   registerHotkey('quick', s.hotkeyQuick);
   registerHotkey('quickChat', s.hotkeyQuickChat);
   registerHotkey('command', s.hotkeyCommand);   // 4.8.0 Command Center
+  registerHotkey('pauseSpeech', s.hotkeyPauseSpeech);   // 4.8.3
   registerHotkey('screen', s.hotkeyScreen);
   registerHotkey('explain', s.hotkeyExplain);
   registerHotkey('jot', s.hotkeyJot || 'Alt+Shift+J');   // 4.3.0 jot from anywhere

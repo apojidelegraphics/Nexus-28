@@ -193,8 +193,14 @@ function renderSystem(text, { voice = '', rate = 0, tmpDir = require('os').tmpdi
   });
 }
 function stopSpeaking() {
-  if (sayProc) { try { sayProc.kill('SIGTERM'); } catch {} sayProc = null; }
+  if (sayProc) { try { if (sayPaused && process.platform !== 'win32') sayProc.kill('SIGCONT'); sayProc.kill('SIGTERM'); } catch {} sayProc = null; }
+  sayPaused = false;
 }
+// 4.8.3: pause / resume the Mac's own voice (the `say` process is stopped and continued). Windows' system voice is rendered
+// to audio first instead (see voicecap.js), so it pauses in the window.
+let sayPaused = false;
+function pauseSpeaking() { if (!sayProc || sayPaused || process.platform === 'win32') return false; try { sayProc.kill('SIGSTOP'); sayPaused = true; } catch {} return sayPaused; }
+function resumeSpeaking() { if (!sayProc || !sayPaused) return false; try { sayProc.kill('SIGCONT'); } catch {} sayPaused = false; return true; }
 function listSystemVoices() {
   if (onWin()) return new Promise(resolve => {
     const script = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name + "\t" + $_.VoiceInfo.Culture.Name }`;
@@ -290,7 +296,7 @@ const OPENAI_VOICES = ['alloy', 'ash', 'ballad', 'coral', 'echo', 'fable', 'nova
 
 module.exports = {
   sttGroq, Helper, fmPrompt, speakable, speechChunks,
-  speakSystem, renderSystem, stopSpeaking, listSystemVoices,
+  speakSystem, renderSystem, stopSpeaking, pauseSpeaking, resumeSpeaking, listSystemVoices,
   ttsElevenLabs, ttsOpenAI, sttOpenAI, sttElevenLabs,
   ELEVEN_VOICES, OPENAI_VOICES
 };

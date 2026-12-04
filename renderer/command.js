@@ -117,6 +117,7 @@
     // 4.8.1: voice first. "Hey Nexus" (always on while this is open) or Space talks; ⌨ (or just start typing) shows the text box
     transcript: { title: 'Transcript', sub: () => esc(convTitle()), body: () => `<div class="tr-list" id="trList">${transcriptRows()}</div>
       <div class="tr-voice" id="ccVoice" ${state.typing ? 'hidden' : ''}><i class="wv"><b></b><b></b><b></b><b></b><b></b></i><span id="ccHint">${esc(voiceHint())}</span><span class="sp"></span>
+        <button class="sp-ctl" id="ccPause" title="Pause (P)" hidden>PAUSE</button><button class="sp-ctl" id="ccStopTalk" title="Stop talking" hidden>STOP</button>
         <button class="mic" id="ccMic" title="Talk now (Space)">${SVG.mic}</button><button class="kb" id="ccKb" title="Type instead">⌨</button></div>
       <div class="tr-in" id="ccType" ${state.typing ? '' : 'hidden'}><input id="ccInput" placeholder="Ask ${esc(active().handle || active().name)}… (@mention to switch agents)" spellcheck="false" autocomplete="off"><button class="mic" id="ccMic2" title="Talk instead">${SVG.mic}</button><button id="ccSend">SEND</button></div>` },
     news: { title: 'Apoji News', body: () => { const n = state.data?.news || []; return n.length ? `<div class="tick"><div>${n.map(x => `<span><b>${x.kind === 'update' ? 'UPDATE' : 'NEWS'}</b>${esc(x.title)}</span>`).join('')}</div></div>` : '<div class="empty">No news right now.</div>'; } }
@@ -285,6 +286,12 @@
 
   // ---------- voice (dictation; a spoken question gets a spoken answer)
   const speaker = window.NexusVoice.createSpeaker(api, { onLevel: v => orb.setLevel(v), getSettings: () => state.settings });
+  // 4.8.3: pause / resume / stop while it talks (P, the buttons, or Alt+Shift+P from anywhere)
+  const paintSpeak = ({ speaking, paused } = {}) => {
+    const p = $('ccPause'), x = $('ccStopTalk'); if (p) { p.hidden = !speaking; p.textContent = paused ? 'RESUME' : 'PAUSE'; } if (x) x.hidden = !speaking;
+    if (speaking) setOrbStatus(paused ? 'PAUSED' : 'SPEAKING', paused ? 'idle' : 'speaking');
+  };
+  speaker.onState?.(paintSpeak);
   const capture = window.NexusVoice.createCapture(api, {
     getState: () => ({ settings: state.settings, keys: state.keys, helperBuilt: boot.helper?.built }),
     onPartial: t => { if ($('ccInput')) $('ccInput').value = t; orb.setLevel(.5); },
@@ -393,6 +400,8 @@
     if (t.id === 'ccSend') { typedEndsConvo(); return send(); }
     if (t.id === 'ccMic' || t.id === 'ccMic2') { if (t.id === 'ccMic2') setTyping(false); return dictate(); }
     if (t.id === 'ccKb') return setTyping(true);
+    if (t.id === 'ccPause') return speaker.toggle();
+    if (t.id === 'ccStopTalk') { speaker.stop(); if (state.convo) endConvo(); return; }
   });
   document.addEventListener('keydown', e => {
     if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); typedEndsConvo(); send(); } if (e.key === 'Escape') { e.target.blur(); if (!e.target.value) setTyping(false); } return; }
@@ -400,9 +409,10 @@
     if (e.key === 'Escape') return state.editing ? edit(false) : exit();
     if (e.key === 'l' || e.key === 'L') return edit(!state.editing);
     if (e.key === 'm' || e.key === 'M') return toggleSound();
+    if ((e.key === 'p' || e.key === 'P') && speaker.speaking) return speaker.toggle();
     if (e.key === 'a' || e.key === 'A') return setAmbient(!document.body.classList.contains('ambient'));
     if (e.key === ' ' && !e.repeat) { e.preventDefault(); return dictate(); }
-    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput') && !['l', 'L', 'm', 'M', 'a', 'A'].includes(e.key)) { setTyping(true); }
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput') && !['l', 'L', 'm', 'M', 'a', 'A', 'p', 'P'].includes(e.key)) { setTyping(true); }
   });
   async function toggleSound() { const c = { ...C(), sounds: C().sounds === false }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; paintSound(); SFX.blip(); }
   $('btnSound').onclick = toggleSound;

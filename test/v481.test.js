@@ -6,11 +6,10 @@ const main = R('main.js'), js = R('renderer/command.js'), css = R('renderer/comm
 (async () => {
   // ---------- Hey Nexus
   assert.match(main, /function wakeWanted\(\) \{ return \(!!store\.getSettings\(\)\.wakeWord \|\| commandOpen\(\)\)/);
-  assert.match(main, /function onWakeWord\(text = ''\) \{\n  if \(commandOpen\(\)\) \{/); assert.strictEqual((main.match(/onWakeWord\(/g) || []).length, 3); assert.doesNotMatch(main, /recordMetric\('wake'\); triggerQuick\('wake'\)/);
+  assert.match(main, /function onWakeWord\(text = ''\) \{[\s\S]{0,400}?if \(commandOpen\(\)\) \{/); assert.strictEqual((main.match(/onWakeWord\(/g) || []).length, 3); assert.doesNotMatch(main, /recordMetric\('wake'\); triggerQuick\('wake'\)/);
   // the "rest of the sentence" pick-up, run on its own
-  const m = main.match(/const rest = String\(text \|\| ''\)\.replace\((\/.*\/i), ''\)\.trim\(\);/); assert.ok(m);
-  const re = eval(m[1]);
-  assert.strictEqual('Hey Nexus, what is next today?'.replace(re, '').trim(), 'what is next today?'); assert.strictEqual('hey nexus'.replace(re, '').trim(), '');
+  const WN = require('../src/wakenames');   // 4.8.3: the "rest of the sentence" moved here
+  assert.strictEqual(WN.afterWake('Hey Nexus, what is next today?', []), 'what is next today?'); assert.strictEqual(WN.afterWake('hey nexus', []), '');
   assert.match(preload, /onWake: on\('cmd:wake'\)/); assert.match(js, /api\.command\.onWake\?\.\(async \(\{ text \} = \{\}\)/); assert.match(js, /api\.command\.rewake\(\)/);
   assert.match(js, /id="ccVoice"/); assert.match(js, /id="ccKb"/); assert.match(js, /Say “Hey Nexus”/); assert.match(main, /setTimeout\(syncWake, 300\)/);
   ok('Hey Nexus: always on while the Command Center is open, goes there (not Quick Ask), "Hey Nexus, question" in one go; voice-first bar with ⌨');

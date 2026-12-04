@@ -159,6 +159,11 @@ body.has-cards .cc-orbwrap { width: min(30vh, 22vw); }
 .tr-voice.live #ccHint { color: var(--accent); }
 .tr-voice button { border: 1px solid var(--line); background: none; color: var(--accent); border-radius: 9px; height: 32px; min-width: 38px; display: grid; place-items: center; cursor: pointer; font-size: 15px; }
 .tr-voice button svg { width: 16px; height: 16px; }
+.tr-voice button.sp-ctl { font: 700 10px var(--mono); letter-spacing: .14em; padding: 0 10px; }
+/* 4.8.3 ambient: the orb in the middle (it went up under the notch when answer cards had been showing) */
+body.ambient .cc-center { justify-content: center; }
+body.ambient .cc-cards { display: none; }
+body.ambient.has-cards .cc-orbwrap { width: min(52vh, 34vw); }
 .wv { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
 .wv b { width: 3px; height: 4px; border-radius: 2px; background: var(--accent); opacity: .6; }
 .tr-voice.live .wv b { animation: wv .9s ease-in-out infinite; opacity: 1; }

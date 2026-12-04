@@ -11,13 +11,17 @@
   #n48Btn{margin-left:8px;border:1px solid rgba(var(--rgb),.35);background:none;color:var(--accent);border-radius:9px;width:32px;height:30px;font-size:16px;line-height:1;flex:none}
   #n48{position:fixed;inset:0;z-index:80;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(ellipse at 50% 22%,rgba(var(--rgb),.13),transparent 60%),#020608;
     padding:max(12px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));box-sizing:border-box;color:var(--fg,#e7fff3);font-family:var(--mono,ui-monospace,monospace);animation:n48in .4s both}
-  @keyframes n48in{from{opacity:0;transform:scale(.98)}}
+  @keyframes n48in{from{opacity:0}}
   #n48 .top{display:flex;width:100%;align-items:center;gap:8px;font:700 10px var(--mono);letter-spacing:.24em;color:var(--accent);position:sticky;top:0;z-index:2;padding:4px 0 8px;background:linear-gradient(#020608 70%,transparent)}
   #n48 .top .sp{flex:1}
   #n48 .top button{border:1px solid rgba(var(--rgb),.35);background:none;color:var(--muted);border-radius:8px;padding:5px 10px;font:700 10px var(--mono);letter-spacing:.14em}
   #n48 .mac{font:600 9.5px var(--mono);letter-spacing:.14em;color:var(--danger,#ff6b7d)}#n48 .mac.on{color:var(--accent)}
   #n48 .hero{display:flex;flex-direction:column;align-items:center}
   #n48 canvas{width:min(72vw,40vh);height:min(72vw,40vh)}
+  #n48 canvas{touch-action:none;cursor:pointer}
+  #n48 .orbhint{font:600 9.5px var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase;text-align:center;margin:-4px 12px 8px;min-height:1.3em}
+  #n48 .orbhint.live{color:var(--accent)}
+  #n48 .up{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:12px;border:1px solid var(--accent);background:rgba(2,6,8,.92);color:var(--accent);font:700 11px var(--mono);letter-spacing:.16em;z-index:3;animation:n48in .3s both}
   #n48 .clk{font:200 44px/1 var(--mono);margin-top:-2px;text-shadow:0 0 18px rgba(var(--rgb),.4)}
   #n48 .dt{font:600 10px var(--mono);letter-spacing:.22em;color:var(--muted);margin:6px 0 4px;text-transform:uppercase;text-align:center}
   #n48 .wx{font:12px -apple-system,system-ui,sans-serif;color:var(--muted);margin-bottom:6px}#n48 .wx b{color:var(--accent);font:500 15px var(--mono);margin-right:6px}
@@ -44,7 +48,7 @@
   #n48 .row .act+.act{margin-left:4px}#n48 .row .sp{flex:1}
   #n48 .tk .act{float:right;margin:-2px 0 0 6px}
   #n48 .wide-btn{display:block;width:100%;margin-top:7px;border:1px solid rgba(var(--rgb),.3);background:rgba(var(--rgb),.06);color:var(--accent);border-radius:9px;padding:6px;font:600 11px var(--mono);letter-spacing:.06em}
-  #n48 .mb{display:flex;gap:6px;margin-top:7px}#n48 .mb button{flex:1;border:1px solid rgba(var(--rgb),.3);background:none;color:var(--accent);border-radius:9px;padding:6px 0;font-size:14px}
+  #n48 .mb{display:flex;gap:6px;margin-top:7px}#n48 .mb button svg{width:16px;height:16px;fill:currentColor;display:block;margin:auto}#n48 .mb button{flex:1;border:1px solid rgba(var(--rgb),.3);background:none;color:var(--accent);border-radius:9px;padding:6px 0;font-size:14px}
   #n48 button.g{border:0;background:none;color:inherit;width:100%;text-align:left;padding:3px 0}
   #n48 .none{color:var(--muted);font-size:11.5px;font-family:-apple-system,system-ui,sans-serif}
   #n48 .asof{text-align:center;font:9px var(--mono);letter-spacing:.14em;color:var(--muted);margin-top:10px;opacity:.7}
@@ -68,10 +72,38 @@
     try { const d = typeof chosenDevice === 'function' ? chosenDevice() : null; if (typeof directOk === 'function' && directOk()) return true;
       return d ? devFresh(d) : online() || (S.devices || []).some(devFresh); } catch { return false; }
   }
-  let orb = null, timer = null, wake = null;
+  let orb = null, timer = null, wake = null, watchT = null;
+  function orbGestures(cv) {
+    let y0 = null, t0 = 0;
+    cv.addEventListener('pointerdown', e => { y0 = e.clientY; t0 = Date.now(); try { cv.setPointerCapture(e.pointerId); } catch {} });
+    cv.addEventListener('pointerup', e => {
+      if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
+      if (dy < -60 && Date.now() - t0 < 900) return openOnComputer();
+      if (Math.abs(dy) < 12) tapOrb();
+    });
+    cv.addEventListener('pointercancel', () => { y0 = null; });
+  }
+  function tapOrb() {
+    if (typeof startTalk !== 'function') return toast('Talking needs the newest N28C.');
+    if (talk.on && ['idle', 'speaking'].includes(talk.phase)) { stopSpeech(true); listen(); }
+    else if (talk.on) { /* already listening or thinking */ }
+    else startTalk();
+    orb?.pulse(.6); paint(false);
+  }
+  async function openOnComputer() {
+    const el = document.getElementById('n48'); if (!el) return;
+    const note = document.createElement('div'); note.className = 'up'; note.textContent = 'OPENING ON YOUR COMPUTER…'; el.appendChild(note);
+    orb?.pulse(.8);
+    const r = await request('show_chat', { convId: S.openChat?.id || '' }, 15000).catch(e => ({ ok: false, error: e.message }));
+    note.textContent = r?.ok === false ? (r.error === 'timeout' ? 'YOUR COMPUTER DIDN\'T ANSWER' : 'COULDN\'T OPEN IT') : 'OPEN ON YOUR COMPUTER';
+    setTimeout(() => note.remove(), 1800);
+  }
   // 4.8.2: every panel does something (tap a goal, finish or snooze a reminder, stop a task, end the mission, play/skip music,
   // review cards, reply), shows a warning when the computer needs you, and the computer picks which panels show and in
   // what order (Command Center → Settings → On your phone).
+  // 4.8.3: drawn as pictures (the media characters showed up empty on iPhone and iPad)
+  const ICON = { prev: '<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>',
+    pp: '<svg viewBox="0 0 24 24"><path d="M4 5v14l9-7zM14 5h3v14h-3zM19 5h3v14h-3z"/></svg>' };
   const DEFAULT_ORDER = ['system', 'next', 'goals', 'streak', 'tasks', 'mission', 'music', 'chat'];
   function alerts(sys) {
     const out = [];
@@ -96,13 +128,18 @@
       streak: () => `<div class="box"><h5>STREAK</h5><div class="s3"><div><b>${stats.streak || 0}</b><span>DAYS</span></div><div><b>${due}</b><span>DUE</span></div><div><b>${(stats.points || 0).toLocaleString()}</b><span>CIRKTS</span></div></div>${due ? `<button class="wide-btn" data-n48a="study">Review ${due} card${due === 1 ? '' : 's'} ›</button>` : ''}</div>`,
       tasks: () => `<div class="box"><h5>AGENT TASKS</h5>${tasks.length ? tasks.map(t => `<div class="tk" style="--at:${esc(t.agent?.color || 'var(--accent)')}"><b>${esc(t.agent?.name || 'Agent')}</b> · ${esc(t.label || 'Task')}${t.x.k === 'verify' ? ' · verifying' : ''}<button class="act" data-n48a="tstop" data-id="${esc(t.id)}">Stop</button><div class="bar"><i style="width:${t.x.p.toFixed(1)}%"></i></div></div>`).join('') : '<div class="none">Nothing running.</div>'}<button class="wide-btn" data-n48a="tstart">Start a 15-minute task ›</button></div>`,
       mission: () => `<div class="box"><h5>MISSION</h5>${msOn ? `<div class="none" style="color:inherit">${esc(ms.title || ms.goal || 'Mission')}</div><div class="fl">${steps.map(x => `<div class="n ${x.status === 'running' ? '' : 'done'}"><i></i><span>${esc(String(x.label || x.tool || 'Step').slice(0, 60))}</span></div>`).join('')}</div><button class="wide-btn" data-n48a="mend">End mission</button>` : '<div class="none">No mission running. Start one from the Computer tab.</div>'}</div>`,
-      music: () => `<div class="box"><h5>NOW PLAYING</h5>${cc?.music ? `<div class="none" style="color:inherit">♪ ${esc(cc.music)}</div>` : '<div class="none">Nothing playing.</div>'}<div class="mb"><button data-n48a="music" data-v="previous">⏮</button><button data-n48a="music" data-v="playpause">⏯</button><button data-n48a="music" data-v="next">⏭</button></div></div>`,
+      music: () => `<div class="box"><h5>NOW PLAYING</h5>${cc?.music ? `<div class="none" style="color:inherit">♪ ${esc(cc.music)}</div>` : '<div class="none">Nothing playing.</div>'}<div class="mb"><button data-n48a="music" data-v="previous" aria-label="Previous">${ICON.prev}</button><button data-n48a="music" data-v="playpause" aria-label="Play or pause">${ICON.pp}</button><button data-n48a="music" data-v="next" aria-label="Next">${ICON.next}</button></div></div>`,
       chat: () => `<div class="box"><h5>TRANSCRIPT</h5>${lines.length ? lines.map(m => { const a = m.role === 'assistant' ? agentOf(m.persona) : null; return `<div class="ln"><b style="color:${a ? esc(a.color) : 'var(--muted)'}">${m.role === 'user' ? 'YOU' : esc(String(a.handle || a.name).toUpperCase().slice(0, 9))}</b><span>${esc(String(m.content || '').replace(/[#*_`>]/g, '').slice(0, 220))}</span></div>`; }).join('') : '<div class="none">Nothing yet.</div>'}<button class="wide-btn" data-n48a="reply">Ask ${esc(agentOf(S.agent).handle || 'Nexus')} ›</button></div>`
     };
     const lay = Array.isArray(cc?.layout) && cc.layout.length ? cc.layout : DEFAULT_ORDER.map(id => ({ id, on: true }));
     const shown = lay.filter(x => x.on && P[x.id]);
-    // small panels sit side by side; the transcript, music and mission take the full width
-    const html = shown.map(x => P[x.id]().replace('<div class="box">', `<div class="box ${['chat', 'music', 'mission', 'next', 'tasks', 'streak'].includes(x.id) ? 'wide' : ''}">`)).join('');
+    // 4.8.3: two to a row, in your order. Only the transcript always takes a whole row; a panel that would be left alone
+    // in its row (before the transcript or at the end) takes the whole row too, so there are no gaps
+    const wide = new Set(['chat']), half = [];
+    const flush = () => { if (half.length % 2) wide.add(half[half.length - 1]); half.length = 0; };
+    for (const x of shown) { if (wide.has(x.id)) flush(); else half.push(x.id); }
+    flush();
+    const html = shown.map(x => P[x.id]().replace('<div class="box">', `<div class="box ${wide.has(x.id) ? 'wide' : ''}">`)).join('');
     return { html: html || '<div class="box wide"><div class="none">Every panel is turned off. Turn some on in Nexus on your computer: Command Center → Settings → On your phone.</div></div>', weather: cc?.weather, asof: cc?.at || 0, working: tasks.length > 0 || !!msOn, warn };
   }
   async function act(b) {
@@ -130,22 +167,32 @@
     if (full || !el._last || el._last !== p.html) { el.querySelector('.grid').innerHTML = p.html; el._last = p.html; }
     el.querySelectorAll('[data-cd]').forEach(x => { x.textContent = until(+x.dataset.cd); });
     el.querySelector('.asof').textContent = p.asof ? `COMPUTER STATS FROM ${new Date(p.asof).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
-    orb?.setMode(p.working ? 'thinking' : 'idle');
-    const a = agentOf(S.agent); orb?.setLabel(`${a.handle || a.name} · ${p.working ? 'working' : on ? 'standing by' : 'offline'}`);
+    // 4.8.3: tap the orb to talk (Talk mode: it listens, answers out loud, listens again; say "bye" to stop)
+    const tk = typeof talk === 'object' && talk.on ? talk.phase : '';
+    const hint = el.querySelector('.orbhint');
+    hint.textContent = tk === 'listening' ? (talk.heard || 'Listening… say "bye" to stop') : tk === 'thinking' ? 'Thinking…' : tk === 'speaking' ? 'Talking · tap to interrupt' : tk === 'idle' ? 'Tap the orb to talk again' : 'Tap the orb to talk · swipe up to open this chat on your computer';
+    hint.classList.toggle('live', !!tk && tk !== 'idle');
+    const mode = tk && tk !== 'idle' ? tk : p.working ? 'thinking' : 'idle';
+    orb?.setMode(mode);
+    const a = agentOf(S.agent); orb?.setLabel(`${a.handle || a.name} · ${tk && tk !== 'idle' ? tk : p.working ? 'working' : on ? 'standing by' : 'offline'}`);
   }
   function open() {
     if (document.getElementById('n48')) return;
     const el = document.createElement('div'); el.id = 'n48';
     el.innerHTML = `<div class="top"><span>COMMAND CENTER</span><span class="sp"></span><span data-k="mac" class="mac"></span><button data-n48="x">✕</button></div>
-      <div class="wrap"><div class="hero"><canvas></canvas><div class="clk"></div><div class="dt"></div><div class="wx"></div></div><div><div class="grid"></div><div class="asof"></div></div></div>`;
+      <div class="wrap"><div class="hero"><canvas></canvas><div class="orbhint"></div><div class="clk"></div><div class="dt"></div><div class="wx"></div></div><div><div class="grid"></div><div class="asof"></div></div></div>`;
     document.body.appendChild(el);
     const t = store.get('theme', null), a = agentOf(S.agent);
     orb = window.NexusOrb.create(el.querySelector('canvas'), { color: store.get('agentColor', t?.accent || a.color || '#3dffa0'), skin: a.apex ? 'crucible' : t?.skin || 'aurora', detail: true, label: a.handle || a.name });
     paint(true); clearInterval(timer); timer = setInterval(() => paint(false), 1000);
+    // 4.8.3: the computer sends fresh numbers every 15 s while this is open (it stops by itself when you close it)
+    const watch = () => { if (document.getElementById('n48') && !document.hidden) request('cc_watch', {}, 15000).catch(() => {}); };
+    watch(); clearInterval(watchT); watchT = setInterval(watch, 60e3);
+    orbGestures(el.querySelector('canvas'));
     try { navigator.wakeLock?.request('screen').then(l => { wake = l; }).catch(() => {}); } catch { /* not supported */ }   // keep the screen on while it's showing
     history.pushState?.({ n48: 1 }, '');
   }
-  function close() { clearInterval(timer); timer = null; orb?.stop(); orb = null; document.getElementById('n48')?.remove(); try { wake?.release(); } catch { /* gone */ } wake = null; }
+  function close() { clearInterval(timer); timer = null; clearInterval(watchT); watchT = null; orb?.stop(); orb = null; document.getElementById('n48')?.remove(); try { wake?.release(); } catch { /* gone */ } wake = null; }
   // the screen lock comes back when you return to the app
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('n48') && !wake) try { navigator.wakeLock?.request('screen').then(l => { wake = l; }).catch(() => {}); } catch { /* */ } if (document.hidden) wake = null; });
   document.addEventListener('click', e => { const ab = e.target.closest('#n48 [data-n48a]'); if (ab) return act(ab); if (e.target.closest('[data-n48="x"]')) { close(); if (history.state?.n48) history.back(); } if (e.target.closest('#n48Btn')) open(); });

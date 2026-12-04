@@ -248,6 +248,8 @@ contextBridge.exposeInMainWorld('nexus', {
     chunks: (text, purpose) => call('voice:chunks', { text, purpose }),
     openSpokenContent: () => call('open:spokenContent'),
     stopSpeaking: () => call('voice:stopSpeaking'),
+    pauseSpeaking: () => call('voice:pauseSpeaking'), resumeSpeaking: () => call('voice:resumeSpeaking'),   // 4.8.3
+    control: action => call('speech:control', action), onToggle: on('speech:toggle'),
     systemVoices: () => call('voice:systemVoices'),
     onEvent: on('voice:event')
   },

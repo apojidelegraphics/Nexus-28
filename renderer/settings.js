@@ -81,7 +81,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['phone', 'Direct connection', 'tailscale direct'], ['phone', 'What your phone gets', 'sent data privacy sync phone gets'],
       ['themes', 'App themes & see-through window', 'theme colors dark light custom accent see-through see through transparent clear glass frosted blur editor'], ['general', 'Keyboard shortcuts', 'hotkey shortcut keys quick ask quick chat'], ['general', 'Feedback', 'feedback bug report idea github email'],
       ['general', 'Updates', 'update version release'], ['general', 'Crash reports', 'crash report error bug send apoji team privacy'],
-      ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['@command', 'Command Center (fullscreen)', 'command center centre fullscreen full screen jarvis hud mission display orb panels dashboard'],
+      ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['general', 'Pause / resume Nexus talking', 'pause resume stop talking speaking speech voice hotkey shut up quiet'], ['@command', 'Command Center (fullscreen)', 'command center centre fullscreen full screen jarvis hud mission display orb panels dashboard'],
       ['skins', 'Orb style (Detailed or Classic) and signature orbs', 'orb style detailed classic simple rings particles signature agent orb skin look'], ['general', 'Command Center', 'command center fullscreen jarvis boot sound ambient scan layout panels display screen see-through'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
       ['activity', 'Activity log', 'activity log history'], ['activity', 'Rollback', 'undo rollback revert'],
       ['axiom', 'Axiom', 'axiom apex kits dossier threat briefing operations sentinel'],
@@ -1205,6 +1205,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
           <label class="check"><input type="checkbox" data-wake ${ctx.settings.wakeWord ? 'checked' : ''} ${ctx.wake?.supported ? '' : 'disabled'}> Say "Hey Nexus" to open Quick Ask</label>
           <div class="note ${ctx.wake?.error ? 'err' : ''}">${ctx.wake?.error ? esc(ctx.wake.error) : ctx.wake?.supported ? (WINV ? 'Listens on this PC only. Audio never leaves your computer. Windows shows a microphone icon in the taskbar while it listens.' : 'Listens on this Mac only. Audio never leaves your computer. The orange microphone dot stays on while it listens.') : 'Run <b>npm run build:helper</b> to enable the wake word.'}</div>
           <div class="row"><span class="note" style="flex:none">Wake word</span><select data-voice="wakePhrase"><option value="hey" ${v.wakePhrase !== 'any' ? 'selected' : ''}>"Hey Nexus" only</option><option value="any" ${v.wakePhrase === 'any' ? 'selected' : ''}>"Hey Nexus" or just "Nexus"</option></select></div>
+          <label class="check"><input type="checkbox" data-wakeagents ${v.wakeAgents !== false ? 'checked' : ''}> "Hey Paragon", "Hey Lyte"… also work, and switch to that agent</label>   <!-- 4.8.3 -->
           ${v.wakePhrase === 'any' ? '<div class="note">Just "Nexus" counts when it starts what you say ("Nexus, what\'s the weather?"). It can wake by mistake when you talk about Nexus, so switch back if that happens.</div>' : ''}
           ${WINV ? `<div class="row"><span class="note" style="flex:none">Hey Nexus listens with</span><select data-voice="wakeEngine"><option value="nexus" ${(v.wakeEngine || 'nexus') !== 'windows' ? 'selected' : ''}>Nexus speech (recommended)</option><option value="windows" ${v.wakeEngine === 'windows' ? 'selected' : ''}>Windows speech</option></select></div>
           <div class="note">${(v.wakeEngine || 'nexus') !== 'windows' ? 'Short bursts of speech (about the length of “Hey Nexus”) are checked by Nexus speech. Longer talking and silence are never sent. Each check uses a little of your daily speech time; your own Groq or OpenAI key is used first if you have one.' : 'Windows’ own speech recognition, on this PC only. If it never hears you, switch to Nexus speech.'}</div>` : ''}
@@ -1228,6 +1229,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     $('tab-voice').addEventListener('change', async e => {
       const t = e.target;
       if (t.hasAttribute('data-wake')) { await save({ wakeWord: t.checked }); ctx.wake = await api.wake.status(); return renderVoice(); }
+      if (t.hasAttribute('data-wakeagents')) { await save({ voice: { wakeAgents: t.checked } }); await api.wake.set(!!ctx.settings.wakeWord); ctx.wake = await api.wake.status(); return renderVoice(); }   // 4.8.3
       if (t.dataset.voice === 'wakePhrase') { await save({ voice: { wakePhrase: t.value === 'any' ? 'any' : 'hey' } }); await api.wake.set(!!ctx.settings.wakeWord); ctx.wake = await api.wake.status(); return renderVoice(); }   // 4.0
       if (t.dataset.voice === 'wakeEngine') { await save({ voice: { wakeEngine: t.value } }); await api.wake.set(!!ctx.settings.wakeWord); ctx.wake = await api.wake.status(); return renderVoice(); }   // 3.13: restart the listener
       if (t.dataset.voice) await save({ voice: { [t.dataset.voice]: t.dataset.voice === 'rate' ? +t.value : t.value } });
@@ -1875,7 +1877,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     });
 
     // ---------- General
-    const SLOT = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command' };
+    const SLOT = { hotkeyToggle: 'toggle', hotkeyQuick: 'quick', hotkeyQuickChat: 'quickChat', hotkeyScreen: 'screen', hotkeyExplain: 'explain', hotkeyJot: 'jot', hotkeyCommand: 'command', hotkeyPauseSpeech: 'pauseSpeech' };
     const NOTES = {
       hotkeyToggle: 'Shows or hides this chat window. Clicking the menu-bar icon does the same.',
       hotkeyQuick: 'Press once to talk; it stops when you pause. Press again to interrupt.',
@@ -1883,7 +1885,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       hotkeyScreen: 'Looks at the window you are using and opens Quick Chat with it attached.',
       hotkeyExplain: 'Highlight text in any app, press this, and pick Explain, Rewrite, Translate…',
       hotkeyJot: 'A tiny box from anywhere. Type, press Enter, and it is saved in Jots & Docs.',
-      hotkeyCommand: 'Opens or closes the fullscreen Command Center (big orb, live panels).'
+      hotkeyCommand: 'Opens or closes the fullscreen Command Center (big orb, live panels).',
+      hotkeyPauseSpeech: 'Pauses Nexus while it talks, anywhere. Press again to pick up where it stopped.'
     };
     // v3.6 Move to another computer
     // 3.12: accessibility and the answer confidence meter (General)

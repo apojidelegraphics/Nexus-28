@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.8.3",
+    "date": "2026-12-03",
+    "title": "Hey Paragon, pause Nexus mid-sentence, and talk to the orb on your phone",
+    "highlights": [
+      "Say \"Hey Paragon\", \"Hey Lyte\", \"Hey Flash\", \"Hey Neodela\" or \"Hey Solis\" (and your own agents' names) and Nexus wakes up already talking to that agent. Turn it off in Settings → Voice.",
+      "Pause Nexus while it talks and pick up where it stopped, or stop it: a small bar shows up in the chat window while it speaks, the Command Center has Pause and Stop (or press P), and Alt+Shift+P works from anywhere.",
+      "In N28C's Command Center, tap the orb to talk: it listens, answers out loud and listens again (say \"bye\" to stop).",
+      "Swipe up on the orb in N28C's Command Center to open the chat on your computer.",
+      "N28C's Command Center updates every 15 seconds while it's open (it was every 2 minutes).",
+      "N28C's Command Center panels line up two to a row with no gaps on iPad and iPhone, and the music buttons show up again.",
+      "The Command Center's ambient screen keeps the orb in the middle instead of pushing it up under the notch."
+    ]
+  },
+  {
     "version": "4.8.2",
     "date": "2026-12-03",
     "title": "Talk to the Command Center like Hey Nexus, a phone Command Center you can use, and a tidier menu",

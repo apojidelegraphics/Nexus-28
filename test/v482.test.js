@@ -62,6 +62,6 @@ assert.match(main, /ipcMain\.on\('hud:move'/); assert.match(R('renderer/hud.css'
 ok('orb style in the shop\'s orb skins; ☰ menu grouped (22 items, 6 groups) and searchable; Windows Settings moves by script');
 
 assert.ok(require('./_version').atLeast('4.8.2')); assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.8.2'));
-assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.2/);
+assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
 ok('version 4.8.2');
 console.log(`v4.8.2: ${n} checks passed`);
