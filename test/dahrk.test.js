@@ -16,7 +16,13 @@ assert.match(dk, /fnorm\(x\.scope\) === 'dahrk'/);
 assert.match(dk, /'test run'/);
 assert.match(dk, /FLASH\.includes/);
 // one model only
-assert.match(dk, /One model on this terminal: Nexus\.AI -1\.9 Dahrk/);
+assert.match(dk, /const MODELS = \[MODEL\]/);
+// every command from the 2025 script.js
+for (const c of ['help', 'clear', 'about', 'features', 'models', 'profile', 'remember ', 'recall ', 'graph view', 'upload', 'logout', 'debug', 'tutorial', 'alias ', 'unalias ', 'theme', 'prompt add ', 'prompt use ', 'shortcut ', 'unshortcut ', 'schedule ', 'tasks', 'todo', 'export', 'decide ', 'metrics', 'encrypt', '20q', 'story', 'joke', 'quote', 'calc ', 'convert '])
+  assert.ok(dk.includes(`'${c}'`), 'missing command ' + c);
+// Test Run's icons.js and input styles leave the terminal alone
+assert.match(dk, /data-user-text/);
+assert.match(dk, /#dkTerm input\.dk-input\{/);
 // the ways in
 assert.match(dk, /TRIGGER = \/\^\(\?:\\\/\|sudo\\s\+\)\?dahrk\$\/i/);
 assert.match(dk, /taps\.length >= 5/);
