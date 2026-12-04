@@ -38,7 +38,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   const orb = window.NexusOrb.create($('orb'), { color: active().color, skin: window.NexusOrb.skinFor(active(), boot.settings, !!boot.flags?.flags?.orb_skins?.on), detail: window.NexusOrb.detailOn(boot.settings) });
   const speaker = window.NexusVoice.createSpeaker(api, { onLevel: v => orb.setLevel(v), getSettings: () => state.settings });
   // 4.8.3: while Nexus talks, a small bar lets you pause, resume or stop it (Alt+Shift+P anywhere does the same)
-  { const bar = document.createElement('div'); bar.className = 'speak-ctl'; bar.hidden = true;
+  { const bar = document.createElement('div'); bar.className = 'speak-ctl'; bar.hidden = true; bar.setAttribute('role', 'status'); bar.setAttribute('aria-live', 'polite');
     bar.innerHTML = '<i></i><span>Speaking</span><button data-sp="toggle" title="Pause (Alt+Shift+P)">Pause</button><button data-sp="stop" title="Stop">Stop</button>';
     document.body.appendChild(bar);
     bar.addEventListener('click', e => { const b = e.target.closest('[data-sp]'); if (!b) return; if (b.dataset.sp === 'stop') speaker.stop(); else speaker.toggle(); });
@@ -619,9 +619,10 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       }
     }
     async function reader(n) {
-      N.cur = n; const isSaved = saved().includes(n.key), imgs = (n.images || []).filter(i => i.type !== 'video'), used = new Set();
+      // 4.8.4: "(image-N)" counts every picture and video (it skipped videos, so later pictures were off by one), and videos play
+      N.cur = n; const isSaved = saved().includes(n.key), all = n.images || [], isVid = i => i.type === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(i.url || ''), imgs = all.filter(i => !isVid(i)), used = new Set();
       let html = n.kind === 'update' ? `<ul class="nw-ul">${(n.highlights || []).map(h => `<li>${esc(h)}</li>`).join('')}</ul>`
-        : newsSafe(n.body).replace(/(<p>\s*)?\(image-(\d+)\)(\s*<\/p>)?/gi, (m, o, k) => { const im = imgs[k - 1]; if (!im) return ''; used.add(im); return `<figure><img src="${esc(im.url)}" alt="${esc(im.alt || '')}" loading="lazy">${im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''}</figure>`; });
+        : newsSafe(n.body).replace(/(<p>\s*)?\(image-(\d+)\)(\s*<\/p>)?/gi, (m, o, k) => { const im = all[k - 1]; if (!im) return ''; used.add(im); const cap = im.caption ? `<figcaption>${esc(im.caption)}</figcaption>` : ''; return isVid(im) ? `<figure><video src="${esc(im.url)}" controls playsinline preload="metadata"></video>${cap}</figure>` : `<figure><img src="${esc(im.url)}" alt="${esc(im.alt || '')}" loading="lazy">${cap}</figure>`; });
       const cover = imgs.find(i => !used.has(i));
       body.innerHTML = `<article class="nw-read"><button class="ghost-btn" data-back>← ${N.tab === 'latest' ? 'Apoji News' : esc(box.querySelector('.nw-tabs .on')?.textContent || 'Back')}</button>
         <div class="nw-tags" style="margin-top:14px"><span class="nw-tag ${n.kind === 'update' ? 'u' : ''}">${esc(n.kind === 'update' ? 'Update' : n.category)}</span></div>
@@ -770,7 +771,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       if (r && r.ok) staged[i] = { ...r.attachment, tmp };
       else {
         staged[i] = { tmp, kind: placeholder.kind, error: r?.error || 'Could not attach that.' };
-        if (r?.permission) setTopStatus('SCREEN RECORDING IS OFF', 'err');
+        if (r?.permission) { setTopStatus('SCREEN RECORDING IS OFF', 'err'); screenFix(r); }
         setTimeout(() => { const j = staged.findIndex(a => a.tmp === tmp); if (j >= 0) { staged.splice(j, 1); renderStaged(); } }, 6000);
       }
       renderStaged();
@@ -2000,6 +2001,17 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     el.querySelector('.t-desc').textContent = (m && !m.unlimited ? `${mins(m.left)} of ${m.limit} minutes left this week. ` : '') + 'Every answer runs several model passes on your own key. Use it for hard problems.';
     $('toasts').appendChild(el);
     setTimeout(() => el.classList.add('out'), 7000); setTimeout(() => el.remove(), 7600);
+  }
+  // 4.8.4: when the screen can't be seen, say why and offer the fix right there (not just a red word at the top)
+  function screenFix(r) {
+    document.querySelector('.screen-fix')?.remove();
+    const el = document.createElement('div'); el.className = 'screen-fix'; el.setAttribute('role', 'alert');
+    el.innerHTML = `<b>Nexus can't see your screen</b><p></p><div class="row">${r.stale ? '<button class="ghost-btn primary" data-sf="reset">Fix it</button>' : ''}<button class="ghost-btn ${r.stale ? '' : 'primary'}" data-sf="open">Open System Settings</button><button class="ghost-btn" data-sf="x">Close</button></div>`;
+    el.querySelector('p').textContent = r.error || '';
+    el.addEventListener('click', async e => { const b = e.target.closest('[data-sf]'); if (!b) return;
+      if (b.dataset.sf === 'reset') { b.disabled = true; const x = await api.screen.resetPermission?.(); el.querySelector('p').textContent = x?.ok ? 'Done. Turn Nexus \'28 back on in the window that just opened, then quit and reopen Nexus.' : 'Couldn\'t reset it. Remove Nexus \'28 from the list with −, add it again with +, then reopen Nexus.'; }
+      else if (b.dataset.sf === 'open') api.screen.openPermission(); else el.remove(); });
+    document.body.appendChild(el);
   }
   function toast(a) {
     if (typeof a === 'string') { const m = a.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); a = { small: 'NEXUS', icon: m ? m[1] : '◆', name: m ? m[2] : a, desc: '' }; }   // 4.3.0: plain messages too (4.2.0's share link sent text)

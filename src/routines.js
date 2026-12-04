@@ -11,7 +11,7 @@ const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).s
 const BRIEF_DEFAULT = {
   id: 'brief', kind: 'brief', name: 'Morning Brief', agent: 'flash', enabled: false, speak: false,
   schedule: { type: 'daily', time: '07:30' },
-  sections: { weather: true, calendar: true, reminders: true, study: true, gmail: true, headlines: true, announcements: true, usage: true },
+  sections: { weather: true, calendar: true, reminders: true, study: true, gmail: true, headlines: true, apoji: true, goals: true, announcements: true, usage: true },
   topics: ''
 };
 

@@ -213,15 +213,18 @@ final class WakeWord {
     // 4.8.3: "Hey Paragon", "Hey Lyte"… too: extra names (with sound-alikes) from Nexus, also given to the recognizer as hints
     private var hints: [String] = []
 
-    func start(any: Bool = false, names: [String] = []) {
-        let extra = names.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { NSRegularExpression.escapedPattern(for: $0) }
+    func start(any: Bool = false, names: [String] = [], bare: [String] = []) {
+        let clean: ([String]) -> [String] = { $0.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { NSRegularExpression.escapedPattern(for: $0) } }
+        let extra = clean(names), solo = clean(bare)
         if extra.isEmpty {
             pattern = try? NSRegularExpression(pattern: any ? WakeWord.heyOrName : WakeWord.heyOnly, options: [.caseInsensitive])
         } else {
             let hey = "\\b(hey|hi|okay|ok|yo)[ ,.]+(nexus|nexis|nexxus|nexes|next us|" + extra.joined(separator: "|") + ")\\b"
-            pattern = try? NSRegularExpression(pattern: any ? "(^\\s*(nexus|nexis|nexxus|nexes)\\b)|" + hey : hey, options: [.caseInsensitive])
+            // 4.8.4: "just the name" also works for agents, only as the first word ("Paragon, what's the weather?")
+            let start = "(^\\s*(nexus|nexis|nexxus|nexes" + (solo.isEmpty ? "" : "|" + solo.joined(separator: "|")) + ")\\b)|"
+            pattern = try? NSRegularExpression(pattern: any ? start + hey : hey, options: [.caseInsensitive])
         }
-        hints = ["Hey Nexus"] + names.prefix(12).map { "Hey " + $0 }
+        hints = ["Hey Nexus"] + names.prefix(12).map { "Hey " + $0 } + bare.prefix(8).map { $0.capitalized }
         if running { return }
         running = true
         SFSpeechRecognizer.requestAuthorization { status in
@@ -876,7 +879,7 @@ struct NexusCore {
             wake.stop()
             listener.start(id: id, locale: msg["locale"] as? String)
         case "wake_start":
-            wake.start(any: (msg["any"] as? Bool) ?? false, names: (msg["names"] as? [String]) ?? [])
+            wake.start(any: (msg["any"] as? Bool) ?? false, names: (msg["names"] as? [String]) ?? [], bare: (msg["bare"] as? [String]) ?? [])
         case "wake_stop":
             wake.stop()
         case "stop":

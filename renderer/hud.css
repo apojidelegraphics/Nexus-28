@@ -1643,3 +1643,8 @@ html.win .settings-head { -webkit-app-region: no-drag; cursor: grab; }   /* 4.8.
 .speak-ctl button { border: 1px solid rgba(var(--accent-rgb), .35); background: none; color: var(--text); border-radius: 999px; padding: 3px 10px; font: inherit; letter-spacing: .08em; cursor: pointer; -webkit-app-region: no-drag; }
 .speak-ctl button:hover { border-color: var(--accent); color: var(--accent); }
 @keyframes spkBlink { 50% { opacity: .35; } }
+
+/* 4.8.4 screen permission help */
+.screen-fix { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: min(460px, 88vw); z-index: 80; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--danger, #ff5a6e); background: rgba(16, 8, 10, .96); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: var(--text); font-size: 13px; }
+.screen-fix b { color: var(--danger, #ff5a6e); } .screen-fix p { margin: 6px 0 10px; line-height: 1.45; color: var(--muted); }
+.screen-fix .row { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -50,6 +50,7 @@
   #n48 .wide-btn{display:block;width:100%;margin-top:7px;border:1px solid rgba(var(--rgb),.3);background:rgba(var(--rgb),.06);color:var(--accent);border-radius:9px;padding:6px;font:600 11px var(--mono);letter-spacing:.06em}
   #n48 .mb{display:flex;gap:6px;margin-top:7px}#n48 .mb button svg{width:16px;height:16px;fill:currentColor;display:block;margin:auto}#n48 .mb button{flex:1;border:1px solid rgba(var(--rgb),.3);background:none;color:var(--accent);border-radius:9px;padding:6px 0;font-size:14px}
   #n48 button.g{border:0;background:none;color:inherit;width:100%;text-align:left;padding:3px 0}
+  #n48 button:focus-visible,#n48 canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #n48 .none{color:var(--muted);font-size:11.5px;font-family:-apple-system,system-ui,sans-serif}
   #n48 .asof{text-align:center;font:9px var(--mono);letter-spacing:.14em;color:var(--muted);margin-top:10px;opacity:.7}
   @media (orientation:landscape) and (min-width:700px){#n48 .wrap{display:grid;grid-template-columns:minmax(260px,38%) 1fr;gap:16px;align-items:start}#n48 .hero{position:sticky;top:40px}#n48 canvas{width:min(34vw,64vh);height:min(34vw,64vh)}#n48 .grid{margin-top:0}}`;
@@ -180,7 +181,7 @@
     if (document.getElementById('n48')) return;
     const el = document.createElement('div'); el.id = 'n48';
     el.innerHTML = `<div class="top"><span>COMMAND CENTER</span><span class="sp"></span><span data-k="mac" class="mac"></span><button data-n48="x">✕</button></div>
-      <div class="wrap"><div class="hero"><canvas></canvas><div class="orbhint"></div><div class="clk"></div><div class="dt"></div><div class="wx"></div></div><div><div class="grid"></div><div class="asof"></div></div></div>`;
+      <div class="wrap"><div class="hero"><canvas tabindex="0" role="button" aria-label="Talk to Nexus (tap), or swipe up to open this chat on your computer"></canvas><div class="orbhint"></div><div class="clk"></div><div class="dt"></div><div class="wx"></div></div><div><div class="grid"></div><div class="asof"></div></div></div>`;
     document.body.appendChild(el);
     const t = store.get('theme', null), a = agentOf(S.agent);
     orb = window.NexusOrb.create(el.querySelector('canvas'), { color: store.get('agentColor', t?.accent || a.color || '#3dffa0'), skin: a.apex ? 'crucible' : t?.skin || 'aurora', detail: true, label: a.handle || a.name });
@@ -189,6 +190,7 @@
     const watch = () => { if (document.getElementById('n48') && !document.hidden) request('cc_watch', {}, 15000).catch(() => {}); };
     watch(); clearInterval(watchT); watchT = setInterval(watch, 60e3);
     orbGestures(el.querySelector('canvas'));
+    el.querySelector('canvas').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapOrb(); } });   // 4.8.4: keyboard too
     try { navigator.wakeLock?.request('screen').then(l => { wake = l; }).catch(() => {}); } catch { /* not supported */ }   // keep the screen on while it's showing
     history.pushState?.({ n48: 1 }, '');
   }

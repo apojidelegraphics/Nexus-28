@@ -208,7 +208,13 @@
     cards.push(tc('jot', 'pencil', '+', 'Jot'));
     return `<div class="n43-todaywrap" id="n43Brief"><div class="n43-h">TODAY<span>${esc(new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div><div class="n43-sps n43-trow">${cards.join('')}</div></div>`;
   }
-  function briefSheet() { const b = st().brief; if (!b?.brief) return; sheet(`<h3>${ic('sun')} Morning brief</h3><div class="n43-docbody">${md(b.brief)}</div>`, null); }
+  // 4.8.4: the brief plus today's headlines and Apoji News as links you can tap
+  function briefSheet() {
+    const b = st().brief; if (!b?.brief) return;
+    const links = (title, list, sub) => list?.length ? `<h4 class="n48-bh">${title}</h4><div class="n48-bl">${list.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(x.title)}</b><small>${esc(sub(x))}</small></a>`).join('')}</div>` : '';
+    sheet(`<h3>${ic('sun')} Morning brief</h3><div class="n43-docbody">${md(b.brief)}</div>${links('HEADLINES', b.news?.headlines, x => x.source || '')}${links('FROM APOJI NEWS', b.news?.apoji, x => x.kind === 'update' ? 'Nexus update' : 'Story')}`, null);
+  }
+  if (!document.getElementById('n484-css')) { const st2 = document.createElement('style'); st2.id = 'n484-css'; st2.textContent = '.n48-bh{margin:16px 0 6px;font:700 10px var(--mono,ui-monospace,monospace);letter-spacing:.2em;color:var(--accent)}.n48-bl{display:grid;gap:6px}.n48-bl a{display:block;padding:9px 11px;border-radius:11px;border:1px solid rgba(var(--rgb),.2);background:rgba(var(--rgb),.05);color:inherit;text-decoration:none}.n48-bl b{display:block;font-weight:600;font-size:14px;line-height:1.3}.n48-bl small{color:var(--muted);font-size:11.5px}'; document.head.appendChild(st2); }
   function modeBar() {
     const m = poMode(), comp = online() || directOk();
     return `<div class="n43-mode" id="n43Mode"><span>Answers from</span><div class="n43-seg">${[['auto', 'Auto'], ['off', comp ? 'Computer' : 'Computer (off)'], ['on', 'Phone']].map(([k, l]) => `<button data-po="${k}" class="${m === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;

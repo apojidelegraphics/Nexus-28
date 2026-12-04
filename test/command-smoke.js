@@ -51,7 +51,7 @@ app.whenReady().then(async () => {
   for (let i = 0; i < 40 && !sawScan; i++) { await wait(100); sawScan = await js(`!document.getElementById('scan').hidden`); }
   if (process.env.SHOT && sawScan) fs.writeFileSync(path.join(process.env.SHOT, 'command-scan.png'), (await w.capturePage()).toPNG());
   let chat = null;
-  for (let i = 0; i < 60; i++) { await wait(200); chat = await js(`({ card: document.querySelector('#cards .card .md')?.textContent || '', tr: document.getElementById('trList')?.textContent || '', scan: !document.getElementById('scan').hidden })`); if (chat.card) break; }
+  for (let i = 0; i < 60; i++) { await wait(200); chat = await js(`({ card: document.querySelector('#cards .card:not(.help) .md')?.textContent || '', tr: document.getElementById('trList')?.textContent || '', scan: !document.getElementById('scan').hidden })`); if (chat.card) break; }
   await wait(400);
   if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-answer.png'), (await w.capturePage()).toPNG());
   // 4.8.1: voice first (the text box is hidden until ⌨), and "Hey Nexus, …" goes to the Command Center, not Quick Ask
@@ -64,6 +64,18 @@ app.whenReady().then(async () => {
   const quickShown = !!BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && /quick\.html/.test(x.webContents.getURL()) && x.isVisible());
   // 4.8.2: answer cards stay inside the middle (they used to run over the bottom panels)
   const fz = await js(`(() => { const c = document.querySelector('.cc-center').getBoundingClientRect(), k = document.querySelector('#cards .card')?.getBoundingClientRect(); return k ? (k.bottom <= c.bottom + 1 ? 1 : 0) : 1; })()`);
+  // 4.8.4: drag the System panel by its title to the top of the right column; it snaps there and is saved
+  const dragged = await js(`(async () => {
+    const h = document.querySelector('[data-panel="system"] > h3'), r = h.getBoundingClientRect(), t = document.getElementById('colR').getBoundingClientRect();
+    const ev = (type, x, y) => document.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }));
+    h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + 20, clientY: r.top + 8, button: 0 }));
+    ev('pointermove', r.left + 40, r.top + 30); await new Promise(x => setTimeout(x, 50));
+    ev('pointermove', t.left + 40, t.top + 6); await new Promise(x => setTimeout(x, 50));
+    const slot = !!document.querySelector('#colR > .pn-slot') && !!document.querySelector('.pn-ghost');
+    ev('pointerup', t.left + 40, t.top + 6); await new Promise(x => setTimeout(x, 700));
+    return { slot, first: document.querySelector('#colR > .pn')?.dataset.panel, ghostGone: !document.querySelector('.pn-ghost, .pn-slot') };
+  })()`);
+  const dragSaved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.layout || []).find(x => x.id === 'system'))`);
   // layout: hide the news panel → saved in settings
   await js(`document.querySelector('[data-panel="news"] [data-hide]').click()`); await wait(700);
   const saved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.layout || []).find(x => x.id === 'news'))`);
@@ -94,9 +106,9 @@ app.whenReady().then(async () => {
   await wait(900);
   const hudBack = hud.isVisible();
   const closed = !find(/command\.html/);
-  const out = { phoneSaved, voiceFirst, typing, woke: /ORBIT/.test(woke || ''), quickShown, fz, reopened, glass, hudHidden, hudBack, sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
+  const out = { dragged, dragSaved, phoneSaved, voiceFirst, typing, woke: /ORBIT/.test(woke || ''), quickShown, fz, reopened, glass, hudHidden, hudBack, sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
   console.log('CCSMOKE', JSON.stringify(out));
-  if (!phoneSaved || phoneSaved.on !== false || !voiceFirst || !typing || !out.woke || quickShown || fz !== 1 || !reopened || !glass || !hudHidden || !hudBack || !sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
+  if (!dragged.slot || dragged.first !== 'system' || !dragged.ghostGone || dragSaved?.side !== 'r' || !phoneSaved || phoneSaved.on !== false || !voiceFirst || !typing || !out.woke || quickShown || fz !== 1 || !reopened || !glass || !hudHidden || !hudBack || !sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
     || !saved || saved.on !== false || !hiddenNow || !editing || !ambient || !closed || !out.full || errs.length) return fail('checks', out);
   console.log('CCSMOKE OK'); app.exit(0);
 });

@@ -61,7 +61,7 @@ function clean(c = {}) {
     boot: c.boot !== false, bootVoice: c.bootVoice !== false,
     sounds: c.sounds !== false, volume: clamp(c.volume, 0, 100, DEFAULTS.volume),
     ambient: c.ambient !== false, ambientMin: clamp(c.ambientMin, 1, 60, DEFAULTS.ambientMin),
-    scan: c.scan !== false, converse: c.converse !== false,
+    scan: c.scan !== false, converse: c.converse !== false, helpSeen: !!c.helpSeen,
     layout: cleanLayout(c.layout), phone: cleanPhone(c.phone)
   };
 }

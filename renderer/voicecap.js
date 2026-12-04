@@ -163,7 +163,7 @@
     // 4.4.4: gen goes up on every speak/stop, so an older speak that was still waiting for audio can never start playing
     // over a newer one (two replies at once was one of the "buggy" bits).
     let audio = null, url = null, ac = null, raf = 0, gen = 0;
-    // 4.8.3: pause / resume. Audio pauses in the window; the Mac's own voice (\`say\`) is paused by main.
+    // 4.8.3: pause / resume. Audio pauses in the window; the Mac's own voice (say) is paused by main.
     let paused = false, saying = false;
     const stateCbs = new Set(); const emitState = () => stateCbs.forEach(f => { try { f({ speaking: !!audio || saying, paused }); } catch {} });
     const cleanup = () => {

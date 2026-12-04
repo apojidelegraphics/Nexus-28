@@ -325,7 +325,7 @@ function wakeWanted() { return (!!store.getSettings().wakeWord || commandOpen())
 // "Hey Nexus, what's on my calendar?" said in one go sends the question straight in.
 function onWakeWord(text = '') {
   // 4.8.3: "Hey Paragon" switches to Paragon first (everything else then talks to it)
-  const list = wakeList(), who = WN.agentFrom(text, list);
+  const list = wakeList(), who = WN.agentFrom(text, list, { bare: wakeAny() });
   if (who && who !== store.getSettings().activePersona) { try { applySettings({ activePersona: who }); } catch (e) { log('wake agent', e.message); } }
   if (commandOpen()) {
     const rest = WN.afterWake(text, list);
@@ -361,7 +361,7 @@ ipcMain.handle('wake:check', async (_e, { audio, seconds }) => {
   if (!r.ok) { wake.error = /sign in|account/i.test(r.error || '') ? 'Hey Nexus on Windows uses Nexus speech: sign in (Settings → Profile), or add a Groq key in Settings → Models & keys.' : 'Couldn’t check what it heard: ' + (r.error || 'speech-to-text failed'); broadcast('wake:status', wakeStatus()); return { ok: false }; }
   const text = String(r.text || '').trim(); wake.error = '';
   if (!text) return { ok: true, woke: false };
-  if (WAKE_RE.test(text) || WN.wakeRegex(wakeList()).test(text) || (wakeAny() && WAKE_NAME_RE.test(text))) {
+  if (WAKE_RE.test(text) || WN.wakeRegex(wakeList(), { bare: wakeAny() }).test(text) || (wakeAny() && WAKE_NAME_RE.test(text))) {
     wake.lastWake = Date.now(); wake.heard = { at: Date.now(), text, status: 'woke', confidence: 'nexus' }; wakeLog(text, 0.9, true); log('wake (nexus speech)', text);
     recordMetric('wake'); onWakeWord(text); return { ok: true, woke: true };
   }
@@ -382,8 +382,8 @@ function syncWake() {
     return broadcast('wake:status', wakeStatus());
   }
   if (wakeWin) { stopWakeWin(); wake.active = false; }
-  const names = wakeNames(), sig = wakeAny() + '|' + names.join(',');   // 4.8.3: restart when the names change too
-  if (wakeWanted()) { if (!wake.active && helper.send({ cmd: 'wake_start', any: wakeAny(), names })) { wake.active = true; wake.error = ''; wake.sig = sig; } else if (wake.active && wake.sig !== sig) { helper.send({ cmd: 'wake_stop' }); helper.send({ cmd: 'wake_start', any: wakeAny(), names }); wake.sig = sig; } }
+  const names = wakeNames(), bare = wakeAny() ? WN.bareWords(wakeList()) : [], sig = wakeAny() + '|' + names.join(',');   // 4.8.3: restart when the names change too (4.8.4: + bare names)
+  if (wakeWanted()) { if (!wake.active && helper.send({ cmd: 'wake_start', any: wakeAny(), names, bare })) { wake.active = true; wake.error = ''; wake.sig = sig; } else if (wake.active && wake.sig !== sig) { helper.send({ cmd: 'wake_stop' }); helper.send({ cmd: 'wake_start', any: wakeAny(), names, bare }); wake.sig = sig; } }
   else if (wake.active) { helper.send({ cmd: 'wake_stop' }); wake.active = false; }
   broadcast('wake:status', wakeStatus());
 }
@@ -1024,14 +1024,28 @@ ipcMain.handle('whatsnew:get', async () => {
 });
 // 4.6.0 Apoji_News inside Nexus: the newest articles and updates (☰ → News). Articles from Supabase; agents can read them too.
 const NEWS_URL = 'https://apojidelegraphics.github.io/Nexus-28/news/';
+let newsUpsCache = null;   // 4.8.4
 let newsCache = null;
 async function newsLatest(n = 10, fresh = false) {
   if (!fresh && newsCache && Date.now() - newsCache.at < 10 * 60e3) return newsCache.items.slice(0, n);
   let arts = [];
   try { arts = await cloud.rest(`articles?select=num,slug,title,summary,body,images,category,pinned,publish_at,reading_minutes,version,author&order=publish_at.desc&limit=40`); } catch { /* offline */ }
   if (!Array.isArray(arts)) arts = [];
-  let ups = []; try { ups = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'docs/whats-new/changes.json'), 'utf8')).slice(0, 12); } catch { /* none */ }
+  // 4.8.4: the installed app doesn't carry docs/ (so "Nexus Updates" was empty): read the changelog from the website,
+  // then the copy packed with the app, then whatever was fetched last time
+  let ups = [];
+  try { const r = await require('electron').net.fetch('https://apojidelegraphics.github.io/Nexus-28/whats-new/changes.json', { cache: 'no-store' }); if (r.ok) ups = (await r.json()).slice(0, 12); } catch { /* offline */ }
+  if (!ups.length) for (const f of [path.join(__dirname, 'docs/whats-new/changes.json'), path.join(__dirname, 'renderer/changes.json')]) { try { ups = JSON.parse(require('fs').readFileSync(f, 'utf8')).slice(0, 12); if (ups.length) break; } catch { /* not here */ } }
+  if (ups.length) newsUpsCache = ups; else ups = newsUpsCache || [];
   const words = t => String(t || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+  // 4.8.4: old articles' first "(image-1)" is their cover (like the new ones), and imgur page links point at the picture
+  arts = arts.map(a => {
+    const fix = u => String(u || '').replace(/^https?:\/\/(?:www\.)?imgur\.com\/(\w+\.(?:png|jpe?g|gif|webp|mp4))$/i, 'https://i.imgur.com/$1');
+    const images = (Array.isArray(a.images) ? a.images : []).filter(i => i && i.url && !/\/placeholder\.png/i.test(i.url)).map(i => ({ ...i, url: fix(i.url) }));
+    let body = String(a.body || ''); const lead = body.match(/^\s*(<p>\s*)?\(image-(\d+)\)\s*(<\/p>)?/i), im = lead && images[lead[2] - 1];
+    if (im && im.type !== 'video' && !/\.(mp4|webm|mov)(\?|$)/i.test(im.url)) { body = body.slice(lead[0].length); images.splice(lead[2] - 1, 1); images.unshift(im); body = body.replace(/\(image-(\d+)\)/gi, (m, k) => `(image-${+k < +lead[2] ? +k + 1 : k})`); }
+    return { ...a, body, images };
+  });
   const items = [...arts.map(a => ({ kind: 'article', key: 'a:' + a.slug, slug: a.slug, num: a.num, title: a.title, summary: a.summary || '', category: a.category || 'News', pinned: !!a.pinned,
       at: Date.parse(a.publish_at) || 0, version: a.version || '', author: a.author || '', body: String(a.body || '').slice(0, 300000), images: Array.isArray(a.images) ? a.images.filter(i => i && /^https:\/\//.test(i.url || '')).slice(0, 40) : [],
       minutes: a.reading_minutes || Math.max(1, Math.round(words(a.body) / 220)), url: NEWS_URL + '#/a/' + encodeURIComponent(a.slug) })),
@@ -1946,7 +1960,7 @@ ipcMain.handle('voice:resumeSpeaking', () => voice.resumeSpeaking());
 ipcMain.handle('voice:systemVoices', () => voice.listSystemVoices());
 
 // ---------------- Attachments, screen, quick answers, export, feedback
-const attOk = async fn => { try { return { ok: true, attachment: attachments.public(await fn()) }; } catch (e) { return { ok: false, error: e.message, permission: !!e.permission }; } };
+const attOk = async fn => { try { return { ok: true, attachment: attachments.public(await fn()) }; } catch (e) { if (e.permission) log('screen capture', e.stale ? 'stale permission' : e.message); return { ok: false, error: e.message, permission: !!e.permission, stale: !!e.stale }; } };
 ipcMain.handle('files:pick', async e => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [
@@ -1962,6 +1976,7 @@ ipcMain.handle('files:addData', (_e, { name, mime, bytes }) => attOk(() => attac
 ipcMain.handle('screen:capture', async (_e, opts) => { const r = await attOk(() => screenAware.capture(opts || {})); if (r.ok) recordMetric('screen'); return r; });
 ipcMain.handle('screen:permission', () => screenAware.permission());
 ipcMain.handle('screen:openPermission', () => { screenAware.openPermission(); return true; });
+ipcMain.handle('screen:resetPermission', () => screenAware.resetPermission());   // 4.8.4
 // Study: flashcard decks with spaced repetition
 const studyState = () => ({ decks: study.decks(), stats: study.stats() });
 const studyChanged = () => { const st = studyState(); broadcast('study:changed', st); companion?.mark('study', 'status'); return st; };
@@ -3494,18 +3509,27 @@ async function askSpaces(question, { agent = '', from = 'mac' } = {}) {
 }
 ipcMain.handle('spaces:ask', async (_e, { q, agent } = {}) => { try { const r = await askSpaces(q, { agent }); openConv(r.convId); return r; } catch (e) { return { ok: false, error: e.message }; } });
 
+let lastBriefData = null;   // 4.8.4: headlines + Apoji News from the last brief, for N28C
 async function runBrief({ why = 'manual', speak } = {}) {
   const b = routines.brief();
   const s = store.getSettings();
   const facts = await brief.gather({ sections: b.sections, topics: b.topics, settings: s, deps: {
-    weather: weatherApi, web, helper, helperCaps, mcp, cloud: cloud.state(), access: accessState(), getKey: store.getKey, study } });
+    weather: weatherApi, web, helper, helperCaps, mcp, cloud: cloud.state(), access: accessState(), getKey: store.getKey, study,
+    // 4.8.4: real headlines from a news feed, the latest from Apoji News, and your own plan for today
+    rss: async u => { const r = await require('electron').net.fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 Nexus28' } }); if (!r.ok) throw new Error('feed ' + r.status); return (await r.text()).slice(0, 400000); },
+    apoji: async () => (await newsLatest(8)).map(n => ({ kind: n.kind, title: n.kind === 'update' ? `${n.title}: ${n.headline}` : n.title, url: n.url, at: n.at })),
+    plan: () => { const g = goals.state(s.weeklyGoals), end = new Date(); end.setHours(23, 59, 59, 999);
+      return { goals: g.items.map(i => ({ text: i.text, done: !!i.done })), reminders: (s.chatReminders || []).filter(r => !r.done && r.at > Date.now() && r.at <= end.getTime()).map(r => ({ at: r.at, title: String(r.note || r.title || 'Reminder').slice(0, 80) })),
+        streak: metrics.summary().streak || 0, due: study.stats().due || 0, tasks: agentTasksInit().list().filter(t => ['run', 'verify'].includes(t.status.k)).length }; } } });
   let conv = b.convId && convos.get(b.convId);
   if (!conv) conv = convos.create({ activate: false, spaceId: routinesSpace().id, title: '☀ Morning Brief', kind: 'brief' });
   const prompt = brief.briefPrompt({ ...facts, nickname: nicknameOf(s) });
   const res = await runChat({ personaId: b.agent || 'flash', messages: [{ role: 'user', content: prompt }], convId: conv.id, noTools: true });
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   convos.appendTo(conv.id, { role: 'user', content: `Morning Brief · ${day}`, via: 'brief', local: true });
-  convos.appendTo(conv.id, res.ok ? { role: 'assistant', persona: b.agent || 'flash', content: res.text || '(empty brief)', model: res.model, via: 'brief', brief: true }
+  const extras = res.ok ? brief.briefWidgets(facts.data) : '';   // 4.8.4: today's timeline, goals, headlines with links, Apoji News, next steps
+  lastBriefData = { at: Date.now(), headlines: (facts.data?.headlines || []).slice(0, 5), apoji: (facts.data?.apoji || []).slice(0, 3), weather: facts.data?.weather || null };
+  convos.appendTo(conv.id, res.ok ? { role: 'assistant', persona: b.agent || 'flash', content: (res.text || '(empty brief)') + (extras ? '\n\n' + extras : ''), model: res.model, via: 'brief', brief: true }
     : { role: 'assistant', persona: b.agent || 'flash', content: res.error, error: true, via: 'brief' });
   b.convId = conv.id;
   broadcastConvos();
@@ -3631,7 +3655,9 @@ function dailyBriefCard() {
     due: st.due || 0, streak: m.streak || 0, quests: m.quests ? { done: m.quests.done.length, total: m.quests.list.length } : null,
     reminders: rem, goals: { left: left.length, total: g.items.length, next: left[0]?.text || '' },
     activeToday: activeToday(),
-    brief: today ? String(last.content || '').replace(/```[\s\S]*?```/g, '').slice(0, 900) : '', briefConv: bc?.id || null, at: now };
+    brief: today ? String(last.content || '').replace(/```[\s\S]*?```/g, '').split(/\n\*\*Headlines\*\*|\n\*\*From Apoji News\*\*/)[0].trim().slice(0, 1400) : '', briefConv: bc?.id || null, at: now,
+    // 4.8.4: N28C shows these as tappable lists under the brief
+    news: lastBriefData && new Date(lastBriefData.at).toDateString() === new Date().toDateString() ? { headlines: lastBriefData.headlines, apoji: lastBriefData.apoji } : null };
 }
 function phoneExtra() {
   const ph = store.getSettings().phone || {};

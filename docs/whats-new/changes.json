@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.8.4",
+    "date": "2026-12-04",
+    "title": "A Morning Brief worth reading, just say the name, and drag your Command Center around",
+    "highlights": [
+      "The Morning Brief has a lot more in it: today's schedule as a timeline (your calendar and Nexus reminders together), this week's goals as a checklist, real headlines with links (from a news feed, plus your topics), what's new on Apoji News, and quick next steps you can tap.",
+      "On your phone, the brief in N28C lists today's headlines and Apoji News as links you can tap.",
+      "Test Run has a short and sweet daily brief: a Today card with the weather for your city, the newest Apoji News story and Nexus update, and a Brief me button for a 30-second rundown of today's top headlines.",
+      "Just say the name: with \"Hey …\" or just the name picked in Settings → Voice, \"Paragon, open Notes\" or \"Flash, what's 18% of 60?\" works when the name starts what you say. Lyte and Solis still need \"Hey\" because they're often heard as \"light\" and \"solace\".",
+      "Drag any Command Center panel by its title and drop it on the left, right or bottom: a gap opens where it'll snap in.",
+      "The Command Center explains itself the first time it opens (press ? any time to see it again).",
+      "When Nexus can't see your screen after an update, it tells you why and offers Fix it, which resets the permission macOS stopped trusting. It also tries the Mac's own screenshot tool before giving up.",
+      "Nexus Updates in News loads again in the installed app.",
+      "Apoji News: highlights and notes work across bold words, links and paragraphs (they didn't on the newest article), hovering a highlight shows its note, and the older articles show their picture at the top and in the list like the new ones.",
+      "Easier to use: clearer focus rings for keyboard users, labels for screen readers on the icon buttons, and N28C's orb works with the keyboard too."
+    ]
+  },
+  {
     "version": "4.8.3",
     "date": "2026-12-03",
     "title": "Hey Paragon, pause Nexus mid-sentence, and talk to the orb on your phone",

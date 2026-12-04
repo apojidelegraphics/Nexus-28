@@ -63,7 +63,7 @@ assert.match(hud, /window\.addEventListener\('offline', netChip\)/); assert.matc
 ok('settings search: themed clear button, finds Terminal / Agent Tasks / News; offline notice; the Terminal remembers where it was; the guide knows macOS 27.3\'s App Control icon');
 
 // ---------- release safety
-const wf = R('.github/workflows/tests.yml'); assert.match(wf, /os: \[macos-latest, windows-latest, ubuntu-latest\]/); assert.match(wf, /xvfb-run -a npm run smokes/);
+const wf = R('.github/workflows/tests.yml'); assert.match(wf, /os: \[macos-latest, windows-latest, ubuntu-latest\]/); assert.match(wf, /xvfb-run -a (-s "[^"]*" )?npm run smokes/);
 assert.match(R('scripts/run-smokes.js'), /'orb-smoke', \{[^}]*FAKE_HIGHLIGHT/); assert.strictEqual(require('../package.json').scripts.smokes, 'node scripts/run-smokes.js');
 assert.ok(require('./_version').atLeast('4.7.0'));
 ok('tests on every push (Mac, Windows, Linux) and the Electron smokes on Linux; old tests check "this version or newer"');

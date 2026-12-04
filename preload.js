@@ -62,7 +62,7 @@ contextBridge.exposeInMainWorld('nexus', {
     add: files => call('files:add', [...files].map(f => webUtils.getPathForFile(f)).filter(Boolean)),
     addData: (name, mime, bytes) => call('files:addData', { name, mime, bytes })
   },
-  screen: { capture: opts => call('screen:capture', opts), permission: () => call('screen:permission'), openPermission: () => call('screen:openPermission') },
+  screen: { capture: opts => call('screen:capture', opts), permission: () => call('screen:permission'), openPermission: () => call('screen:openPermission'), resetPermission: () => call('screen:resetPermission') },
   quickCalc: text => call('quick:calc', text),
   mac: {
     axStatus: () => call('mac:axStatus'), axOpen: () => call('mac:axOpen'), selection: opts => call('mac:selection', opts),

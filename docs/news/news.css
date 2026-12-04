@@ -302,3 +302,9 @@ figcaption { margin-top: 10px; text-align: center; color: var(--muted); font-siz
 .tabs a[data-tab="account"] { display: none; }
 @media (max-width: 900px) { .an-grid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .react-row .follow { margin-left: 0; } .cm-kids { margin-left: 22px; } .cm-form > .nxp-av, .cm-form > .an-av { display: none; } }
+
+/* 4.8.4: the note on a highlight, shown on hover */
+.hl-tip { position: fixed; z-index: 60; padding: 9px 12px; border-radius: 10px; background: #0d1419; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #e8f0f4; font-size: 13.5px; line-height: 1.45; pointer-events: none; white-space: pre-wrap; }
+.hl-tip[hidden] { display: none; }
+.hl-tip small { display: block; font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .16em; color: #8fa3ad; margin-bottom: 3px; }
+.highlighted.has-note { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }

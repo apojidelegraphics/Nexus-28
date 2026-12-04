@@ -30,16 +30,22 @@
     t.content.querySelectorAll('*').forEach(n => { for (const a of [...n.attributes]) if (/^on/i.test(a.name) || (/^(href|src)$/i.test(a.name) && /^\s*javascript:/i.test(a.value))) n.removeAttribute(a.name); });
     return t.innerHTML;
   };
+  // imgur page links ("imgur.com/abc.png") → the picture itself ("i.imgur.com/abc.png")
+  const fixImg = u => String(u || '').replace(/^https?:\/\/(?:www\.)?imgur\.com\/(\w+\.(?:png|jpe?g|gif|webp|mp4))$/i, 'https://i.imgur.com/$1');
   const words = s => String(s || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
   const plain = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   async function loadArticles() {
     const r = await fetch(`${SB}/rest/v1/articles?select=num,slug,title,summary,body,images,category,tags,pinned,publish_at,reading_minutes,version,author&order=publish_at.desc&limit=500`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
     if (!r.ok) throw new Error('articles ' + r.status);
     return (await r.json()).map(a => {
-      const images = Array.isArray(a.images) ? a.images.filter(i => i && i.url) : [], used = new Set();
+      const images = (Array.isArray(a.images) ? a.images.filter(i => i && i.url && !/\/placeholder\.png/i.test(i.url)) : []).map(i => ({ ...i, url: fixImg(i.url) })), used = new Set();
+      // 4.8.4: a picture marked at the very start of an old article is its cover (like the new articles), not a small inline one
+      let body = String(a.body || '');
+      const lead = body.match(/^\s*(<p>\s*)?\(image-(\d+)\)\s*(<\/p>)?/i), leadIm = lead && images[lead[2] - 1];
+      if (leadIm && leadIm.type !== 'video' && !/\.(mp4|webm|mov)(\?|$)/i.test(leadIm.url)) { body = body.slice(lead[0].length); images.splice(lead[2] - 1, 1); images.unshift(leadIm); body = body.replace(/\(image-(\d+)\)/gi, (m, k) => `(image-${+k < +lead[2] ? +k + 1 : k})`); }
       // the old articles mark where a picture goes with "(image-1)", "(image-2)"…: put the picture there
-      let html = sanitize(a.body).replace(/(<p>\s*)?\(image-(\d+)\)(\s*<\/p>)?/gi, (m, o, n, c) => { const im = images[n - 1]; if (!im) return ''; used.add(im); return (o && c ? '' : (o || '')) + media(im) + (o && c ? '' : (c || '')); });
-      return { key: 'a:' + a.slug, kind: 'article', num: a.num, slug: a.slug, title: a.title, summary: a.summary || plain(a.body.replace(/\(image-\d+\)/gi, '')).slice(0, 220), html, inlined: used, images,
+      let html = sanitize(body).replace(/(<p>\s*)?\(image-(\d+)\)(\s*<\/p>)?/gi, (m, o, n, c) => { const im = images[n - 1]; if (!im) return ''; used.add(im); return (o && c ? '' : (o || '')) + media(im) + (o && c ? '' : (c || '')); });
+      return { key: 'a:' + a.slug, kind: 'article', num: a.num, slug: a.slug, title: a.title, summary: a.summary || plain(body.replace(/\(image-\d+\)/gi, '')).slice(0, 220), html, inlined: used, images,
       category: a.category || 'News', tags: a.tags || [], pinned: !!a.pinned, date: new Date(a.publish_at), minutes: a.reading_minutes || Math.max(1, Math.round(words(a.body) / 220)), version: a.version || '', author: a.author || '' };
     });
   }
@@ -228,19 +234,37 @@
   }
 
   // ---------- highlights (kept as text + color, put back on the text when a post opens)
+  // 4.8.4: a highlight can cross bold words, links and paragraphs (it used to work only inside one stretch of plain text,
+  // so most selections in the newest article did nothing). The text is matched with spaces evened out, then every piece
+  // of it gets its own span with the same id.
+  const BLOCK = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,figure,figcaption,pre,td,th,div';
   function wrapText(root, text, cls, attrs) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    const target = String(text || '').replace(/\s+/g, ' ').trim(); if (!target) return false;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n, flat = '', map = [], space = true, lastBlock = null;
     while ((n = walker.nextNode())) {
-      const i = n.data.indexOf(text); if (i < 0 || n.parentElement.closest('.highlighted')) continue;
-      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + text.length);
-      const span = document.createElement('span'); span.className = cls; for (const [k, v] of Object.entries(attrs)) if (v != null && v !== '') span.setAttribute(k, v);
-      r.surroundContents(span); return true;
+      const blk = n.parentElement.closest(BLOCK);
+      if (blk !== lastBlock && !space) { flat += ' '; map.push(null); space = true; }
+      lastBlock = blk;
+      for (let k = 0; k < n.data.length; k++) {
+        if (/\s/.test(n.data[k])) { if (!space) { flat += ' '; map.push([n, k]); space = true; } }
+        else { flat += n.data[k]; map.push([n, k]); space = false; }
+      }
     }
-    return false;
+    const at = flat.indexOf(target); if (at < 0) return false;
+    const parts = new Map();   // text node → [from, to)
+    for (let k = at; k < at + target.length; k++) { const m = map[k]; if (!m) continue; const [node, off] = m; const r = parts.get(node); if (!r) parts.set(node, [off, off + 1]); else r[1] = off + 1; }
+    let done = false;
+    for (const [node, [a, b]] of [...parts].reverse()) {
+      if (!node.data.slice(a, b).trim() || node.parentElement.closest('.highlighted')) continue;
+      const r = document.createRange(); r.setStart(node, a); r.setEnd(node, b);
+      const span = document.createElement('span'); span.className = cls; for (const [k, v] of Object.entries(attrs)) if (v != null && v !== '') span.setAttribute(k, v);
+      try { r.surroundContents(span); done = true; } catch { /* odd markup: skip this piece */ }
+    }
+    return done;
   }
   function applyHighlights(p) {
     const c = $('content'); if (!c) return;
-    for (const h of hls(p.key)) wrapText(c, h.text, `highlighted ${h.color}${h.ai ? ' ai' : ''}`, { 'data-hl': h.id, 'data-note': h.note || '', title: h.note || h.cat });
+    for (const h of hls(p.key)) wrapText(c, h.text, `highlighted ${h.color}${h.ai ? ' ai' : ''}${h.note ? ' has-note' : ''}`, { 'data-hl': h.id, 'data-note': h.note || '', 'aria-label': h.note ? 'Note: ' + h.note : h.cat });
   }
   function saveHl(list) { const y = window.scrollY; store.set('hl.' + cur.key, list); show(cur, false); window.scrollTo(0, y); }
   let pendingSel = '';
@@ -249,7 +273,7 @@
     setTimeout(() => {
       const sel = window.getSelection(), t = String(sel || '').trim();
       const inContent = sel.rangeCount && $('content')?.contains(sel.getRangeAt(0).commonAncestorContainer);
-      if (!t || t.length < 3 || t.length > 1200 || !inContent || t.includes('\n\n')) { $('hlMenu').hidden = true; return; }
+      if (!t || t.length < 3 || t.length > 1500 || !inContent) { $('hlMenu').hidden = true; return; }
       pendingSel = t.replace(/\s+/g, ' ');
       const r = sel.getRangeAt(0).getBoundingClientRect(), menu = $('hlMenu'); menu.hidden = false;
       menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.left + r.width / 2 - menu.offsetWidth / 2)) + 'px'; menu.style.top = (r.top > 70 ? r.top - menu.offsetHeight - 10 : r.bottom + 10) + 'px';
@@ -262,6 +286,17 @@
     if (b?.dataset.hl === 'note') return noteModal({ text, color: 'yellow', cat: 'important', note: '' }, true);
     if (b?.dataset.hl === 'summarize') return summarizeModal(text);
   });
+  // 4.8.4: hovering a highlight that has a note shows the note
+  const tip = document.createElement('div'); tip.id = 'hlTip'; tip.className = 'hl-tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  document.addEventListener('mouseover', e => {
+    const h = e.target.closest?.('.highlighted.has-note'); if (!h || !$('content')?.contains(h)) { tip.hidden = true; return; }
+    const list = cur ? hls(cur.key) : [], it = list.find(x => x.id === h.dataset.hl); if (!it?.note) { tip.hidden = true; return; }
+    tip.innerHTML = `<small>${it.ai ? 'AI NOTE' : 'YOUR NOTE'}</small>${esc(it.note)}`; tip.hidden = false;
+    const r = h.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 16);
+    tip.style.maxWidth = w + 'px'; tip.style.left = Math.max(8, Math.min(window.innerWidth - tip.offsetWidth - 8, r.left)) + 'px';
+    tip.style.top = (r.top > tip.offsetHeight + 16 ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px';
+  });
+  document.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
   let ctxId = null;
   document.addEventListener('click', e => {
     if (!e.target.closest?.('#hlCtx')) $('hlCtx').hidden = true;

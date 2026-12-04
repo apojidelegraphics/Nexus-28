@@ -25,20 +25,32 @@ function agentWords(personas = []) {
 const allWords = list => [...new Set(list.flatMap(a => a.words))].slice(0, 40);
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const HEY = '(?:hey|hi|hay|ok|okay|yo)';
-// which agent was called in what the listener heard ("hey paragon what's up" → 'paragon'); null for "Hey Nexus"
-function agentFrom(text, list) {
+// which agent was called in what the listener heard ("hey paragon what's up" → 'paragon'); null for "Hey Nexus".
+// 4.8.4: with "just the name" on (Settings → Voice → Wake word), a name that starts what you say counts too
+// ("Paragon, what's the weather?"), only at the very start so talking about Flash or the light doesn't wake it.
+function agentFrom(text, list, { bare = false } = {}) {
   const t = ' ' + clean(text) + ' ';
   for (const a of list) for (const w of a.words) if (new RegExp(`\\b${HEY}\\s+${esc(w)}\\b`).test(t)) return a.id;
+  if (bare) { const s0 = clean(text); for (const a of list) for (const w of a.words) if (bareOk(w) && new RegExp(`^${esc(w)}\\b`).test(s0)) return a.id; }
   return null;
 }
+// everyday words that are only sound-alikes ("light", "solace") don't count on their own: those need "Hey"
+const COMMON = new Set(['light', 'lite', 'solace', 'solus', 'axion', 'para gone']);
+const bareOk = w => !COMMON.has(w);
 // Windows listens with Nexus speech and checks the words itself: one pattern for "Hey Nexus" and every agent
-function wakeRegex(list) {
+function wakeRegex(list, { bare = false } = {}) {
   const names = ['nexus', 'nexes', 'nexis', 'necks us', 'next us', 'lexus', ...allWords(list)].map(esc).join('|');
-  return new RegExp(`\\b(?:hey|hi|hay|a|ok|okay)[\\s,.!-]*(?:${names})\\b`, 'i');
+  const solo = bareWords(list).map(esc).join('|');
+  return new RegExp(`\\b(?:hey|hi|hay|a|ok|okay)[\\s,.!-]*(?:${names})\\b${bare && solo ? `|^\\W*(?:${solo})\\b` : ''}`, 'i');
 }
+// the names that may wake Nexus on their own (start of what you say, "just the name" on)
+const bareWords = list => allWords(list).filter(bareOk);
 // what's left after the wake phrase ("Hey Lyte, what's the time" → "what's the time")
 function afterWake(text, list) {
   const names = ['nexus', 'nexes', 'nexis', 'necks us', 'next us', 'lexus', ...allWords(list)].map(esc).join('|');
-  return String(text || '').replace(new RegExp(`^.*?\\b(?:hey|hi|hay|a|ok|okay)[\\s,.!-]*(?:${names})\\b[\\s,.!?-]*`, 'i'), '').trim();
+  const t = String(text || ''), r = t.replace(new RegExp(`^.*?\\b(?:hey|hi|hay|a|ok|okay)[\\s,.!-]*(?:${names})\\b[\\s,.!?-]*`, 'i'), '').trim();
+  if (r !== t.trim()) return r;
+  const solo = ['nexus', 'nexes', 'nexis', ...bareWords(list)].map(esc).join('|');   // "Paragon, what's the time" → "what's the time"
+  return t.replace(new RegExp(`^\\W*(?:${solo})\\b[\\s,.!?-]*`, 'i'), '').trim();
 }
-module.exports = { SOUNDS, agentWords, allWords, agentFrom, wakeRegex, afterWake };
+module.exports = { SOUNDS, agentWords, allWords, bareWords, agentFrom, wakeRegex, afterWake };

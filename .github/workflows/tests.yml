@@ -35,4 +35,4 @@ jobs:
           cache: npm
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0 libnss3 libasound2t64 libgbm1 libxss1
       - run: npm ci
-      - run: xvfb-run -a npm run smokes
+      - run: xvfb-run -a -s "-screen 0 1600x1000x24" npm run smokes   # 4.8.4: a real-size, full-color screen (the default 640x480 8-bit one broke the window tests)

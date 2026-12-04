@@ -118,7 +118,7 @@
     transcript: { title: 'Transcript', sub: () => esc(convTitle()), body: () => `<div class="tr-list" id="trList">${transcriptRows()}</div>
       <div class="tr-voice" id="ccVoice" ${state.typing ? 'hidden' : ''}><i class="wv"><b></b><b></b><b></b><b></b><b></b></i><span id="ccHint">${esc(voiceHint())}</span><span class="sp"></span>
         <button class="sp-ctl" id="ccPause" title="Pause (P)" hidden>PAUSE</button><button class="sp-ctl" id="ccStopTalk" title="Stop talking" hidden>STOP</button>
-        <button class="mic" id="ccMic" title="Talk now (Space)">${SVG.mic}</button><button class="kb" id="ccKb" title="Type instead">⌨</button></div>
+        <button class="mic" id="ccMic" title="Talk now (Space)" aria-label="Talk now">${SVG.mic}</button><button class="kb" id="ccKb" title="Type instead" aria-label="Type instead">⌨</button></div>
       <div class="tr-in" id="ccType" ${state.typing ? '' : 'hidden'}><input id="ccInput" placeholder="Ask ${esc(active().handle || active().name)}… (@mention to switch agents)" spellcheck="false" autocomplete="off"><button class="mic" id="ccMic2" title="Talk instead">${SVG.mic}</button><button id="ccSend">SEND</button></div>` },
     news: { title: 'Apoji News', body: () => { const n = state.data?.news || []; return n.length ? `<div class="tick"><div>${n.map(x => `<span><b>${x.kind === 'update' ? 'UPDATE' : 'NEWS'}</b>${esc(x.title)}</span>`).join('')}</div></div>` : '<div class="empty">No news right now.</div>'; } }
   };
@@ -150,6 +150,55 @@
     drawSpark();
     const tl = $('trList'); if (tl) tl.scrollTop = tl.scrollHeight;
   }
+  // 4.8.4: drag a panel by its title to anywhere on the left, right or bottom; it snaps into the gap that opens up
+  // (Esc cancels). The order and side are saved like the L · B · R buttons.
+  (function dragPanels() {
+    let drag = null;
+    const cols = () => [['l', $('colL')], ['r', $('colR')], ['b', $('colB')]];
+    const zoneAt = (x, y) => {
+      for (const [side, el] of cols()) { const r = el.getBoundingClientRect(); const pad = side === 'b' ? 30 : 20; if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= Math.max(r.bottom, r.top + 60) + pad) return [side, el]; }
+      // an empty bottom row has no size: the strip above the bottom edge counts as it
+      if (y > innerHeight - 140) return ['b', $('colB')];
+      return null;
+    };
+    function place(x, y) {
+      const z = zoneAt(x, y); drag.slot.remove(); drag.side = null; if (!z) return;
+      const [side, el] = z, horiz = side === 'b';
+      const items = [...el.querySelectorAll(':scope > .pn')].filter(p => p !== drag.el);
+      const before = items.find(p => { const r = p.getBoundingClientRect(); return horiz ? x < r.left + r.width / 2 : y < r.top + r.height / 2; });
+      drag.slot.style.height = horiz ? '' : drag.h + 'px';
+      before ? el.insertBefore(drag.slot, before) : el.appendChild(drag.slot);
+      drag.side = side; drag.before = before?.dataset.panel || null;
+    }
+    document.addEventListener('pointerdown', e => {
+      const h = e.target.closest('.pn > h3'); if (!h || e.button !== 0 || e.target.closest('button, input, select, a')) return;
+      const el = h.parentElement; drag = { el, x0: e.clientX, y0: e.clientY, on: false, id: el.dataset.panel };
+    });
+    document.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (!drag.on) {
+        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+        const r = drag.el.getBoundingClientRect(); drag.on = true; drag.h = r.height; drag.dx = drag.x0 - r.left; drag.dy = drag.y0 - r.top;
+        drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add('pn-ghost'); drag.ghost.style.width = r.width + 'px'; document.body.appendChild(drag.ghost);
+        drag.slot = document.createElement('div'); drag.slot.className = 'pn-slot'; drag.el.classList.add('pn-dragging'); document.body.classList.add('dragging-panel'); SFX.blip();
+      }
+      drag.ghost.style.left = (e.clientX - drag.dx) + 'px'; drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+      place(e.clientX, e.clientY);
+    });
+    const end = ok => {
+      if (!drag) return; const d = drag; drag = null;
+      if (!d.on) return;
+      d.ghost.remove(); d.slot.remove(); d.el.classList.remove('pn-dragging'); document.body.classList.remove('dragging-panel');
+      if (!ok || !d.side) return;
+      const list = layout().map(x => ({ ...x })), me = list.find(x => x.id === d.id); if (!me) return;
+      const rest = list.filter(x => x !== me); me.side = d.side; me.on = true;
+      let i = d.before ? rest.findIndex(x => x.id === d.before) : -1;
+      if (i < 0) { const last = rest.map(x => x.side).lastIndexOf(d.side); i = last < 0 ? rest.length : last + 1; }
+      rest.splice(i, 0, me); SFX.done(); saveLayout(rest);
+    };
+    document.addEventListener('pointerup', () => end(true));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag?.on) { e.stopImmediatePropagation(); end(false); } }, true);
+  })();
   async function saveLayout(list) { const l = await api.command.layout(list); state.data = { ...(state.data || {}), settings: { ...C(), layout: l } }; buildPanels(); }
   function movePanel(id, how) {
     const list = layout().map(x => ({ ...x })), i = list.findIndex(x => x.id === id); if (i < 0) return;
@@ -266,6 +315,16 @@
     card.classList.add('pinned');
   });
 
+  // 4.8.4: how to use it, in one card (press ? or H; it shows by itself the first time)
+  function helpCard() {
+    if (document.querySelector('.card.help')) return;
+    const el = addCard({ title: 'HOW TO USE IT', body: [
+      '- **Talk:** say “Hey Nexus” (or “Hey Paragon”…), or press **Space**. It keeps listening after it answers; say “bye” to stop.',
+      '- **Type:** just start typing, or press ⌨.', '- **Pause / stop talking:** **P**, or the buttons by the mic.',
+      '- **Move panels:** drag a panel by its title and drop it where you want it.', '- **Settings and layout:** **L** · **Sounds:** **M** · **Ambient:** **A** · **Exit:** **Esc**'].join('\n') });
+    el.classList.add('help', 'pinned'); el.querySelector('[data-pin]')?.remove();
+  }
+  if (!state.settings.command?.helpSeen) { setTimeout(helpCard, 2600); api.setSettings({ command: { ...(state.settings.command || {}), helpSeen: true } }).catch(() => {}); }
   // ---------- answer cards (the newest two show; pinned ones stay)
   function addCard({ title, color, body, error, buttons, onButton }) {
     const el = document.createElement('div');
@@ -409,15 +468,17 @@
     if (e.key === 'Escape') return state.editing ? edit(false) : exit();
     if (e.key === 'l' || e.key === 'L') return edit(!state.editing);
     if (e.key === 'm' || e.key === 'M') return toggleSound();
+    if (e.key === '?' || e.key === 'h' || e.key === 'H') return helpCard();   // 4.8.4
     if ((e.key === 'p' || e.key === 'P') && speaker.speaking) return speaker.toggle();
     if (e.key === 'a' || e.key === 'A') return setAmbient(!document.body.classList.contains('ambient'));
     if (e.key === ' ' && !e.repeat) { e.preventDefault(); return dictate(); }
-    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput') && !['l', 'L', 'm', 'M', 'a', 'A', 'p', 'P'].includes(e.key)) { setTyping(true); }
+    if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && $('ccInput') && !['l', 'L', 'm', 'M', 'a', 'A', 'p', 'P', '?', 'h', 'H'].includes(e.key)) { setTyping(true); }
   });
   async function toggleSound() { const c = { ...C(), sounds: C().sounds === false }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; paintSound(); SFX.blip(); }
   $('btnSound').onclick = toggleSound;
   $('btnAmbient').onclick = () => setAmbient(!document.body.classList.contains('ambient'));
   $('btnClose').onclick = () => exit();
+  $('btnHelp').onclick = () => helpCard();
   $('btnEdit').onclick = () => edit(!state.editing);
   // 4.8.2: Settings (the old layout bar): every Command Center setting, the panels and what the phone shows
   const PHONE_NAMES = { system: 'Computer stats', next: 'Next up (reminders)', goals: "This week's goals", streak: 'Streak, cards due, Cirkts', tasks: 'Agent Tasks', mission: 'Mission', music: 'Now playing', chat: 'Transcript' };

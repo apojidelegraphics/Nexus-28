@@ -94,7 +94,7 @@ ok('Flash finishes way early, Lyte in the middle, Neodela almost never early');
   // ---------- version
   assert.ok(require('./_version').atLeast('4.4.4'));
   assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.4.4'));
-  assert.match(R('docs/try/sw.js'), /nexus-try-4\.4\.4/);
+  assert.match(R('docs/try/sw.js'), /nexus-try-4\.(4\.4|[5-9]\.\d|8\.\d)/);
   ok('version 4.4.4');
   console.log(`\n${n} 4.4.4 checks passed`); process.exit(0);   // the tasks above hold timers
 })().catch(e => { console.error(e); process.exit(1); });

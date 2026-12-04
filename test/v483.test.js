@@ -15,9 +15,9 @@ const main = R('main.js');
   const re = WN.wakeRegex(L); assert.ok(re.test('hey paragon')); assert.ok(re.test('Hey Nexus')); assert.ok(!re.test('paragon is great'));
   assert.strictEqual(WN.afterWake('Hey Lyte, what is the weather like', L), 'what is the weather like');
   assert.ok(WN.allWords(L).length <= 40 && !WN.allWords(L).includes('nexus'));
-  const sw = R('native/NexusCore.swift'); assert.match(sw, /func start\(any: Bool = false, names: \[String\] = \[\]\)/); assert.match(sw, /req\.contextualStrings = hints/); assert.match(sw, /emit\(\["event": "wake", "text": text\]\)/);
+  const sw = R('native/NexusCore.swift'); assert.match(sw, /func start\(any: Bool = false, names: \[String\] = \[\]/); assert.match(sw, /req\.contextualStrings = hints/); assert.match(sw, /emit\(\["event": "wake", "text": text\]\)/);
   assert.match(sw, /names: \(msg\["names"\] as\? \[String\]\) \?\? \[\]/);
-  assert.match(main, /helper\.send\(\{ cmd: 'wake_start', any: wakeAny\(\), names \}\)/); assert.match(main, /const list = wakeList\(\), who = WN\.agentFrom\(text, list\);/); assert.match(main, /WN\.wakeRegex\(wakeList\(\)\)\.test\(text\)/);
+  assert.match(main, /helper\.send\(\{ cmd: 'wake_start', any: wakeAny\(\), names(, bare)? \}\)/); assert.match(main, /const list = wakeList\(\), who = WN\.agentFrom\(text, list(, \{ bare: wakeAny\(\) \})?\);/); assert.match(main, /WN\.wakeRegex\(wakeList\(\)(, \{ bare: wakeAny\(\) \})?\)\.test\(text\)/);
   assert.match(R('renderer/settings.js'), /data-wakeagents/);
   ok('"Hey Paragon", "Hey Lyte"… wake Nexus and switch to that agent (sound-alikes, your own agents, Mac helper hints, Windows pattern, a switch in Settings)');
 
@@ -58,7 +58,7 @@ const main = R('main.js');
   ok('N28C Command Center: tap the orb to talk, swipe up to open the chat on the computer, fresh numbers every 15 s, two to a row, music icons');
 
   assert.match(R('renderer/command.css'), /body\.ambient \.cc-center \{ justify-content: center; \}/);
-  assert.ok(require('./_version').atLeast('4.8.3')); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.3/);
+  assert.ok(require('./_version').atLeast('4.8.3')); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
   ok('ambient orb centered; version 4.8.3');
   console.log(`v4.8.3: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exit(1); });
