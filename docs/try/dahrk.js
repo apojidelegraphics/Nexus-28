@@ -18,31 +18,47 @@
   const TRIGGER = /^(?:\/|sudo\s+)?dahrk$/i;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const css = `.dk{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#111;color:#eee;font:15px/1.5 "Courier New",ui-monospace,monospace;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .dk *{box-sizing:border-box}.dk[hidden]{display:none}
-  .dk-head{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #0a0}
-  .dk-head img{width:26px;height:26px;border-radius:6px}.dk-logo{color:#0f0;font-weight:700;font-size:1.1em}
-  .dk-ver{color:#0a0;font-size:.85em;margin-left:auto;text-align:right}.dk-ver b{color:#00ff88;font-weight:400}
-  .dk-x{background:none;border:1px solid #0a0;color:#0a0;border-radius:4px;font:inherit;padding:0 8px;cursor:pointer}.dk-x:hover,.dk-x:focus-visible{color:#00ff88;border-color:#00ff88;outline:none}
-  .dk-out{flex:1;overflow-y:auto;padding:10px;background:rgba(0,0,0,.3);margin-bottom:10px;scrollbar-color:#0a0 transparent}
-  .dk-sys{color:#0a0;font-style:italic}.dk-cmd{color:#0f0}.dk-err{color:#f55}
-  .dk-res{white-space:pre-wrap;word-break:break-word;margin:2px 0 10px}.dk-p{color:#00ff88;margin-right:10px;white-space:nowrap}
-  .dk-tag{display:inline-block;background:rgba(0,255,136,.2);color:#00ff88;padding:0 6px;border-radius:3px;font-size:.75em;margin-left:8px;vertical-align:middle}
-  .dk-line{display:flex;align-items:center}
-  .dk-in{flex:1;min-width:0;background:none;border:0;border-bottom:1px solid #0a0;color:#eee;font:inherit;padding:5px;outline:none}.dk-in:focus{border-bottom-color:#00ff88}
-  .dk-load{color:#0a0;margin-left:10px}.dk-load[hidden]{display:none}
-  .dk-cur::after{content:"▌";color:#00ff88;animation:dkb 1s steps(1) infinite}@keyframes dkb{50%{opacity:0}}
-  @media (max-width:600px){.dk{font-size:13px}.dk-ver span{display:none}}
-  @media (prefers-reduced-motion:reduce){.dk-cur::after{animation:none}}`;
+  // styles.css from the 2025 site, unchanged except scoped to .dk (Test Run already has its own #input, #header…)
+  const css = `.dk{--primary:#0f0;--secondary:#0a0;--background:#111;--text:#eee;--accent:#00ff88;--error:#f55;
+    position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;padding:20px;background-color:var(--background);color:var(--text);font-family:'Courier New',monospace;font-size:16px;line-height:1.5;text-align:left}
+  .dk *{margin:0;padding:0;box-sizing:border-box}.dk[hidden]{display:none}
+  .dk .dk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--secondary)}
+  .dk .dk-logo{color:var(--primary);font-weight:bold;font-size:1.2em}
+  .dk .dk-version{color:var(--secondary);font-size:.9em;display:flex;align-items:center;gap:10px}
+  .dk .dk-x{background:transparent;border:none;color:var(--secondary);font:inherit;cursor:pointer;padding:0 5px}.dk .dk-x:hover,.dk .dk-x:focus-visible{color:var(--accent);outline:none}
+  .dk .dk-output{flex-grow:1;overflow-y:auto;margin-bottom:10px;padding:10px;background-color:rgba(0,0,0,.3)}
+  .dk .prompt{color:var(--accent);margin-right:10px;white-space:nowrap}
+  .dk .input-line{display:flex;align-items:center;margin-bottom:5px}
+  .dk .dk-input{flex-grow:1;min-width:0;background-color:transparent;border:none;border-bottom:1px solid var(--secondary);color:var(--text);font-family:'Courier New',monospace;padding:5px;outline:none;font-size:1em}
+  .dk .dk-input:focus{border-bottom-color:var(--accent)}
+  .dk .command{color:var(--primary);margin-bottom:5px}
+  .dk .response{margin-bottom:10px;white-space:pre-wrap;word-break:break-word}
+  .dk .system-message{color:var(--secondary);font-style:italic}
+  .dk .error{color:var(--error)}
+  .dk .feature-tag{display:inline-block;background-color:rgba(0,255,136,.2);color:var(--accent);padding:2px 6px;border-radius:3px;font-size:.8em;margin-left:10px;vertical-align:middle}
+  .dk .dk-loading{color:var(--secondary);margin-left:10px}.dk .dk-loading[hidden]{display:none}
+  .dk .dk-loading:after{content:'...';animation:dkdots 1.5s steps(5,end) infinite}
+  @keyframes dkdots{0%,20%{content:'.'}40%{content:'..'}60%,100%{content:'...'}}
+  .dk ::-webkit-scrollbar{width:8px}.dk ::-webkit-scrollbar-track{background:rgba(0,0,0,.1)}.dk ::-webkit-scrollbar-thumb{background:var(--secondary);border-radius:4px}.dk ::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+  .dk .response-container{position:relative;margin-bottom:15px;padding-right:30px}
+  .dk .copy-btn{position:absolute;right:0;top:0;background:transparent;border:none;color:var(--accent);cursor:pointer;font-size:1em;padding:0 5px;opacity:.5;transition:opacity .2s}
+  .dk .copy-btn:hover,.dk .copy-btn:focus-visible{opacity:1;outline:none}
+  @media (prefers-reduced-motion:reduce){.dk .dk-loading:after{animation:none}}
+  @media (max-width:600px){.dk{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));font-size:14px}.dk .dk-version span{display:none}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  let el, out, input, load, left, busy = null, hist = [], cmds = [], ci = -1, opened = false;
+  let el, out, input, load, left, saved = null, busy = null, hist = [], cmds = [], ci = -1, opened = false;
   const who = () => String(S.me?.name || S.user?.user_metadata?.name || (S.guest ? 'guest' : 'user')).replace(/\s+/g, '').slice(0, 24) || 'user';
   const scroll = () => { out.scrollTop = out.scrollHeight; };
   const add = (cls, html) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; out.appendChild(d); scroll(); return d; };
-  const sys = t => add('dk-sys', esc(t));
-  const err = t => add('dk-err', `<span class="dk-p">nexus@error:~$</span>${esc(t)}`);
-  const res = (t, tag) => add('dk-res', `<span class="dk-p">nexus@dahrk:~$</span><span class="dk-t">${esc(t)}</span>${tag ? `<span class="dk-tag">${esc(tag)}</span>` : ''}`);
+  const sys = t => add('system-message', esc(t));
+  const err = t => add('error', `<span class="prompt">nexus@error:~$</span> ${esc(t)}`);
+  function res(t, tag) {   // addResponse: the answer, its feature tag and a 📋 copy button
+    const box = add('response-container', `<div class="response"><span class="prompt">nexus@dahrk:~$</span> <span class="dk-t">${esc(t)}</span>${tag ? ` <span class="feature-tag">${esc(tag)}</span>` : ''}</div><button class="copy-btn" title="Copy to clipboard" aria-label="Copy">📋</button>`);
+    const b = box.querySelector('.copy-btn');
+    b.onclick = () => navigator.clipboard.writeText(box.querySelector('.dk-t').textContent).then(() => { b.textContent = '✓'; }, () => { b.textContent = '✗'; }).finally(() => setTimeout(() => { b.textContent = '📋'; }, 2000));
+    return box;
+  }
   const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
 
   // ---------- maintenance (S.maint is refreshed by try.js every minute)
@@ -56,7 +72,7 @@
     if (typeof S.leftToday === 'number') return S.leftToday;
     return S.usage ? Math.max(0, S.usage.daily - S.usage.today) : null;
   }
-  function paintLeft() { const n = leftToday(); left.innerHTML = n === Infinity ? '<b>∞</b> answers' : n == null ? '' : `<b>${n}</b> answer${n === 1 ? '' : 's'} left today`; }
+  function paintLeft() { const n = leftToday(); left.textContent = n === Infinity ? '· ∞' : n == null ? '' : `· ${n} left today`; }
 
   function system() {
     return `You are Nexus.AI -1.9 Dahrk, the original 2025 Nexus from Apoji Delegraphics, running in its old green-on-black "Quantum Terminal" (powered by the Lentintity supercomputer). You've been brought back as a hidden easter egg inside Nexus '28 Test Run.
@@ -69,7 +85,7 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
     if (busy) return;
     const d = down(); if (d) return err(d);
     hist.push({ role: 'user', content: text.slice(0, 4000) });
-    const line = res('', tag), body = line.querySelector('.dk-t'); body.classList.add('dk-cur');
+    const line = res('', tag), body = line.querySelector('.dk-t'); 
     busy = new AbortController(); load.hidden = false;
     try {
       const { data } = await T.sb.auth.getSession();
@@ -97,7 +113,7 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
       hist.pop(); line.remove();
       if (e.name === 'AbortError') sys('[SYSTEM] Interrupted.'); else err(e.message);
       if (e.code === 'guest_limit' && S.guest) sys('[SYSTEM] Type "exit" and make a free account to keep going.');
-    } finally { body.classList.remove('dk-cur'); busy = null; load.hidden = true; paintLeft(); input.focus(); }
+    } finally { busy = null; load.hidden = true; paintLeft(); input.focus(); }
   }
 
   // ---------- the old commands, trimmed down
@@ -113,7 +129,7 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
   function run(raw) {
     const c = raw.trim(); if (!c) return;
     cmds.push(c); cmds = cmds.slice(-50); ci = -1;
-    add('dk-cmd', `<span class="dk-p">${esc(who())}@nexus:~$</span>${esc(c)}`);
+    add('command', `<span class="prompt">${esc(who())}@nexus:~$</span> ${esc(c)}`);
     const lc = c.toLowerCase(), [w, ...rest] = c.split(/\s+/), arg = rest.join(' ');
     switch (w.toLowerCase()) {
       case 'help': return res('Available commands:\n' + HELP.map(([k, d]) => `  ${k.padEnd(16)} ${d}`).join('\n'), 'System');
@@ -135,9 +151,9 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
   function build() {
     el = document.createElement('div'); el.className = 'dk'; el.hidden = true;
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Nexus.AI -1.9 Dahrk terminal');
-    el.innerHTML = `<div class="dk-head"><img src="dahrk.png" alt=""><div class="dk-logo">Nexus.AI -1.9 Dahrk</div><div class="dk-ver"><span>Quantum-Powered by Lentintity</span><br><small id="dkLeft"></small></div><button class="dk-x" id="dkX" title="Exit (Esc)" aria-label="Exit">✕</button></div>
-      <div class="dk-out" id="dkOut" role="log" aria-live="polite"></div>
-      <div class="dk-line"><label class="dk-p" for="dkIn" id="dkP"></label><input class="dk-in" id="dkIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="4000"><span class="dk-load" id="dkLoad" hidden>...</span></div>`;
+    el.innerHTML = `<div class="dk-header"><div class="dk-logo">Nexus.AI -1.9 Dahrk</div><div class="dk-version"><span>Quantum-Powered by Lentintity</span><small id="dkLeft"></small><button class="dk-x" id="dkX" title="Exit (Esc)" aria-label="Exit">✕</button></div></div>
+      <div class="dk-output" id="dkOut" role="log" aria-live="polite"></div>
+      <div class="input-line"><label class="prompt" for="dkIn" id="dkP"></label><input class="dk-input" id="dkIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" maxlength="4000"><div class="dk-loading" id="dkLoad" hidden></div></div>`;
     document.body.appendChild(el);
     out = el.querySelector('#dkOut'); input = el.querySelector('#dkIn'); load = el.querySelector('#dkLoad'); left = el.querySelector('#dkLeft');
     el.querySelector('#dkX').onclick = close;
@@ -154,6 +170,8 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
   async function open() {
     if (!el) build();
     el.querySelector('#dkP').textContent = `${who()}@nexus:~$`;
+    if (!saved) saved = { title: document.title, icon: document.querySelector('link[rel="icon"]')?.href };
+    document.title = 'Nexus.AI -1.9 Dahrk | Quantum Terminal'; document.querySelector('link[rel="icon"]')?.setAttribute('href', 'dahrk.png');
     el.hidden = false; document.body.style.overflow = 'hidden'; input.focus(); paintLeft();
     if (opened) return; opened = true;
     for (const t of ['[SYSTEM] Initializing quantum terminal interface...', '[SYSTEM] Connecting to Lentintity supercomputer...', '[SYSTEM] Establishing QNCN (Quantum Nexus Computing Network)...']) { sys(t); await wait(420); }
@@ -161,7 +179,7 @@ Answer in plain text only: no Markdown headings, tables or bold. Keep it short, 
     if (d) { err(d); sys('[SYSTEM] QNCN offline. Commands still work; answers are paused.'); }
     else res(`Quantum initialization complete. Welcome, ${who()}. Type "help" for commands.`, 'System');
   }
-  function close() { if (!el) return; if (busy) busy.abort(); el.hidden = true; document.body.style.overflow = ''; document.getElementById('input')?.focus(); }
+  function close() { if (!el) return; if (busy) busy.abort(); el.hidden = true; document.body.style.overflow = ''; if (saved) { document.title = saved.title; if (saved.icon) document.querySelector('link[rel="icon"]')?.setAttribute('href', saved.icon); saved = null; } document.getElementById('input')?.focus(); }
 
   // ---------- the ways in: type "dahrk", or tap the brand 5 times
   const X = window.TRX || (window.TRX = {});
