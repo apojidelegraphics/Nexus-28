@@ -62,14 +62,19 @@ app.whenReady().then(async () => {
   let woke = null;
   for (let i = 0; i < 60; i++) { await wait(200); woke = await js(`document.querySelectorAll('#cards .card').length >= 1 && (document.getElementById('trList')?.textContent || '')`); if (woke && /code word again[\s\S]*ORBIT/.test(woke)) break; }
   const quickShown = !!BrowserWindow.getAllWindows().find(x => !x.isDestroyed() && /quick\.html/.test(x.webContents.getURL()) && x.isVisible());
-  const fz = await js(`+getComputedStyle(document.documentElement).getPropertyValue('--pz') || 0`);
+  // 4.8.2: answer cards stay inside the middle (they used to run over the bottom panels)
+  const fz = await js(`(() => { const c = document.querySelector('.cc-center').getBoundingClientRect(), k = document.querySelector('#cards .card')?.getBoundingClientRect(); return k ? (k.bottom <= c.bottom + 1 ? 1 : 0) : 1; })()`);
   // layout: hide the news panel → saved in settings
   await js(`document.querySelector('[data-panel="news"] [data-hide]').click()`); await wait(700);
   const saved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.layout || []).find(x => x.id === 'news'))`);
-  const hiddenNow = await js(`!document.querySelector('[data-panel="news"]') && /Apoji News/.test(document.getElementById('hiddenList').textContent)`);
+  const hiddenNow = await js(`!document.querySelector('[data-panel="news"]')`);
   // edit mode + an answer card + ambient
   await js(`document.getElementById('btnEdit').click()`); await wait(400);
-  const editing = await js(`document.body.classList.contains('editing') && !document.getElementById('editBar').hidden && document.getElementById('edDisplay').options.length >= 3`);
+  const editing = await js(`document.body.classList.contains('editing') && !document.getElementById('editBar').hidden && document.getElementById('edDisplay').options.length >= 3
+    && document.querySelectorAll('#edPanels .pl').length === 10 && document.querySelectorAll('#edPhone .pl').length === 8 && !document.querySelector('[data-pshow="news"]').checked && document.getElementById('btnEdit').textContent === 'SETTINGS'`);
+  // 4.8.2: settings in the Command Center: turn off the phone's music panel; it's saved for N28C
+  await js(`(() => { const c = document.querySelector('[data-phshow="music"]'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); })()`); await wait(500);
+  const phoneSaved = await hud.webContents.executeJavaScript(`window.nexus.init().then(b => (b.settings.command.phone || []).find(x => x.id === 'music'))`);
   if (process.env.SHOT) fs.writeFileSync(path.join(process.env.SHOT, 'command-edit.png'), (await w.capturePage()).toPNG());
   // 4.8.1: changing the look reopens a new full-screen window (it used to come back half off the screen)
   await js(`document.getElementById('edStyle').value = 'glass'; document.getElementById('edStyle').dispatchEvent(new Event('change'))`);
@@ -89,9 +94,9 @@ app.whenReady().then(async () => {
   await wait(900);
   const hudBack = hud.isVisible();
   const closed = !find(/command\.html/);
-  const out = { voiceFirst, typing, woke: /ORBIT/.test(woke || ''), quickShown, fz, reopened, glass, hudHidden, hudBack, sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
+  const out = { phoneSaved, voiceFirst, typing, woke: /ORBIT/.test(woke || ''), quickShown, fz, reopened, glass, hudHidden, hudBack, sawScan, chat, booting, look, saved, hiddenNow, editing, ambient, closed, full: Math.abs(bounds.width - disp.width) <= 2 && Math.abs(bounds.height - disp.height) <= 2, errs };
   console.log('CCSMOKE', JSON.stringify(out));
-  if (!voiceFirst || !typing || !out.woke || quickShown || !(fz >= .75 && fz <= 1.4) || !reopened || !glass || !hudHidden || !hudBack || !sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
+  if (!phoneSaved || phoneSaved.on !== false || !voiceFirst || !typing || !out.woke || quickShown || fz !== 1 || !reopened || !glass || !hudHidden || !hudBack || !sawScan || !/ORBIT/.test(chat?.card || '') || !/code word/.test(chat?.tr || '') || chat.scan || !booting || !look.bootGone || look.panels.length < 9 || !/\d/.test(look.clock) || !/%/.test(look.cpu) || look.goals !== 2 || !look.rem || !look.agent || !(look.orbW > 100)
     || !saved || saved.on !== false || !hiddenNow || !editing || !ambient || !closed || !out.full || errs.length) return fail('checks', out);
   console.log('CCSMOKE OK'); app.exit(0);
 });

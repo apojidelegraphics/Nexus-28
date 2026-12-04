@@ -20,7 +20,7 @@
       <span class="cc-ver" id="ver"></span>
       <span class="sp"></span>
       <span class="cc-net" id="netChip"><i></i><span>ONLINE</span></span>
-      <button class="cc-btn" id="btnEdit" title="Edit the layout (L)">LAYOUT</button>
+      <button class="cc-btn" id="btnEdit" title="Settings and layout (L)">SETTINGS</button>
       <button class="cc-btn" id="btnSound" title="Sounds on/off (M)">SOUND</button>
       <button class="cc-btn" id="btnAmbient" title="Ambient mode (A)">AMBIENT</button>
       <button class="cc-btn x" id="btnClose" title="Exit (Esc)">EXIT ✕</button>
@@ -41,15 +41,26 @@
 
     <div class="cc-ambient" id="ambientClock" hidden><b id="ambTime"></b><span id="ambDate"></span></div>
 
-    <div class="cc-edit" id="editBar" hidden>
-      <b>LAYOUT</b><span>Move panels with L · B · R and ↑, hide them with ✕, bring hidden ones back here:</span>
-      <span id="hiddenList"></span>
-      <span class="sp"></span>
-      <label>Style <select id="edStyle"><option value="solid">Solid</option><option value="glass">See-through</option></select></label>
-      <label>Screen <select id="edDisplay"></select></label>
-      <button class="cc-btn" id="edReset">RESET</button>
-      <button class="cc-btn on" id="edDone">DONE</button>
-    </div>
+    <!-- 4.8.2: the layout bar became Settings: everything from Settings → General → Command Center, plus panels and the phone -->
+    <aside class="cc-set" id="editBar" hidden>
+      <div class="cs-h"><b>SETTINGS</b><span class="sp"></span><button class="cc-btn on" id="edDone">DONE</button></div>
+      <section><h4>Look</h4>
+        <label class="row">Style <select id="edStyle"><option value="solid">Solid (a dark screen)</option><option value="glass">See-through</option></select></label>
+        <label class="row">Screen <select id="edDisplay"></select></label>
+        <small>Style and screen reopen the Command Center.</small></section>
+      <section><h4>Voice</h4>
+        <label class="chk"><input type="checkbox" data-cs="converse"> Keep the conversation going after an answer (say “that's all” to stop)</label>
+        <label class="chk"><input type="checkbox" data-cs="bootVoice"> Say hello when it opens</label></section>
+      <section><h4>Effects</h4>
+        <label class="chk"><input type="checkbox" data-cs="boot"> Boot sequence</label>
+        <label class="chk"><input type="checkbox" data-cs="scan"> Scanning effect while an agent uses a tool</label>
+        <label class="chk"><input type="checkbox" data-cs="sounds"> Sounds</label>
+        <label class="row">Volume <input type="range" id="edVolume" min="0" max="100" step="5"></label>
+        <label class="chk"><input type="checkbox" data-cs="ambient"> Ambient mode after <select id="edAmbientMin"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="30">30</option></select> idle minutes</label></section>
+      <section><h4>Panels</h4><small>Show or hide each one and pick where it goes. You can also use the L · B · R ↑ ✕ buttons on the panels while this is open.</small>
+        <div id="edPanels"></div><button class="cc-btn" id="edReset">RESET LAYOUT</button></section>
+      <section><h4>On your phone (N28C)</h4><small>What N28C's Command Center (◉) shows, top to bottom.</small><div id="edPhone"></div></section>
+    </aside>
 
     <div class="cc-boot" id="boot" hidden>
       <div class="cc-boot-in"><div class="cc-boot-hex"></div><pre id="bootLog"></pre><small>Click or press any key to skip</small></div>

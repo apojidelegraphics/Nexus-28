@@ -88,7 +88,7 @@ async function loadSync(keys) {
   const { data, error } = await sb.from('companion_sync').select('key,data,updated_at').in('key', keys);
   if (error) { if (/companion_sync/.test(error.message)) S.syncMissing = true; return; }
   for (const r of data) {
-    if (r.key === 'status') { S.status = r.data; applyTheme(r.data?.theme); }
+    if (r.key === 'status') { S.status = r.data; applyTheme(r.data?.theme); followComputerAgent(r.data, Date.parse(r.updated_at) || 0); }
     else if (r.key === 'chats') S.chats = r.data; else if (r.key === 'study') { S.study = applyQueued(r.data); try { store.set('studyCache', r.data); } catch {} }
     else if (r.key === 'outbox') S.outbox = r.data?.items || [];
     else if (r.key === 'direct') setDirect(r.data);
@@ -449,6 +449,16 @@ const autosize = () => { $('q').style.height = 'auto'; $('q').style.height = Mat
 $('q').addEventListener('input', autosize);
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|iPhone|Android/.test(navigator.userAgent)) { e.preventDefault(); send(); } });
 // Agent picker (all agents, including classic models)
+// 4.8.2: the agent you use on your computer carries over to N28C while the computer is on (a fresh status). When it's off,
+// N28C keeps the last agent it had (the one carried over, or the one you picked here). Picking one here sticks until you
+// switch agents on the computer again.
+function followComputerAgent(st, at) {
+  const cur = st?.current?.agent; if (!cur || Date.now() - at > 300e3) return;
+  if (cur === store.get('agentFromComputer', '') && S.agent) return;   // the computer hasn't switched since we last followed it
+  if (!agents().some(a => a.id === cur)) return;
+  store.set('agentFromComputer', cur);
+  if (S.agent !== cur) { S.agent = cur; store.set('agent', cur); try { paintHeader(); renderFeats(); } catch { /* not drawn yet */ } }
+}
 function pickAgent(onPick) {
   const beta = agents().filter(a => a.apex), core = agents().filter(a => !a.legacy && !a.apex), legacy = agents().filter(a => a.legacy);
   const row = a => `<button class="opt ${a.id === S.agent ? 'on' : ''}" data-a="${esc(a.id)}"><i style="background:${esc(a.color)}"></i><b>${esc(short(a.name))}</b><small>${a.apex ? 'APEX · BETA' : a.agentic ? 'AGENT' : esc(a.tag || '')}</small></button>`;

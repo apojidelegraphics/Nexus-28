@@ -18,6 +18,18 @@ const PANELS = [
   { id: 'news', name: 'Apoji News ticker', side: 'b' }
 ];
 const IDS = PANELS.map(p => p.id);
+// 4.8.2: what N28C's Command Center shows (chosen in the desktop Command Center → Settings → On your phone)
+const PHONE_PANELS = [
+  { id: 'system', name: 'Computer stats' }, { id: 'next', name: 'Next up (reminders)' }, { id: 'goals', name: 'This week\'s goals' }, { id: 'streak', name: 'Streak, cards due, Cirkts' },
+  { id: 'tasks', name: 'Agent Tasks' }, { id: 'mission', name: 'Mission' }, { id: 'music', name: 'Now playing' }, { id: 'chat', name: 'Transcript' }
+];
+const PHONE_IDS = PHONE_PANELS.map(p => p.id);
+function cleanPhone(list) {
+  const seen = new Set(), out = [];
+  for (const x of Array.isArray(list) ? list : []) { if (!x || !PHONE_IDS.includes(x.id) || seen.has(x.id)) continue; seen.add(x.id); out.push({ id: x.id, on: x.on !== false }); }
+  for (const p of PHONE_PANELS) if (!seen.has(p.id)) out.push({ id: p.id, on: true });
+  return out;
+}
 const DEFAULTS = {
   style: 'solid',          // 'solid' (a dark screen) or 'glass' (see-through, your desktop shows behind it)
   display: 'primary',      // 'primary', 'cursor' (the screen your mouse is on) or a display id
@@ -26,7 +38,9 @@ const DEFAULTS = {
   sounds: true, volume: 40,
   ambient: true, ambientMin: 3,   // dim to a calm clock-and-orb screen after this many idle minutes
   scan: true,              // the scanning sweep while an agent uses a tool
-  layout: PANELS.map(p => ({ id: p.id, side: p.side, on: true }))
+  converse: true,          // 4.8.2: after an answer, keep listening for a follow-up (like Hey Nexus's conversation mode)
+  layout: PANELS.map(p => ({ id: p.id, side: p.side, on: true })),
+  phone: PHONE_PANELS.map(p => ({ id: p.id, on: true }))
 };
 const clamp = (n, a, b, d) => { n = +n; return Number.isFinite(n) ? Math.max(a, Math.min(b, Math.round(n))) : d; };
 
@@ -47,8 +61,8 @@ function clean(c = {}) {
     boot: c.boot !== false, bootVoice: c.bootVoice !== false,
     sounds: c.sounds !== false, volume: clamp(c.volume, 0, 100, DEFAULTS.volume),
     ambient: c.ambient !== false, ambientMin: clamp(c.ambientMin, 1, 60, DEFAULTS.ambientMin),
-    scan: c.scan !== false,
-    layout: cleanLayout(c.layout)
+    scan: c.scan !== false, converse: c.converse !== false,
+    layout: cleanLayout(c.layout), phone: cleanPhone(c.phone)
   };
 }
 
@@ -137,4 +151,4 @@ const newsView = list => (Array.isArray(list) ? list : []).slice(0, 8).map(n => 
 const calView = (events, now = Date.now()) => (Array.isArray(events) ? events : []).map(e => ({ title: String(e.title || 'Event').slice(0, 80), start: (+e.start || 0) * 1000, end: (+e.end || 0) * 1000, allDay: !!e.allDay, cal: String(e.calendar || '').slice(0, 30) }))
   .filter(e => e.end > now || e.allDay).sort((a, b) => a.start - b.start).slice(0, 6);
 
-module.exports = { PANELS, DEFAULTS, clean, cleanLayout, createSys, parsePmset, parseThermal, shortTask, missionView, homeView, newsView, calView };
+module.exports = { PANELS, PHONE_PANELS, cleanPhone, DEFAULTS, clean, cleanLayout, createSys, parsePmset, parseThermal, shortTask, missionView, homeView, newsView, calView };

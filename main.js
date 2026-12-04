@@ -1115,7 +1115,7 @@ function applySettings(patch) {
   if (patch.media !== undefined) patch = { ...patch, media: { nowPlaying: patch.media?.nowPlaying !== false, appleMusic: !!patch.media?.appleMusic } };   // 4.2.0 Media connectors
   if (patch.glass !== undefined) { patch = { ...patch, glass: Math.max(0, Math.min(85, Math.round(+patch.glass || 0))) }; setTimeout(applyGlass, 0); }   // 4.0.4 see-through (4.0.6: up to 85%)
   if (patch.glassOn !== undefined || patch.frost !== undefined) { patch = { ...patch, ...(patch.glassOn !== undefined ? { glassOn: !!patch.glassOn } : {}), ...(patch.frost !== undefined ? { frost: !!patch.frost } : {}) }; setTimeout(applyGlass, 0); }
-  if (patch.command !== undefined) patch = { ...patch, command: require('./src/command').clean(patch.command) };   // 4.8.0
+  if (patch.command !== undefined) { patch = { ...patch, command: require('./src/command').clean(patch.command) }; setTimeout(() => companion?.mark('status'), 0); }   // 4.8.0 (4.8.2: the phone's panels follow)
   if (patch.orbStyle !== undefined) patch = { ...patch, orbStyle: patch.orbStyle === 'classic' ? 'classic' : 'detailed' };
   if (patch.orbSkin !== undefined && !orbSkinOk(patch.orbSkin)) { const { orbSkin, ...rest } = patch; patch = rest; }
   if (patch.theme !== undefined && !shopThemeOk(patch.theme)) { const { theme, ...rest } = patch; patch = rest; }   // 4.0 app themes from the shop
@@ -3613,7 +3613,7 @@ function phoneExtra() {
   const live = ms && missionSteps.id === ms.id ? { id: ms.id, status: ms.status, steps: missionSteps.list.slice(-12) } : null;
   const spaces = convos.summary().spaces || [];
   let report = null; try { report = weeklyReport(); } catch (e) { log('report', e.message); }
-  return { approvals, missionLive: live, brief: dailyBriefCard(), report, cc: cmdLiveFor(),   // 4.8.1 N28C command center
+  return { approvals, missionLive: live, brief: dailyBriefCard(), report, cc: { ...(cmdLiveFor() || {}), layout: cmdSettings().phone },   // 4.8.1 N28C command center (4.8.2: + which panels, chosen on the computer)
     spacesLive: spaces.filter(x => !x.builtin).slice(0, 8).map(x => spaceLive(x.id)).filter(Boolean),   // 4.3.1: your own Spaces (not Routines, Missions, Phone)
     focus: (() => { const f = focus.state(); return f.on ? { phase: f.phase, task: f.task || '', left: f.left, endsAt: f.endsAt, paused: f.paused, block: f.block, blocks: f.blocks, minutes: f.minutes } : null; })(),   // 4.3.1 Focus timer in N28C
     remote: { on: !!ph.remote, peek: !!ph.peek, platform: process.platform },
@@ -4520,6 +4520,9 @@ ipcMain.handle('quickchat:resize', (_e, h) => {
   return true;
 });
 // 3.12: Quick Chat is dragged by its header in script (the OS drag region kept getting reset while a chat was open)
+// 4.8.2 (Windows): Settings is moved by its title bar in script, because Windows stopped honoring the drag region while the
+// Cirkts shop's "Make your own" editor was open
+ipcMain.on('hud:move', (_e, { dx, dy } = {}) => { if (!hud || hud.isDestroyed() || !Number.isFinite(dx) || !Number.isFinite(dy) || hud.isMaximized?.()) return; const [x, y] = hud.getPosition(); hud.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.on('quickchat:move', (_e, { dx, dy } = {}) => { if (!quickChat || !Number.isFinite(dx) || !Number.isFinite(dy)) return; const [x, y] = quickChat.getPosition(); quickChat.setPosition(Math.round(x + dx), Math.round(y + dy)); });
 ipcMain.handle('quickchat:hide', () => { quickChat?.hide(); return true; });
 // 3.11: one button that copies what's needed to fix voice / the highlight orb on someone else's computer

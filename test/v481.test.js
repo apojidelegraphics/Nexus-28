@@ -16,8 +16,7 @@ const main = R('main.js'), js = R('renderer/command.js'), css = R('renderer/comm
   ok('Hey Nexus: always on while the Command Center is open, goes there (not Quick Ask), "Hey Nexus, question" in one go; voice-first bar with ⌨');
 
   // ---------- layout + reopen
-  assert.match(js, /function fitPanels\(\)/); assert.match(js, /new ResizeObserver\(fitSoon\)/); assert.match(css, /\.cc-col > \.pn \{ zoom: var\(--pz, 1\); \}/); assert.match(css, /justify-content: space-between/);
-  assert.match(css, /\.cc-edit \{ position: fixed; left: 50%; top: 58px;/); assert.match(js, /const n = pts\.length - 1;/);
+  assert.match(js, /const n = pts\.length - 1;/);   // 4.8.2 took the panel growing back out (see v482)
   assert.match(main, /function reopenCommand\(\)/); assert.match(main, /w\.once\('closed', \(\) => \{ setTimeout\(\(\) => \{ cmdReopening = false; openCommand\(\{ boot: false, reopen: true \}\)/);
   assert.match(js, /api\.command\.reopen\(\)/); assert.doesNotMatch(js, /await api\.command\.close\(\); api\.command\.open/);
   assert.match(main, /if \(commandWin === w\) \{ commandWin = null;/); assert.match(main, /setTimeout\(fit, 250\)/); assert.match(main, /vibrancy: 'fullscreen-ui'/);
@@ -42,7 +41,7 @@ const main = R('main.js'), js = R('renderer/command.js'), css = R('renderer/comm
   const n48 = R('docs/companion/n48.js'), app = R('docs/companion/app.js'); new vm.Script(n48);
   assert.match(app, /const online = \(\) => S\.direct\.ok \|\| Date\.now\(\) - S\.lastSeen < 300e3;/); assert.match(app, /const devFresh = d => Date\.now\(\) - d\.seen < 300e3;/);
   assert.match(n48, /function isOn\(\)/); for (const t of ['SYSTEM', 'NEXT UP', 'THIS WEEK', 'STREAK', 'AGENT TASKS', 'MISSION', 'NOW PLAYING', 'TRANSCRIPT']) assert.ok(n48.includes(`<h5>${t}`), t);
-  assert.match(main, /cc: cmdLiveFor\(\)/); assert.match(main, /function cmdLiveFor\(\)/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.1/);
+  assert.match(main, /cc: \{ \.\.\.\(cmdLiveFor\(\)/); assert.match(main, /function cmdLiveFor\(\)/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
   ok('N28C command center: system, weather, next up, goals, streak, tasks, mission, music, chat; "online" matches the header, 5-minute grace');
 
   // ---------- stability

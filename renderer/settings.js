@@ -21,6 +21,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       $('settings').hidden = false;
       if (tab === 'routines') { $('settings').hidden = true; return openRoutines(); }   // routines moved to their own panel (bottom bar)
       { const ax = document.querySelector('#tabs [data-tab="axiom"]'); if (ax) ax.hidden = !(ctx.personas || []).some(p => p.apex); if (ax?.hidden && (tab === 'axiom' || current === 'axiom')) { tab = 'providers'; current = 'providers'; } }
+      if (tab === 'skins') { shopKind = 'skin'; tab = 'shop'; anchor = null; }   // 4.8.2: orb style + skins
       if (tab === 'themes' || (tab === 'general' && anchor === 'themeEditor')) { window._teOpen = anchor === 'themeEditor'; shopKind = 'theme'; tab = 'shop'; anchor = null; }   // 4.0.6: themes moved to the shop
       const jump = ACC_ALIAS[tab]; if (jump) tab = 'account';   // 4.0.1: Profile & Cirkts and Stats are sections of the account page now
       switchTab(TABS.includes(tab) ? tab : current);
@@ -81,7 +82,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['themes', 'App themes & see-through window', 'theme colors dark light custom accent see-through see through transparent clear glass frosted blur editor'], ['general', 'Keyboard shortcuts', 'hotkey shortcut keys quick ask quick chat'], ['general', 'Feedback', 'feedback bug report idea github email'],
       ['general', 'Updates', 'update version release'], ['general', 'Crash reports', 'crash report error bug send apoji team privacy'],
       ['@tasks', 'Agent Tasks and Hand-off Delegation', 'agent tasks task window timer hand-off handoff delegation auto'], ['@hacker', 'Nexus Terminal', 'terminal hacker typer hack ports matrix geek'], ['@command', 'Command Center (fullscreen)', 'command center centre fullscreen full screen jarvis hud mission display orb panels dashboard'],
-      ['general', 'Orb style (Detailed or Classic)', 'orb style detailed classic simple rings particles signature agent orb skin look'], ['general', 'Command Center', 'command center fullscreen jarvis boot sound ambient scan layout panels display screen see-through'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
+      ['skins', 'Orb style (Detailed or Classic) and signature orbs', 'orb style detailed classic simple rings particles signature agent orb skin look'], ['general', 'Command Center', 'command center fullscreen jarvis boot sound ambient scan layout panels display screen see-through'], ['@news', 'Apoji News', 'news apoji articles follow saved stories updates gladius'],
       ['activity', 'Activity log', 'activity log history'], ['activity', 'Rollback', 'undo rollback revert'],
       ['axiom', 'Axiom', 'axiom apex kits dossier threat briefing operations sentinel'],
       ['training', 'Help train Nexus', 'training data share chats consent model learn'], ['training', 'Your own rules', 'rules instructions always never custom preferences how to answer'],
@@ -92,7 +93,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['subscription', 'People in your plan', 'invite add people members seats share plan remove'], ['subscription', 'Paragon on the Nexus key', 'paragon axiom premium key tasks a day pro max'], ['subscription', 'Where your data lives', 'local connection data folder storage move documents hls private']
     ];
     const ACTIONS = { '@tasks': () => api.agentTasks?.open(), '@hacker': () => api.hacker?.open(), '@command': () => api.command?.open(), '@news': () => document.querySelector('[data-act="news"]')?.click() };   // 4.7.0: things that open their own window
-    const TAB_NAME = t => ACTIONS[t] ? 'Opens its own window' : document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
+    const TAB_NAME = t => ACTIONS[t] ? 'Opens its own window' : t === 'skins' ? 'Cirkts shop · Orb skins' : document.querySelector(`#tabs [data-tab="${t}"]`)?.textContent.trim() || t;
     function searchSettings(q) {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean), hits = [], seen = new Set();
       const ok = t => !!ACTIONS[t] || !document.querySelector(`#tabs [data-tab="${t}"]`)?.hidden;
@@ -153,16 +154,8 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
 
     // 4.7.0: crash reports on/off (Settings → General)
     // 4.8.0 Orb style, signature orbs and the Command Center
-    let orbPrev = null;
     function paintJarvis() {
       const st = ctx.settings || {}, c = st.command || {};
-      document.querySelectorAll('input[name="orbStyle"]').forEach(r => { r.checked = r.value === (st.orbStyle === 'classic' ? 'classic' : 'detailed'); });
-      if ($('sigOrbs')) $('sigOrbs').checked = !!st.signatureOrbs;
-      if ($('orbPreview') && window.NexusOrb) {
-        const p = (ctx.personas || []).find(x => x.id === st.activePersona) || (ctx.personas || [])[0] || {};
-        if (!orbPrev) orbPrev = window.NexusOrb.create($('orbPreview'), { color: p.color || '#3dffa0', skin: window.NexusOrb.skinFor(p, st, true), detail: st.orbStyle !== 'classic', label: p.handle || '' });
-        else { orbPrev.setColor(p.color || '#3dffa0'); orbPrev.setSkin(window.NexusOrb.skinFor(p, st, true)); orbPrev.setDetail(st.orbStyle !== 'classic'); }
-      }
       if ($('ccStyle')) $('ccStyle').value = c.style === 'glass' ? 'glass' : 'solid';
       document.querySelectorAll('[data-cc]').forEach(el => { el.checked = c[el.dataset.cc] !== false; });
       if ($('ccAmbientMin')) $('ccAmbientMin').value = String(c.ambientMin || 3);
@@ -172,8 +165,11 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         $('ccDisplay').value = c.display || 'primary'; }).catch(() => {});
     }
     const saveCc = patch => save({ command: { ...(ctx.settings.command || {}), ...patch } });
-    document.querySelectorAll('input[name="orbStyle"]').forEach(r => r.addEventListener('change', async () => { await save({ orbStyle: r.value }); paintJarvis(); ctx.onAgentChange?.(); }));
-    $('sigOrbs')?.addEventListener('change', async e => { await save({ signatureOrbs: e.target.checked }); paintJarvis(); ctx.onAgentChange?.(); });
+    // 4.8.2: the Orb box lives in the Cirkts shop's orb skins now (drawn with the shop, so these listen on the document)
+    document.addEventListener('change', async e => {
+      if (e.target.name === 'orbStyle') { await save({ orbStyle: e.target.value }); ctx.onAgentChange?.(); }
+      else if (e.target.id === 'sigOrbs') { await save({ signatureOrbs: e.target.checked }); ctx.onAgentChange?.(); }
+    });
     $('ccStyle')?.addEventListener('change', e => saveCc({ style: e.target.value }));
     $('ccDisplay')?.addEventListener('change', e => saveCc({ display: e.target.value }));
     $('ccAmbientMin')?.addEventListener('change', e => saveCc({ ambientMin: +e.target.value }));
@@ -2395,6 +2391,11 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
           ${['frame', 'pframe', 'effect'].includes(shopKind) && cz.mine ? mineHtml(NC, shopKind, eq) : ''}
           ${shopKind === 'banner' && isOwned(cz.catalog.find(x => x.id === 'banner:custom') || {}) ? `<div class="pf-custom"><b>Your own image</b><span class="note">A wide picture or GIF, up to 2 MB. It's cropped to fit the top of your card.</span><div class="row"><button class="ghost-btn primary" id="pfBanPick">${eq.banner_url ? 'Change image' : 'Upload an image'}</button>${eq.banner_url ? '<button class="link-btn danger" id="pfBanRm">Remove</button>' : ''}<input type="file" id="pfBanFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div></div>` : ''}
           ${shopKind === 'ptheme' && isOwned(cz.catalog.find(x => x.id === 'ptheme:custom') || {}) ? `<div class="pf-custom"><b>Your own colors</b><span class="note">Two colors for your card, top to bottom.</span><div class="row"><input type="color" id="pfColA" value="${esc(eq.theme_a || '#3dffa0')}"><input type="color" id="pfColB" value="${esc(eq.theme_b || '#0b1a2a')}"><button class="ghost-btn primary" id="pfColSave">Use these colors</button></div></div>` : ''}
+          ${shopKind === 'skin' ? `<div class="pf-custom orb-box" id="orbCard"><b>Orb style</b>
+              <div class="row"><label class="check"><input type="radio" name="orbStyle" value="detailed" ${ctx.settings.orbStyle !== 'classic' ? 'checked' : ''}> Detailed</label><label class="check"><input type="radio" name="orbStyle" value="classic" ${ctx.settings.orbStyle === 'classic' ? 'checked' : ''}> Classic</label></div>
+              <span class="note">Detailed adds instrument rings, ticks, orbiting particles, speaking waves and a name ring around the orb. Classic is the simple orb from before.</span>
+              <label class="check"><input type="checkbox" id="sigOrbs" ${ctx.settings.signatureOrbs ? 'checked' : ''}> Signature orbs: each agent wears its own (Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor)</label>
+              <span class="note">Signature orbs are free. Axiom always wears Crucible. Turn this off to use the skin you pick below.</span></div>` : ''}   <!-- 4.8.2: moved here from Settings → General -->
           ${shopKind === 'theme' ? (() => { const amt = Math.max(0, Math.min(85, +ctx.settings.glass || 0)), on = glassOnOf(ctx.settings), frost = !!ctx.settings.frost;
             return `<div class="pf-custom glass-box" id="glassBox"><b>See-through window</b>
               <label class="check"><input type="checkbox" id="glassOn" ${on ? 'checked' : ''}> See what's behind the Nexus window</label>

@@ -135,9 +135,8 @@
       $({ l: 'colL', r: 'colR', b: 'colB' }[it.side]).appendChild(el);
     }
     paintPanels(true);
-    requestAnimationFrame(fitPanels);
     if ($('ccInput')) { $('ccInput').value = keepInput; if (hadFocus) $('ccInput').focus(); }
-    $('hiddenList').innerHTML = layout().filter(x => !x.on).map(x => `<button data-show="${x.id}">＋ ${esc(PANEL[x.id]?.title || x.id)}</button>`).join('') || '<span class="muted">none</span>';
+    if (state.editing) paintSettings();
   }
   function paintPanels(all) {
     document.querySelectorAll('.pn').forEach(el => {
@@ -150,19 +149,6 @@
     drawSpark();
     const tl = $('trList'); if (tl) tl.scrollTop = tl.scrollHeight;
   }
-  // 4.8.1: panels grow a little on big screens so the columns are filled instead of leaving a gap at the bottom
-  function fitPanels() {
-    const cols = ['colL', 'colR'].map($).filter(c => c && c.children.length);
-    document.documentElement.style.setProperty('--pz', '1');
-    let k = 1.4;
-    for (const c of cols) { const need = [...c.children].reduce((a, el) => a + el.offsetHeight, 0) + 12 * (c.children.length - 1); if (need > 0) k = Math.min(k, (c.clientHeight - 4) / need); }
-    k = Math.max(.75, Math.min(1.4, k));
-    document.documentElement.style.setProperty('--pz', k.toFixed(3));
-  }
-  const fitSoon = () => { clearTimeout(fitPanels.t); fitPanels.t = setTimeout(fitPanels, 120); };
-  addEventListener('resize', fitSoon);
-  // the columns get shorter when the transcript at the bottom grows: fit again (zoom only changes the panels, not the columns, so this can't loop)
-  try { const ro = new ResizeObserver(fitSoon); ['colL', 'colR'].forEach(id => $(id) && ro.observe($(id))); } catch { /* old engine */ }
   async function saveLayout(list) { const l = await api.command.layout(list); state.data = { ...(state.data || {}), settings: { ...C(), layout: l } }; buildPanels(); }
   function movePanel(id, how) {
     const list = layout().map(x => ({ ...x })), i = list.findIndex(x => x.id === id); if (i < 0) return;
@@ -192,7 +178,7 @@
     if (d.sys) { state.cpuHist.push(d.sys.cpu); if (state.cpuHist.length > 40) state.cpuHist.shift(); }
     $('netChip').classList.toggle('off', d.sys ? !d.sys.net.online : !navigator.onLine);
     $('netChip').querySelector('span').textContent = (d.sys ? d.sys.net.online : navigator.onLine) ? 'ONLINE' : 'OFFLINE';
-    if (styleChanged) buildPanels(); else { paintPanels(false); fitPanels(); }
+    if (styleChanged) buildPanels(); else paintPanels(false);
     paintSound();
   }
   api.command.onData(applyData);
@@ -205,7 +191,7 @@
     if (session.convId) session.conv = await api.conv.get(session.convId).catch(() => null);
   }
   const convTitle = () => session.conv?.title || 'New chat';
-  const voiceHint = () => state.listening ? 'Listening…' : state.current ? 'Working on it…' : state.wakeOff ? 'Press Space to talk' : 'Say “Hey Nexus”';
+  const voiceHint = () => state.listening ? (state.convo ? 'Listening… say “bye” to end' : 'Listening…') : state.current ? 'Working on it…' : state.convo ? 'In a conversation' : state.wakeOff ? 'Press Space to talk' : 'Say “Hey Nexus”';
   function setTyping(on) {
     state.typing = on; const v = $('ccVoice'), t = $('ccType'); if (v) v.hidden = on; if (t) t.hidden = !on;
     if (on) setTimeout(() => $('ccInput')?.focus(), 0);
@@ -243,8 +229,10 @@
     else { SFX.done(); setOrbStatus('STANDING BY', 'idle'); }
     paintHint();
     if (msg.content) addCard({ title: String(p.handle || p.name).toUpperCase(), color: p.color, body: msg.content, error: !res.ok });
-    if (res.ok && msg.content && (res.featureData?.speak || state.speakNext)) { setOrbStatus('SPEAKING', 'speaking'); speaker.speak(msg.content, undefined, { persona: msg.persona }).finally(() => setOrbStatus('STANDING BY', 'idle')); }
-    state.speakNext = false;
+    const wantSpeak = state.speakNext; state.speakNext = false;
+    if (res.ok && msg.content && (res.featureData?.speak || wantSpeak)) await afterReply(msg.content, msg.persona);
+    else if (state.convo) endConvo();   // an error or nothing to say ends the conversation
+    else if (wantSpeak) api.command.rewake();
   }
   function setBusy(b) { const s = $('ccSend'); if (s) { s.textContent = b ? 'STOP' : 'SEND'; } }
   api.onChunk(({ requestId, text }) => {
@@ -302,25 +290,76 @@
     onPartial: t => { if ($('ccInput')) $('ccInput').value = t; orb.setLevel(.5); },
     onLevel: v => orb.setLevel(v)
   });
-  async function dictate() {
+  // 4.8.2: Hey Nexus conversations, like Quick Ask's: after an answer it listens again (say "that's all" / "bye" to stop,
+  // or say nothing), and you can talk over it while it speaks (barge-in, on-device speech only). Settings → Voice.
+  const convoOn = () => C().converse !== false && state.settings.voice?.conversation !== false;
+  function endConvo(label) {
+    state.convo = false; state.listening = false; paintHint();
+    if (label) { setOrbStatus(label, 'idle'); setTimeout(() => { if (!state.convo && !state.current) setOrbStatus('STANDING BY', 'idle'); }, 1400); }
+    else if (!state.current) setOrbStatus('STANDING BY', 'idle');
+    api.command.rewake();   // Hey Nexus listens again
+  }
+  const bargeCapture = window.NexusVoice.createCapture(api, { getState: () => ({ settings: state.settings, keys: state.keys, helperBuilt: boot.helper?.built }), onPartial: t => bargeHandler?.(t) });
+  let bargeHandler = null;
+  const words = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').split(/\s+/).filter(Boolean);
+  async function afterReply(reply, personaId) {
+    setOrbStatus('SPEAKING', 'speaking');
+    const canBarge = state.convo && state.settings.voice?.bargeIn !== false && bargeCapture.engine?.() === 'apple';
+    let interrupted = false, speaking = true, heard = '';
+    const speech = speaker.speak(reply, undefined, { persona: personaId }).catch(() => null);
+    let bargeDone = null;
+    if (canBarge) {
+      const replyWords = new Set(words(reply));
+      bargeHandler = t => {
+        if (interrupted) { heard = t; return; }
+        const w = words(t), fresh = w.filter(x => !replyWords.has(x));
+        const stopNow = (/^(stop|wait|hold on|hang on|never mind)\b/i.test(t.trim()) || window.NexusChat.stopCommand(t)) && w.some(x => !replyWords.has(x));
+        if (stopNow || (w.length >= 2 && fresh.length / w.length >= 0.6)) { interrupted = true; heard = t; speaker.stop(); setOrbStatus('LISTENING', 'listening'); }
+      };
+      bargeDone = (async () => {
+        await new Promise(r => setTimeout(r, 450));
+        while (speaking) { const t = await bargeCapture.start().catch(() => null); if (interrupted) return t; if (t === null && !speaking) break; }
+        return null;
+      })();
+    }
+    await speech; speaking = false;
+    if (canBarge && !interrupted) bargeCapture.stop?.();
+    let said = interrupted ? await bargeDone : null; bargeHandler = null;
+    if (interrupted) {
+      said = String(said || heard || '').trim();
+      const cmd = said && window.NexusChat.stopCommand(said);
+      if (cmd) return endConvo(cmd);
+      if (said) { state.speakNext = true; return send(said); }
+    }
+    if (state.convo) return dictate({ followUp: true });
+    setOrbStatus('STANDING BY', 'idle'); api.command.rewake();
+  }
+  async function dictate({ followUp = false } = {}) {
     if (capture.listening) return capture.stop();
     if (state.current) return;
     speaker.stop?.();
-    state.listening = true; paintHint(); setOrbStatus('LISTENING', 'listening'); SFX.blip(); wake();
+    if (!followUp) state.convo = convoOn();
+    state.listening = true; paintHint(); setOrbStatus(followUp ? 'LISTENING · SAY BYE TO END' : 'LISTENING', 'listening'); SFX.blip(); wake();
     let text = '';
     try { text = await capture.start(); }
     catch (e) { addCard({ title: 'MIC', body: e.message, error: true }); }
-    finally { state.listening = false; paintHint(); if (!state.current) setOrbStatus('STANDING BY', 'idle'); }
-    if (text && window.NexusChat.stopCommand(text)) { api.command.rewake(); return; }
-    if (text) { state.speakNext = state.settings.voice?.speakChatReplies !== false; await send(text); }
-    else api.command.rewake();   // nothing heard: Hey Nexus listens again
+    finally { state.listening = false; paintHint(); }
+    text = String(text || '').trim();
+    const cmd = text && window.NexusChat.stopCommand(text);
+    if (cmd) return endConvo(cmd);                       // "that's all" → GOODBYE
+    if (!text) return endConvo(followUp ? 'DONE' : "DIDN'T CATCH THAT");
+    state.speakNext = state.settings.voice?.speakChatReplies !== false || state.convo;
+    await send(text);
   }
   // Hey Nexus (main sends this instead of opening Quick Ask while the Command Center is open)
   api.command.onWake?.(async ({ text } = {}) => {
     wake(); if ($('boot') && !$('boot').hidden) $('boot').click();
-    if (text) { state.speakNext = state.settings.voice?.speakChatReplies !== false; await send(text); api.command.rewake(); }
+    speaker.stop?.();
+    if (text) { state.convo = convoOn(); state.speakNext = true; await send(text); }
     else dictate();
   });
+  // the keyboard is not a conversation: a typed question ends one
+  const typedEndsConvo = () => { if (state.convo && !state.listening) state.convo = false; };
 
   // ---------- ambient mode
   function wake() {
@@ -351,12 +390,12 @@
     if (t.dataset.goal) { SFX.blip(); return api.deskWidgets.action({ type: 'goal', id: t.dataset.goal }).then(() => api.command.data().then(applyData)); }
     if (t.dataset.mu) { SFX.blip(); return api.deskWidgets.action({ type: 'music', action: t.dataset.mu, source: t.dataset.src || '' }).then(() => setTimeout(() => api.command.data().then(applyData), 700)); }
     if (t.dataset.open === 'tasks') return api.agentTasks.open();
-    if (t.id === 'ccSend') return send();
+    if (t.id === 'ccSend') { typedEndsConvo(); return send(); }
     if (t.id === 'ccMic' || t.id === 'ccMic2') { if (t.id === 'ccMic2') setTyping(false); return dictate(); }
     if (t.id === 'ccKb') return setTyping(true);
   });
   document.addEventListener('keydown', e => {
-    if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } if (e.key === 'Escape') { e.target.blur(); if (!e.target.value) setTyping(false); } return; }
+    if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); typedEndsConvo(); send(); } if (e.key === 'Escape') { e.target.blur(); if (!e.target.value) setTyping(false); } return; }
     if (e.target.tagName === 'SELECT') return;
     if (e.key === 'Escape') return state.editing ? edit(false) : exit();
     if (e.key === 'l' || e.key === 'L') return edit(!state.editing);
@@ -370,21 +409,53 @@
   $('btnAmbient').onclick = () => setAmbient(!document.body.classList.contains('ambient'));
   $('btnClose').onclick = () => exit();
   $('btnEdit').onclick = () => edit(!state.editing);
+  // 4.8.2: Settings (the old layout bar): every Command Center setting, the panels and what the phone shows
+  const PHONE_NAMES = { system: 'Computer stats', next: 'Next up (reminders)', goals: "This week's goals", streak: 'Streak, cards due, Cirkts', tasks: 'Agent Tasks', mission: 'Mission', music: 'Now playing', chat: 'Transcript' };
+  async function saveSet(patch) { const c = { ...C(), ...patch }; const r = await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: r?.settings?.command || c }; paintSound(); return state.data.settings; }
+  function paintSettings() {
+    const c = C();
+    $('edStyle').value = c.style || 'solid';
+    document.querySelectorAll('[data-cs]').forEach(el => { el.checked = c[el.dataset.cs] !== false; });
+    $('edVolume').value = String(c.volume ?? 40); $('edAmbientMin').value = String(c.ambientMin || 3);
+    $('edPanels').innerHTML = layout().map((x, i) => `<div class="pl"><input type="checkbox" data-pshow="${x.id}" ${x.on ? 'checked' : ''}><span>${esc(PANEL[x.id]?.title || x.id)}</span>
+      <span class="seg">${[['l', 'LEFT'], ['b', 'BOTTOM'], ['r', 'RIGHT']].map(([k, t]) => `<button data-pside="${x.id}" data-v="${k}" class="${x.side === k ? 'on' : ''}">${t}</button>`).join('')}</span>
+      <button class="mv" data-pup="${x.id}" title="Move up" ${i ? '' : 'disabled'}>↑</button></div>`).join('');
+    const ph = c.phone && c.phone.length ? c.phone : Object.keys(PHONE_NAMES).map(id => ({ id, on: true }));
+    $('edPhone').innerHTML = ph.map((x, i) => `<div class="pl"><input type="checkbox" data-phshow="${x.id}" ${x.on ? 'checked' : ''}><span>${esc(PHONE_NAMES[x.id] || x.id)}</span>
+      <button class="mv" data-phup="${x.id}" title="Move up" ${i ? '' : 'disabled'}>↑</button><button class="mv" data-phdown="${x.id}" title="Move down" ${i < ph.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('');
+  }
   async function edit(on) {
     state.editing = on; document.body.classList.toggle('editing', on); $('editBar').hidden = !on; $('btnEdit').classList.toggle('on', on); SFX.blip();
     if (on) {
-      $('edStyle').value = C().style || 'solid';
+      paintSettings();
       const ds = await api.command.displays().catch(() => []);
       $('edDisplay').innerHTML = `<option value="primary">Main screen</option><option value="cursor">Where my mouse is</option>` + ds.map(d => `<option value="${esc(d.id)}">${esc(d.name)} (${d.w}×${d.h})${d.primary ? ' · main' : ''}</option>`).join('');
       $('edDisplay').value = C().display || 'primary';
     }
   }
   $('edDone').onclick = () => edit(false);
-  $('edReset').onclick = () => saveLayout([]);
+  $('edReset').onclick = async () => { await saveLayout([]); paintSettings(); };
   // style and screen take effect when the Command Center opens again
-  const saveCmd = async patch => { const c = { ...C(), ...patch }; await api.setSettings({ command: c }); state.data = { ...(state.data || {}), settings: c }; api.command.reopen(); };   // 4.8.1: main waits for this window to close first
+  const saveCmd = async patch => { await saveSet(patch); api.command.reopen(); };   // 4.8.1: main waits for this window to close first
   $('edStyle').onchange = e => saveCmd({ style: e.target.value });
   $('edDisplay').onchange = e => saveCmd({ display: e.target.value });
+  $('editBar').addEventListener('change', async e => {
+    const t = e.target;
+    if (t.dataset.cs) { await saveSet({ [t.dataset.cs]: t.checked }); SFX.blip(); }
+    else if (t.id === 'edVolume') { await saveSet({ volume: +t.value }); SFX.blip(); }
+    else if (t.id === 'edAmbientMin') await saveSet({ ambientMin: +t.value });
+    else if (t.dataset.pshow) { movePanel(t.dataset.pshow, t.checked ? 'show' : 'hide'); }
+    else if (t.dataset.phshow) { const ph = (C().phone || []).map(x => x.id === t.dataset.phshow ? { ...x, on: t.checked } : x); await saveSet({ phone: ph }); }
+  });
+  $('editBar').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.pside) { movePanel(t.dataset.pside, t.dataset.v); setTimeout(paintSettings, 300); }
+    else if (t.dataset.pup) { movePanel(t.dataset.pup, 'up'); setTimeout(paintSettings, 300); }
+    else if (t.dataset.phup || t.dataset.phdown) {
+      const ph = [...(C().phone || [])], id = t.dataset.phup || t.dataset.phdown, i = ph.findIndex(x => x.id === id), j = t.dataset.phup ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= ph.length) return; [ph[i], ph[j]] = [ph[j], ph[i]]; await saveSet({ phone: ph }); SFX.blip(); paintSettings();
+    }
+  });
   async function exit() { SFX.close(); speaker.stop?.(); setTimeout(() => api.command.close(), 120); }
 
   api.onSettings?.(s => { state.settings = s; paintAgent(); });

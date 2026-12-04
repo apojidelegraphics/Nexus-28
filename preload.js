@@ -258,6 +258,7 @@ contextBridge.exposeInMainWorld('nexus', {
   openChat: convId => call('quick:openChat', convId),
   quickChatResize: h => call('quickchat:resize', h),
   quickChatMove: (dx, dy) => ipcRenderer.send('quickchat:move', { dx, dy }),   // 3.12
+  hudMove: (dx, dy) => ipcRenderer.send('hud:move', { dx, dy }),   // 4.8.2 (Windows settings title bar)
   quickChatHide: () => call('quickchat:hide'),
   openExternal: url => call('open:external', url),
   copyText: t => call('clip:write', t),   // 3.13

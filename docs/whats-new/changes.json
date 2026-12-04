@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.8.2",
+    "date": "2026-12-03",
+    "title": "Talk to the Command Center like Hey Nexus, a phone Command Center you can use, and a tidier menu",
+    "highlights": [
+      "Hey Nexus in the Command Center works like a real conversation: after it answers, it listens for your next question (say \"that's all\" or \"bye\" to stop, or just say nothing), and you can talk over it while it speaks.",
+      "The Command Center's LAYOUT button is now SETTINGS: everything from Settings → General → Command Center is in there too (look, screen, voice, effects), plus every panel with Left, Bottom and Right, and what your phone shows.",
+      "Spacing is back the way it was on the sides, the bottom panels are their normal height (Apoji News no longer takes up half the screen), and long answers stay in the middle instead of running over the bottom panels.",
+      "N28C's Command Center does things now: check off goals, finish or snooze reminders, stop or start Agent Tasks, end a mission, play and skip music, jump to your due cards or reply. It warns you when your computer's battery is low, it's running hot or memory is nearly full.",
+      "Pick which panels your phone shows, and in what order, from the Command Center's Settings on your computer.",
+      "N28C uses the same agent you're using on your computer while it's on. When your computer is off, it keeps the last one it had. Picking a different one on your phone sticks until you switch on your computer.",
+      "Orb style and signature orbs moved to the Cirkts shop, next to the orb skins.",
+      "The menu (☰) is grouped and searchable: Agents at work, Your day, Learn, Create, People and news, and Big screen and fun. Start typing to find something, Enter opens it.",
+      "Windows: Settings can be moved by its title bar again while the shop's \"Make your own\" editor is open."
+    ]
+  },
+  {
     "version": "4.8.1",
     "date": "2026-12-03",
     "title": "Hey Nexus in the Command Center, a fuller Command Center on your phone, and a stability pass",

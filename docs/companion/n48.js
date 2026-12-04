@@ -39,6 +39,13 @@
   #n48 .fl .n{display:flex;gap:7px;align-items:center;font:11.5px -apple-system,system-ui,sans-serif;padding:2px 0}#n48 .fl .n i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--accent);flex:none}#n48 .fl .n.done i{background:var(--accent)}
   #n48 .ln{display:flex;gap:8px;font:12.5px/1.35 -apple-system,system-ui,sans-serif;padding:2px 0}#n48 .ln b{font:700 9.5px var(--mono);letter-spacing:.12em;width:64px;flex:none;padding-top:2px}
   #n48 .ln span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #n48 .warn{font:600 11px -apple-system,system-ui,sans-serif;color:#ffb347;margin-bottom:4px}
+  #n48 .act{margin-left:auto;border:1px solid rgba(var(--rgb),.35);background:none;color:var(--accent);border-radius:7px;padding:2px 7px;font:600 10px var(--mono);flex:none}
+  #n48 .row .act+.act{margin-left:4px}#n48 .row .sp{flex:1}
+  #n48 .tk .act{float:right;margin:-2px 0 0 6px}
+  #n48 .wide-btn{display:block;width:100%;margin-top:7px;border:1px solid rgba(var(--rgb),.3);background:rgba(var(--rgb),.06);color:var(--accent);border-radius:9px;padding:6px;font:600 11px var(--mono);letter-spacing:.06em}
+  #n48 .mb{display:flex;gap:6px;margin-top:7px}#n48 .mb button{flex:1;border:1px solid rgba(var(--rgb),.3);background:none;color:var(--accent);border-radius:9px;padding:6px 0;font-size:14px}
+  #n48 button.g{border:0;background:none;color:inherit;width:100%;text-align:left;padding:3px 0}
   #n48 .none{color:var(--muted);font-size:11.5px;font-family:-apple-system,system-ui,sans-serif}
   #n48 .asof{text-align:center;font:9px var(--mono);letter-spacing:.14em;color:var(--muted);margin-top:10px;opacity:.7}
   @media (orientation:landscape) and (min-width:700px){#n48 .wrap{display:grid;grid-template-columns:minmax(260px,38%) 1fr;gap:16px;align-items:start}#n48 .hero{position:sticky;top:40px}#n48 canvas{width:min(34vw,64vh);height:min(34vw,64vh)}#n48 .grid{margin-top:0}}`;
@@ -62,23 +69,56 @@
       return d ? devFresh(d) : online() || (S.devices || []).some(devFresh); } catch { return false; }
   }
   let orb = null, timer = null, wake = null;
+  // 4.8.2: every panel does something (tap a goal, finish or snooze a reminder, stop a task, end the mission, play/skip music,
+  // review cards, reply), shows a warning when the computer needs you, and the computer picks which panels show and in
+  // what order (Command Center → Settings → On your phone).
+  const DEFAULT_ORDER = ['system', 'next', 'goals', 'streak', 'tasks', 'mission', 'music', 'chat'];
+  function alerts(sys) {
+    const out = [];
+    if (sys?.battery && !sys.battery.charging && sys.battery.pct <= 20) out.push(`Battery at ${sys.battery.pct}%: plug it in`);
+    if (sys?.temp && ((sys.temp.c != null && sys.temp.c >= 90) || /serious|critical/.test(sys.temp.state || ''))) out.push('Running hot');
+    if (sys?.mem >= 92) out.push('Memory almost full');
+    if (sys && !sys.net) out.push('Computer is offline');
+    return out;
+  }
   function panels() {
     const s = st(), cc = s.cc || null, sys = cc?.sys, plan = s.plan || {}, stats = s.stats || {};
     const tasks = (s.tasks || []).map(t => ({ ...t, x: statusOf(t) })).filter(t => ['run', 'verify'].includes(t.x.k)).slice(0, 4);
     const rem = (plan.reminders || []).filter(r => r.at > Date.now()).slice(0, 4), next = rem[0];
-    const goals = (plan.goals?.items || []).slice(0, 5);
-    const ms = s.mission, steps = (s.missionLive?.steps || []).slice(-5);
+    const goals = (plan.goals?.items || []).slice(0, 6);
+    const ms = s.mission, steps = (s.missionLive?.steps || []).slice(-5), msOn = ms && ms.status && !['done', 'error'].includes(ms.status);
     let lines = []; try { lines = (threadItems().items || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(-5); } catch { /* no chat yet */ }
-    const out = [];
-    out.push(`<div class="box"><h5>SYSTEM${sys?.host ? ' · ' + esc(sys.host) : ''}</h5>${sys ? `${meter('CPU', sys.cpu)}${meter('MEM', sys.mem)}${sys.battery ? meter(sys.battery.charging ? 'BAT⚡' : 'BAT', sys.battery.pct) : ''}${sys.temp?.c != null ? meter('TEMP', (sys.temp.c - 30) / 70 * 100, Math.round(sys.temp.c) + '°') : sys.temp?.state ? `<div class="row"><span class="t">THERMAL</span><span>${esc(sys.temp.state)}</span></div>` : ''}<div class="row"><span class="t">NET</span><span>${esc(sys.net || 'offline')}</span></div>` : '<div class="none">Shows up the next time your computer checks in (update it to 4.8.1).</div>'}</div>`);
-    out.push(`<div class="box"><h5>NEXT UP</h5>${next ? `<div class="none">${esc(next.title)}</div><div class="big" data-cd="${next.at}">${until(next.at)}</div>${rem.slice(1).map(r => `<div class="row"><span class="t">${tm(r.at)}</span><span>${esc(r.title)}</span></div>`).join('')}` : '<div class="none">No reminders coming up.</div>'}</div>`);
-    out.push(`<div class="box"><h5>THIS WEEK</h5>${goals.length ? goals.map(g => `<div class="g ${g.done ? 'done' : ''}"><i></i><span>${esc(g.text)}</span></div>`).join('') : '<div class="none">No goals this week.</div>'}</div>`);
-    out.push(`<div class="box"><h5>STREAK</h5><div class="s3"><div><b>${stats.streak || 0}</b><span>DAYS</span></div><div><b>${s.study?.due ?? 0}</b><span>DUE</span></div><div><b>${(stats.points || 0).toLocaleString()}</b><span>CIRKTS</span></div></div></div>`);
-    out.push(`<div class="box"><h5>AGENT TASKS</h5>${tasks.length ? tasks.map(t => `<div class="tk" style="--at:${esc(t.agent?.color || 'var(--accent)')}"><b>${esc(t.agent?.name || 'Agent')}</b> · ${esc(t.label || 'Task')}${t.x.k === 'verify' ? ' · verifying' : ''}<div class="bar"><i style="width:${t.x.p.toFixed(1)}%"></i></div></div>`).join('') : '<div class="none">Nothing running.</div>'}</div>`);
-    out.push(`<div class="box"><h5>MISSION</h5>${ms && ms.status && !['done', 'error'].includes(ms.status) ? `<div class="none" style="color:inherit">${esc(ms.title || ms.goal || 'Mission')}</div><div class="fl">${steps.map(x => `<div class="n ${x.status === 'running' ? '' : 'done'}"><i></i><span>${esc(String(x.label || x.tool || 'Step').slice(0, 60))}</span></div>`).join('')}</div>` : '<div class="none">No mission running.</div>'}</div>`);
-    out.push(`<div class="box wide"><h5>NOW PLAYING</h5>${cc?.music ? `<div class="none" style="color:inherit">♪ ${esc(cc.music)}</div>` : '<div class="none">Nothing playing.</div>'}</div>`);
-    out.push(`<div class="box wide"><h5>TRANSCRIPT</h5>${lines.length ? lines.map(m => { const a = m.role === 'assistant' ? agentOf(m.persona) : null; return `<div class="ln"><b style="color:${a ? esc(a.color) : 'var(--muted)'}">${m.role === 'user' ? 'YOU' : esc(String(a.handle || a.name).toUpperCase().slice(0, 9))}</b><span>${esc(String(m.content || '').replace(/[#*_`>]/g, '').slice(0, 220))}</span></div>`; }).join('') : '<div class="none">Ask something from the Chat tab and it shows here.</div>'}</div>`);
-    return { html: out.join(''), weather: cc?.weather, asof: cc?.at || 0, working: tasks.length > 0 || (ms && ms.status === 'running') };
+    const due = s.study?.due ?? 0, warn = alerts(sys);
+    const P = {
+      system: () => `<div class="box"><h5>SYSTEM${sys?.host ? ' · ' + esc(sys.host) : ''}</h5>${sys ? `${warn.map(w => `<div class="warn">⚠ ${esc(w)}</div>`).join('')}${meter('CPU', sys.cpu)}${meter('MEM', sys.mem)}${sys.battery ? meter(sys.battery.charging ? 'BAT⚡' : 'BAT', sys.battery.pct) : ''}${sys.temp?.c != null ? meter('TEMP', (sys.temp.c - 30) / 70 * 100, Math.round(sys.temp.c) + '°') : sys.temp?.state ? `<div class="row"><span class="t">THERMAL</span><span>${esc(sys.temp.state)}</span></div>` : ''}<div class="row"><span class="t">NET</span><span>${esc(sys.net || 'offline')}</span></div>` : '<div class="none">Shows up the next time your computer checks in (update it to 4.8.1 or newer).</div>'}</div>`,
+      next: () => `<div class="box"><h5>NEXT UP</h5>${next ? `<div class="none">${esc(next.title)}</div><div class="big" data-cd="${next.at}">${until(next.at)}</div>${rem.map((r, i) => `<div class="row">${i ? `<span class="t">${tm(r.at)}</span><span>${esc(r.title)}</span>` : '<span class="sp"></span>'}<button class="act" data-n48a="rdone" data-id="${esc(r.id)}" title="Done">✓</button><button class="act" data-n48a="rsnz" data-id="${esc(r.id)}" title="An hour later">+1h</button></div>`).join('')}` : '<div class="none">No reminders coming up.</div>'}</div>`,
+      goals: () => `<div class="box"><h5>THIS WEEK${goals.length ? ` · ${goals.filter(g => g.done).length}/${goals.length}` : ''}</h5>${goals.length ? goals.map(g => `<button class="g ${g.done ? 'done' : ''}" data-n48a="goal" data-id="${esc(g.id)}"><i></i><span>${esc(g.text)}</span></button>`).join('') : '<div class="none">No goals this week. Add them in Nexus on your computer or the You tab.</div>'}</div>`,
+      streak: () => `<div class="box"><h5>STREAK</h5><div class="s3"><div><b>${stats.streak || 0}</b><span>DAYS</span></div><div><b>${due}</b><span>DUE</span></div><div><b>${(stats.points || 0).toLocaleString()}</b><span>CIRKTS</span></div></div>${due ? `<button class="wide-btn" data-n48a="study">Review ${due} card${due === 1 ? '' : 's'} ›</button>` : ''}</div>`,
+      tasks: () => `<div class="box"><h5>AGENT TASKS</h5>${tasks.length ? tasks.map(t => `<div class="tk" style="--at:${esc(t.agent?.color || 'var(--accent)')}"><b>${esc(t.agent?.name || 'Agent')}</b> · ${esc(t.label || 'Task')}${t.x.k === 'verify' ? ' · verifying' : ''}<button class="act" data-n48a="tstop" data-id="${esc(t.id)}">Stop</button><div class="bar"><i style="width:${t.x.p.toFixed(1)}%"></i></div></div>`).join('') : '<div class="none">Nothing running.</div>'}<button class="wide-btn" data-n48a="tstart">Start a 15-minute task ›</button></div>`,
+      mission: () => `<div class="box"><h5>MISSION</h5>${msOn ? `<div class="none" style="color:inherit">${esc(ms.title || ms.goal || 'Mission')}</div><div class="fl">${steps.map(x => `<div class="n ${x.status === 'running' ? '' : 'done'}"><i></i><span>${esc(String(x.label || x.tool || 'Step').slice(0, 60))}</span></div>`).join('')}</div><button class="wide-btn" data-n48a="mend">End mission</button>` : '<div class="none">No mission running. Start one from the Computer tab.</div>'}</div>`,
+      music: () => `<div class="box"><h5>NOW PLAYING</h5>${cc?.music ? `<div class="none" style="color:inherit">♪ ${esc(cc.music)}</div>` : '<div class="none">Nothing playing.</div>'}<div class="mb"><button data-n48a="music" data-v="previous">⏮</button><button data-n48a="music" data-v="playpause">⏯</button><button data-n48a="music" data-v="next">⏭</button></div></div>`,
+      chat: () => `<div class="box"><h5>TRANSCRIPT</h5>${lines.length ? lines.map(m => { const a = m.role === 'assistant' ? agentOf(m.persona) : null; return `<div class="ln"><b style="color:${a ? esc(a.color) : 'var(--muted)'}">${m.role === 'user' ? 'YOU' : esc(String(a.handle || a.name).toUpperCase().slice(0, 9))}</b><span>${esc(String(m.content || '').replace(/[#*_`>]/g, '').slice(0, 220))}</span></div>`; }).join('') : '<div class="none">Nothing yet.</div>'}<button class="wide-btn" data-n48a="reply">Ask ${esc(agentOf(S.agent).handle || 'Nexus')} ›</button></div>`
+    };
+    const lay = Array.isArray(cc?.layout) && cc.layout.length ? cc.layout : DEFAULT_ORDER.map(id => ({ id, on: true }));
+    const shown = lay.filter(x => x.on && P[x.id]);
+    // small panels sit side by side; the transcript, music and mission take the full width
+    const html = shown.map(x => P[x.id]().replace('<div class="box">', `<div class="box ${['chat', 'music', 'mission', 'next', 'tasks', 'streak'].includes(x.id) ? 'wide' : ''}">`)).join('');
+    return { html: html || '<div class="box wide"><div class="none">Every panel is turned off. Turn some on in Nexus on your computer: Command Center → Settings → On your phone.</div></div>', weather: cc?.weather, asof: cc?.at || 0, working: tasks.length > 0 || !!msOn, warn };
+  }
+  async function act(b) {
+    const a = b.dataset.n48a, id = b.dataset.id, req = (op, meta) => (typeof planOp === 'function' && /^goal_|^reminder_/.test(op) ? planOp(op, meta) : request(op, meta, 20000));
+    const done = r => { if (r && r.ok === false) toast(r.error === 'timeout' ? 'Your computer didn\'t answer.' : (r.error || 'That didn\'t work.')); };
+    b.disabled = true;
+    try {
+      if (a === 'goal') { b.classList.toggle('done'); done(await req('goal_toggle', { op: 'goal_toggle', id })); }
+      else if (a === 'rdone') { b.closest('.row')?.remove(); done(await req('reminder_done', { op: 'reminder_done', id })); }
+      else if (a === 'rsnz') { b.textContent = '…'; done(await req('reminder_snooze', { op: 'reminder_snooze', id, minutes: 60 })); }
+      else if (a === 'tstop') { done(await request('task_stop', { id }, 20000)); }
+      else if (a === 'tstart') { done(await request('task_start', { minutes: 15, agent: '', count: 1 }, 20000)); toast('Starting a task on your computer.'); }
+      else if (a === 'mend') { if (!confirm('End the mission on your computer?')) return; done(await request('mission_end', {}, 20000)); }
+      else if (a === 'music') { done(await request('music', { action: b.dataset.v }, 20000)); }
+      else if (a === 'study' || a === 'reply') { close(); if (history.state?.n48) history.back(); document.querySelector(`#tabs [data-t="${a === 'study' ? 'study' : 'chat'}"]`)?.click(); if (a === 'reply') setTimeout(() => document.getElementById('q')?.focus(), 300); }
+    } finally { b.disabled = false; setTimeout(() => paint(true), 800); }
   }
   function paint(full) {
     const el = document.getElementById('n48'); if (!el) return;
@@ -108,7 +148,7 @@
   function close() { clearInterval(timer); timer = null; orb?.stop(); orb = null; document.getElementById('n48')?.remove(); try { wake?.release(); } catch { /* gone */ } wake = null; }
   // the screen lock comes back when you return to the app
   document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('n48') && !wake) try { navigator.wakeLock?.request('screen').then(l => { wake = l; }).catch(() => {}); } catch { /* */ } if (document.hidden) wake = null; });
-  document.addEventListener('click', e => { if (e.target.closest('[data-n48="x"]')) { close(); if (history.state?.n48) history.back(); } if (e.target.closest('#n48Btn')) open(); });
+  document.addEventListener('click', e => { const ab = e.target.closest('#n48 [data-n48a]'); if (ab) return act(ab); if (e.target.closest('[data-n48="x"]')) { close(); if (history.state?.n48) history.back(); } if (e.target.closest('#n48Btn')) open(); });
   addEventListener('popstate', () => { if (document.getElementById('n48')) close(); });
   const hdr = document.querySelector('header');
   if (hdr && !document.getElementById('n48Btn')) { const b = document.createElement('button'); b.id = 'n48Btn'; b.title = 'Command Center'; b.setAttribute('aria-label', 'Command Center'); b.textContent = '◉'; hdr.appendChild(b); }

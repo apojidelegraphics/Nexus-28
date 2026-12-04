@@ -22,6 +22,15 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   const VER = String(boot.version || '').split('.').slice(0, 2).join('.');
   const betaOn = k => { try { return flagOn(k); } catch { return !!boot.flags?.flags?.[k]?.on; } };   // 3.7 beta switches
 
+  // 4.8.2 (Windows): drag Settings by its title bar in script; Windows ignored the drag region while the shop's
+  // "Make your own" editor was open, so the window couldn't be moved
+  if (window.nexusPlatform?.win) document.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !e.target.closest('.settings-head') || e.target.closest('button, input, select, textarea, a')) return;
+    e.preventDefault(); let lx = e.screenX, ly = e.screenY;
+    const move = ev => { const dx = ev.screenX - lx, dy = ev.screenY - ly; if (!dx && !dy) return; lx = ev.screenX; ly = ev.screenY; api.hudMove?.(dx, dy); };
+    const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+    addEventListener('mousemove', move); addEventListener('mouseup', up);
+  });
   const persona = id => personas.find(p => p.id === id) || personas[0];
   const active = () => persona(state.settings.activePersona);
 
@@ -1640,7 +1649,19 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
   function closeStudy() { studyPanel.close(); }
   // Bottom bar actions (v2.0): everything you start, one click away
   // v2.6: the bottom bar's actions live in a ☰ menu (the focus timer stays visible while it runs)
-  function toggleActMenu(open = $('actMenu').hidden) { $('actMenu').hidden = !open; $('barMenuBtn').setAttribute('aria-expanded', String(open)); $('barMenuBtn').classList.toggle('open', open); if (open) $('actMenu').querySelector('button')?.focus(); }
+  function toggleActMenu(open = $('actMenu').hidden) { $('actMenu').hidden = !open; $('barMenuBtn').setAttribute('aria-expanded', String(open)); $('barMenuBtn').classList.toggle('open', open); if (open) { if ($('amFind')) { $('amFind').value = ''; filterActMenu(); $('amFind').focus(); } else $('actMenu').querySelector('button')?.focus(); } }
+  // 4.8.2: type to find something in the ☰ menu; Enter opens the first match
+  function filterActMenu() {
+    const q = ($('amFind')?.value || '').trim().toLowerCase(); let head = null, any = false;
+    for (const el of $('actMenu').children) {
+      if (el.classList.contains('am-head')) { if (head) head.classList.toggle('am-miss', !any); head = el; any = false; continue; }
+      if (!el.classList.contains('act-btn')) continue;
+      const hit = !q || el.textContent.toLowerCase().includes(q); el.classList.toggle('am-miss', !hit); if (hit) any = true;
+    }
+    if (head) head.classList.toggle('am-miss', !any);
+  }
+  $('amFind')?.addEventListener('input', filterActMenu);
+  $('amFind')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('actMenu').querySelector('.act-btn:not(.am-miss)')?.click(); } });
   $('barMenuBtn').addEventListener('click', e => { e.stopPropagation(); toggleActMenu(); });
   // v2.7.1: one menu at a time. Close the ☰ menu on any outside click/tap, Escape, the agent menu or Settings opening.
   document.addEventListener('pointerdown', e => { if (!$('actMenu').hidden && !e.target.closest('#actMenu, #barMenuBtn')) toggleActMenu(false); }, true);

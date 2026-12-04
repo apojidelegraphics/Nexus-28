@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.8.2: Talk to the Command Center like Hey Nexus, a phone Command Center you can use, and a tidier menu</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.2</link>
+    <guid isPermaLink="false">nexus28-4.8.2</guid>
+    <pubDate>Thu, 03 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Hey Nexus in the Command Center works like a real conversation: after it answers, it listens for your next question (say &amp;quot;that's all&amp;quot; or &amp;quot;bye&amp;quot; to stop, or just say nothing), and you can talk over it while it speaks.&lt;/li&gt;&lt;li&gt;The Command Center's LAYOUT button is now SETTINGS: everything from Settings → General → Command Center is in there too (look, screen, voice, effects), plus every panel with Left, Bottom and Right, and what your phone shows.&lt;/li&gt;&lt;li&gt;Spacing is back the way it was on the sides, the bottom panels are their normal height (Apoji News no longer takes up half the screen), and long answers stay in the middle instead of running over the bottom panels.&lt;/li&gt;&lt;li&gt;N28C's Command Center does things now: check off goals, finish or snooze reminders, stop or start Agent Tasks, end a mission, play and skip music, jump to your due cards or reply. It warns you when your computer's battery is low, it's running hot or memory is nearly full.&lt;/li&gt;&lt;li&gt;Pick which panels your phone shows, and in what order, from the Command Center's Settings on your computer.&lt;/li&gt;&lt;li&gt;N28C uses the same agent you're using on your computer while it's on. When your computer is off, it keeps the last one it had. Picking a different one on your phone sticks until you switch on your computer.&lt;/li&gt;&lt;li&gt;Orb style and signature orbs moved to the Cirkts shop, next to the orb skins.&lt;/li&gt;&lt;li&gt;The menu (☰) is grouped and searchable: Agents at work, Your day, Learn, Create, People and news, and Big screen and fun. Start typing to find something, Enter opens it.&lt;/li&gt;&lt;li&gt;Windows: Settings can be moved by its title bar again while the shop's &amp;quot;Make your own&amp;quot; editor is open.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.8.1: Hey Nexus in the Command Center, a fuller Command Center on your phone, and a stability pass</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.1</link>
     <guid isPermaLink="false">nexus28-4.8.1</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.3.2</guid>
     <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;✎ Edit any message you sent: Save, or Save &amp;amp; ask again for a new answer. Or delete it along with its answer. On your Mac (hover a message, or double-click it) and on N28C (tap your message).&lt;/li&gt;&lt;li&gt;🗑 Delete a chat from N28C, just like on your Mac (the ⋯ next to it).&lt;/li&gt;&lt;li&gt;🌙 A slider for how dim the screen gets when you step away: from 0% (dark) through 55% to None.&lt;/li&gt;&lt;li&gt;☕ The keep-awake switches in Settings → Phone work every time now, not just on the first click.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.3.1: Lid-closed mode fix</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.3.1</link>
-    <guid isPermaLink="false">nexus28-3.3.1</guid>
-    <pubDate>Tue, 17 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;💻 Lid-closed mode can't get stuck on anymore. It switches off as soon as Nexus closes, even if Nexus quits unexpectedly, and any earlier leftover is cleaned up the next time Nexus opens.&lt;/li&gt;&lt;li&gt;🔒 Closing the lid always locks your Mac, even with “Keep the screen on” turned on.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

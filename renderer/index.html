@@ -121,30 +121,36 @@
           <button class="act-btn focus-btn" id="focusBtn" data-act="focus" title="Focus timer: work in blocks, Nexus holds notifications, earn points">◷<span id="focusLbl">Focus</span></button>
           <button class="act-btn menu-btn" id="barMenuBtn" title="Missions, Huddle, Debate, Watch, Write, Notes, Routines, Focus and Study" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><b id="menuDue" hidden>0</b></button>
           <div class="act-menu" id="actMenu" role="menu" hidden>
-            <div class="am-head">START SOMETHING</div>
+            <!-- 4.8.2: grouped and searchable (it was getting long) -->
+            <input class="am-find" id="amFind" placeholder="Find…" spellcheck="false" autocomplete="off" aria-label="Find in this menu">
+            <div class="am-head">AGENTS AT WORK</div>
             <button class="act-btn" role="menuitem" data-act="mission"><i>⚑</i><span>Mission<small>Paragon works on a goal in the background</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="tasks"><i>⚡</i><span>Agent Tasks<small>Running tasks, or start one</small><b class="act-badge" id="taskBadge" hidden></b></span></button>
             <button class="act-btn" role="menuitem" data-act="huddle"><i>◍</i><span>Huddle<small>Several agents answer at once</small></span></button>
             <button class="act-btn" role="menuitem" data-act="debate"><i>⚖</i><span>Debate<small>Two agents argue, one judges</small></span></button>
             <button class="act-btn" role="menuitem" data-act="watch"><i>👁</i><span>Watch<small>Get told when something happens in a window</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="classes"><i>🎓</i><span>Classes<small>Join a class with a code, or teach one: shared decks and progress</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="report"><i>🅰</i><span>Report card<small>Your week, graded: consistency, curiosity, study, focus</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="events"><i>❄</i><span>Events<small>Seasonal quests that earn limited frames</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="write"><i>✎</i><span>Jots &amp; Docs<small>Quick notes and documents, with an agent suggesting edits</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="meeting"><i>🎙</i><span>Meeting notes<small>Record, transcribe, summary and action items</small></span></button>
             <div class="am-head">YOUR DAY</div>
             <button class="act-btn" role="menuitem" data-act="inbox"><i>📥</i><span>Inbox<small>Things you shared from your phone</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="people"><i>◍</i><span>People<small>Friends, requests, Space invites</small></span><b class="act-n" id="peopleN" hidden></b></button>
             <button class="act-btn" role="menuitem" data-act="goals"><i>◎</i><span>Weekly goals<small>What you want done this week</small></span></button>
             <button class="act-btn" role="menuitem" data-act="reminders"><i>⏰</i><span>Reminders<small>Chats Nexus will bring back</small></span></button>
             <button class="act-btn" role="menuitem" data-act="routines"><i>⟳</i><span>Routines<small>Morning Brief, Wrap-up and your own</small></span></button>
             <button class="act-btn" role="menuitem" data-act="focus" data-menufocus><i>◷</i><span>Focus timer<small>Work in blocks; notifications wait</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="mindmap"><i>🗺</i><span>Mind map<small>All your chats, connected by topic</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="tasks"><i>⚡</i><span>Agent Tasks<small>Running tasks, or start one</small><b class="act-badge" id="taskBadge" hidden></b></span></button>
-            <button class="act-btn" role="menuitem" data-act="news"><i>📰</i><span>News<small>Apoji News: stories, updates and what you saved</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="family"><i>❖</i><span>Family hub<small>Lists, chores, calendar on your home server</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Nexus Terminal<small>Hacker Typer: mash keys, open ports</small></span></button>
-            <button class="act-btn" role="menuitem" data-act="command"><i>◉</i><span>Command Center<small>Fullscreen orb with live panels (Alt+Shift+C)</small></span></button>
+            <div class="am-head">LEARN</div>
             <button class="act-btn study-chip" role="menuitem" id="studyChip" data-act="study"><i>📚</i><span>Study<small>Flashcards and Shared Spaces</small></span><b id="studyDue" hidden>0</b></button>
+            <button class="act-btn" role="menuitem" data-act="classes"><i>🎓</i><span>Classes<small>Join a class with a code, or teach one: shared decks and progress</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="report"><i>🅰</i><span>Report card<small>Your week, graded: consistency, curiosity, study, focus</small></span></button>
+            <div class="am-head">CREATE</div>
+            <button class="act-btn" role="menuitem" data-act="write"><i>✎</i><span>Jots &amp; Docs<small>Quick notes and documents, with an agent suggesting edits</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="meeting"><i>🎙</i><span>Meeting notes<small>Record, transcribe, summary and action items</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="mindmap"><i>🗺</i><span>Mind map<small>All your chats, connected by topic</small></span></button>
+            <div class="am-head">PEOPLE &amp; NEWS</div>
+            <button class="act-btn" role="menuitem" data-act="people"><i>◍</i><span>People<small>Friends, requests, Space invites</small></span><b class="act-n" id="peopleN" hidden></b></button>
+            <button class="act-btn" role="menuitem" data-act="news"><i>📰</i><span>News<small>Apoji News: stories, updates and what you saved</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="events"><i>❄</i><span>Events<small>Seasonal quests that earn limited frames</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="family"><i>❖</i><span>Family hub<small>Lists, chores, calendar on your home server</small></span></button>
+            <div class="am-head">BIG SCREEN &amp; FUN</div>
+            <button class="act-btn" role="menuitem" data-act="command"><i>◉</i><span>Command Center<small>Fullscreen orb with live panels (Alt+Shift+C)</small></span></button>
+            <button class="act-btn" role="menuitem" data-act="hacker"><i>⌨</i><span>Nexus Terminal<small>Hacker Typer: mash keys, open ports</small></span></button>
           </div>
         </div>
       </div>
@@ -362,18 +368,13 @@
       <div class="tab-body" id="tab-subscription" hidden></div>
       <div class="tab-body" id="tab-general" hidden>
         <!-- 4.8.0 "Jarvis" -->
-        <div class="card" id="orbCard"><div class="card-head"><b>◉ Orb</b><span class="badge">NEW</span></div>
-          <div class="row"><label class="chk"><input type="radio" name="orbStyle" value="detailed"> Detailed</label><label class="chk"><input type="radio" name="orbStyle" value="classic"> Classic</label><canvas id="orbPreview" style="width:96px;height:96px;margin-left:auto"></canvas></div>
-          <div class="note">Detailed adds instrument rings, ticks, orbiting particles, speaking waves and a name ring around the orb. Classic is the simple orb from before.</div>
-          <label class="check"><input type="checkbox" id="sigOrbs"> Signature orbs: each agent wears its own (Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor)</label>
-          <div class="note">Signature orbs are free and don't need to be bought. Axiom always wears Crucible. Turn this off to use the skin you picked in the Cirkts shop.</div>
-        </div>
         <div class="card" id="commandCard"><div class="card-head"><b>Command Center</b><span class="badge">NEW</span></div>
           <div class="note">A fullscreen view with a big orb in the middle and live panels around it: time and weather, your computer's stats, calendar and reminders, goals, Agent Tasks, missions, music, Nexus at Home and Apoji News. Type or talk to it at the bottom. Open it from ☰, the hotkey, or say "go fullscreen".</div>
           <div class="row"><label>Look <select id="ccStyle"><option value="solid">Solid (a dark screen)</option><option value="glass">See-through (your desktop shows behind it)</option></select></label>
             <label>Screen <select id="ccDisplay"><option value="primary">Main screen</option><option value="cursor">Where my mouse is</option></select></label></div>
           <label class="check"><input type="checkbox" data-cc="boot"> Boot sequence when it opens</label>
           <label class="check"><input type="checkbox" data-cc="bootVoice"> Say hello when it opens (uses your voice reply setting)</label>
+          <label class="check"><input type="checkbox" data-cc="converse"> Hey Nexus keeps the conversation going after an answer (say “that's all” to stop)</label>
           <label class="check"><input type="checkbox" data-cc="scan"> Scanning effect while an agent uses a tool</label>
           <label class="check"><input type="checkbox" data-cc="ambient"> Ambient mode after <select id="ccAmbientMin"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="30">30</option></select> idle minutes (just the orb and a clock)</label>
           <div class="row"><label class="check" style="margin:0"><input type="checkbox" data-cc="sounds"> Sounds</label><label style="flex:1;display:flex;align-items:center;gap:8px">Volume <input type="range" id="ccVolume" min="0" max="100" step="5" style="flex:1"></label></div>
