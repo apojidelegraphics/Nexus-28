@@ -1,7 +1,7 @@
 // Nexus '28 Test Run as an app (4.2.0): keeps the page itself on this device so it opens fast and shows something when
 // you're offline. Answers, chats and sign-in always go to the network (nothing private is cached here).
 const CACHE = 'nexus-try-4.8.4';
-const SHELL = ['./', './index.html', './try.css', './try.js', './more.js', './markdown.js', './nexuskit.js', './manifest.webmanifest', './x484.js',
+const SHELL = ['./', './index.html', './try.css', './try.js', './more.js', './markdown.js', './nexuskit.js', './manifest.webmanifest', './x484.js', './dahrk.js', './dahrk.png',
   '../companion/widgets.css', '../companion/widgets.js', '../companion/orb.js', '../companion/icons.js', '../companion/cosmetics.js', '../companion/replay.js',
   '../companion/mindtree.js', '../companion/mindmap-lib.js', '../companion/mapview.js', '../companion/icon-192.png', '../companion/favicon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {}))); self.skipWaiting(); });
