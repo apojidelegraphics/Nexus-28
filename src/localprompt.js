@@ -65,4 +65,27 @@ function leanSystem(persona, { tools = [], nickname = '', now = new Date(), voic
   return s;
 }
 
-module.exports = { MAX_TOOLS, isLocalRoute, brief, pickTools, leanSystem };
+
+// When even the short prompt doesn't fit the context the model was loaded with (LM Studio often loads at 4096 tokens):
+// "The number of tokens to keep from the initial prompt is greater than the context length", llama.cpp's "exceeds the
+// available context size", Ollama's "context length"… Nexus retries once with the smallest prompt (no tools, the last
+// few messages), and if that still doesn't fit, explains how to load the model with more room.
+const CONTEXT_ERR = /tokens to keep[^.]*greater than the context length|context length|context size|context window|n_ctx|maximum context|too many tokens|prompt is too long|exceeds the (available )?context/i;
+function isContextError(e) { return CONTEXT_ERR.test(String(e?.message || e || '')); }
+function tinySystem(persona, { nickname = '' } = {}) {
+  return `You are ${persona?.name || 'an assistant'} in Nexus '28. ${brief(persona)}`.trim()
+    + (nickname ? ` The user likes to be called ${String(nickname).slice(0, 40)}.` : '') + ' Answer briefly and clearly in Markdown. You have no tools right now.';
+}
+// The last few turns, each cut down, starting with a user message (what most local chat templates expect)
+function trimHistory(messages, keep = 4, cap = 1500) {
+  const text = c => typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x && x.type === 'text').map(x => x.text).join('\n') : '';
+  const out = (messages || []).filter(m => m && (m.role === 'user' || m.role === 'assistant') && text(m.content).trim())
+    .slice(-keep).map(m => ({ role: m.role, content: text(m.content).slice(-cap) }));
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+function contextAdvice(label = 'Your local model') {
+  return `${label}: this model was loaded with a context that's too small even for a short chat. In LM Studio, open the model's settings (the gear next to it), raise Context Length to 8192 or more, and reload it. In Ollama set num_ctx, and for llama-server start it with -c 8192.`;
+}
+
+module.exports = { MAX_TOOLS, isLocalRoute, brief, pickTools, leanSystem, isContextError, tinySystem, trimHistory, contextAdvice };

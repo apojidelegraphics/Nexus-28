@@ -137,6 +137,22 @@ const main = R('main.js');
   assert.match(main, /featureBlock \+= await kb\.prompt\(lastText/);
   ok('Knowledge Base: your info on every app, agents use it, and every contribution shows whatever its rating');
 
+  // ---- fixes from the screenshots
+  assert.ok(LP.isContextError(new Error('LM Studio (local): The number of tokens to keep from the initial prompt is greater than the context length. Try to load the model with a larger context length, or provide a shorter input')));
+  assert.ok(LP.isContextError('llama.cpp: the request exceeds the available context size') && !LP.isContextError(new Error('fetch failed')));
+  const th = LP.trimHistory([{ role: 'assistant', content: 'hi' }, { role: 'user', content: 'a'.repeat(5000) }, { role: 'tool', content: 'x' }, { role: 'assistant', content: [{ type: 'text', text: 'ok' }] }, { role: 'user', content: 'Hello!' }], 4);
+  assert.deepStrictEqual(th.map(m => m.role), ['user', 'assistant', 'user']); assert.strictEqual(th[0].content.length, 1500);
+  assert.ok(LP.tinySystem(paragon, { nickname: 'Luc' }).length < 600 && /no tools/.test(LP.tinySystem(paragon))); assert.match(LP.contextAdvice('LM Studio (local)'), /Context Length to 8192/);
+  assert.match(main, /localPrompt\.isContextError\(e\)\) throw e;/); assert.match(main, /throw new Error\(localPrompt\.contextAdvice\(prov\.label\)\)/);
+  const css = R('renderer/hud.css');
+  assert.match(css, /\.composer:has\(> \.mention-menu:not\(\[hidden\]\)\) \{ z-index: 35; \}/, '@ menu above the chat');
+  assert.match(css, /\.pf-pres \{ grid-template-columns: repeat\(auto-fit, minmax\(132px, 1fr\)\); \}/, 'status buttons wrap');
+  assert.match(css, /a\.ghost-btn \{ text-decoration: none;/, 'Open the site is not underlined');
+  assert.match(main, /backgroundColor: '#00000000', hasShadow: false, webPreferences \}\);   \/\/ 4\.8\.5: no system shadow/, 'Jot has one outline');
+  const pcss = R('safari/extension/popup.css'); assert.match(pcss, /html \{ width: 360px; overflow-x: hidden; \}/); assert.match(pcss, /header b \{ flex: none; white-space: nowrap; \}/);
+  assert.strictEqual(pcss, R('Nexus 28 for Safari/Nexus 28 for Safari Extension/Resources/popup.css'));
+  ok('screenshot fixes: @ menu on top, status buttons fit, Safari popup fits, one outline on Jot, plain Open the site, LM Studio small-context retry');
+
   assert.strictEqual(JSON.parse(R('package.json')).version, '4.8.5');
   console.log(`v4.8.5: ${n} passed`);
 })().catch(e => { console.error(e); process.exit(1); });

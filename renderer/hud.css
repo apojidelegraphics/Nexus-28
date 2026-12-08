@@ -1670,3 +1670,18 @@ html.win .settings-head { -webkit-app-region: no-drag; cursor: grab; }   /* 4.8.
 .kbc-row .kbc-body { display: grid; gap: 6px; margin-top: 6px; }
 .kbc-row .kbc-body p { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; opacity: .9; }
 .badge.err { color: #ff8f9c; border-color: rgba(255, 90, 110, .5); }
+
+/* 4.8.5: the @ menu sat under chat items with their own z-index (avatars' cosmetics, labels), which showed through it.
+   While a menu is open the composer is lifted above the chat (still under modals, toasts and the palette). */
+.composer:has(> .mention-menu:not([hidden])) { z-index: 35; }
+.mention-menu { isolation: isolate; }
+.mention-item { min-width: 0; }
+.mention-item > b.f-at { flex: none; width: 14px; text-align: center; }
+.mention-item small { flex: 0 1 auto; min-width: 0; }
+/* 4.8.5: "Do not disturb" ran out of its button (and its dot sat outside it): the four buttons now wrap to two rows when narrow */
+.pf-pres { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+.pf-pres button { min-width: 0; overflow: hidden; }
+/* 4.8.5: link-buttons ("Open the site ↗" in News) were underlined like plain links and sat lower than the ✕ next to them */
+a.ghost-btn { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; }
+a.ghost-btn:hover, a.ghost-btn:focus-visible { text-decoration: none; }
+.nw-top .nw-x { display: inline-grid; place-items: center; }

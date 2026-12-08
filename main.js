@@ -1567,7 +1567,7 @@ async function runChatCore(args) {
   const textOut = t => { const o = confOn ? confStrip.push(t) : t; if (o) textOut0(o); };
 
   try {
-    const result = await runAgent({
+    const agentArgs = {
       chat: providers.chat,
       request: {
         provider: route.provider, model: route.model, baseUrl: route.baseUrl,
@@ -1593,7 +1593,23 @@ async function runChatCore(args) {
       signal, maxSteps,
       onText: textOut,
       onEvent: ev => onEvent(ev.type === 'status' && ev.status === 'connecting' ? { ...ev, label: prov.label } : ev)
-    });
+    };
+    let result;
+    try { result = await runAgent(agentArgs); }
+    catch (e) {
+      // 4.8.5: a local model loaded with a small context ("tokens to keep … greater than the context length"): try once
+      // more with the smallest prompt, no tools and only the last few messages; if even that won't fit, say how to fix it.
+      if (signal?.aborted || firstToken || !localPrompt.isLocalRoute(route, prov) || !localPrompt.isContextError(e)) throw e;
+      log('local context too small, retrying tiny', route.provider, String(e.message).slice(0, 120));
+      onEvent({ type: 'status', status: 'tool', tool: 'system', label: 'Shortening the prompt for ' + prov.label, detail: 'the model was loaded with a small context' });
+      try {
+        result = await runAgent({ ...agentArgs, tools: [], maxSteps: 1, messages: localPrompt.trimHistory(messages, 4),
+          request: { ...agentArgs.request, system: localPrompt.tinySystem(persona, { nickname: nicknameOf(s) }) } });
+      } catch (e2) {
+        if (localPrompt.isContextError(e2)) throw new Error(localPrompt.contextAdvice(prov.label));
+        throw e2;
+      }
+    }
     async function execTool(name, a, { routes, signal }) {
         if (obsidian.DEFS[name]) return obsidian.execute(name, a || {}, store.getSettings().obsidian?.vault || '');   // 4.8.5
         if (name === 'ask_hermes') return hermesMod.ask({ task: a?.task, base: s.baseUrls.hermes, key: store.getKey('hermes'), convId, signal });   // 4.8.5
@@ -4074,7 +4090,7 @@ let jotWin = null;
 function openJotWindow() {
   if (jotWin && !jotWin.isDestroyed()) { jotWin.show(); jotWin.focus(); return; }
   const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  jotWin = new BrowserWindow({ width: 460, height: 64, x: Math.round(d.x + (d.width - 460) / 2), y: Math.round(d.y + d.height * 0.22), frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#00000000', webPreferences });
+  jotWin = new BrowserWindow({ width: 460, height: 64, x: Math.round(d.x + (d.width - 460) / 2), y: Math.round(d.y + d.height * 0.22), frame: false, transparent: true, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#00000000', hasShadow: false, webPreferences });   // 4.8.5: no system shadow (it drew a second outline around the box)
   jotWin.loadFile(path.join(__dirname, 'renderer', 'jot.html'));
   jotWin.once('ready-to-show', () => { jotWin.show(); jotWin.focus(); });
   jotWin.on('blur', () => { if (jotWin && !jotWin.isDestroyed()) jotWin.hide(); });
