@@ -1,12 +1,13 @@
 // Shared helpers: who's asking, limits, and the same scrub the desktop app uses before anything is shared (training.js).
+import { ConvexError } from "convex/values";
 import { QueryCtx, MutationCtx } from "./_generated/server";
 
 export const LIMITS = { items: 300, files: 25, fileBytes: 5 * 1024 * 1024, fileText: 200_000, links: 50, text: 20_000, title: 140, teachPerDay: 20 };
 
 export async function me(ctx: QueryCtx | MutationCtx) {
   const id = await ctx.auth.getUserIdentity();
-  if (!id) throw new Error("Sign in to Nexus to use your knowledge base.");
-  if ((id as any).is_anonymous === true) throw new Error("Guests can't use the synced knowledge base. Make a free account.");
+  if (!id) throw new ConvexError("Sign in to Nexus to use your knowledge base.");
+  if ((id as any).is_anonymous === true) throw new ConvexError("Guests can't use the synced knowledge base. Make a free account.");
   return id.subject;   // the Supabase user ID
 }
 export async function isAdmin(ctx: QueryCtx | MutationCtx, userId: string) {
@@ -15,7 +16,7 @@ export async function isAdmin(ctx: QueryCtx | MutationCtx, userId: string) {
 }
 export async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   const uid = await me(ctx);
-  if (!(await isAdmin(ctx, uid))) throw new Error("Apoji Team only.");
+  if (!(await isAdmin(ctx, uid))) throw new ConvexError("Apoji Team only.");
   return uid;
 }
 

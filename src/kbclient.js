@@ -8,8 +8,8 @@
 //   createKb({ cloud, fetchImpl, url }) → { status, list, add, update, remove, search, contributions, teach, prompt, url }
 'use strict';
 
-// The production deployment goes here after `npx convex deploy` (or set NEXUS_CONVEX_URL). Until then: the dev one.
-const DEFAULT_URL = 'https://canny-cow-506.convex.cloud';
+// The production deployment (`npx convex deploy`). For the dev one set NEXUS_CONVEX_URL=https://canny-cow-506.convex.cloud
+const DEFAULT_URL = 'https://prestigious-avocet-75.convex.cloud';
 
 function createKb({ cloud, fetchImpl = globalThis.fetch, url = process.env.NEXUS_CONVEX_URL || DEFAULT_URL, timeout = 8000 } = {}) {
   const base = String(url || '').replace(/\/+$/, '');
@@ -25,7 +25,7 @@ function createKb({ cloud, fetchImpl = globalThis.fetch, url = process.env.NEXUS
     if (r.status === 401 && await cloud.forceRefresh?.()) r = await go();
     const j = await r.json().catch(() => null);
     if (!j) throw new Error(`Knowledge base ${r.status}`);
-    if (j.status === 'error') throw new Error(String(j.errorMessage || 'Knowledge base error').replace(/^\[.*?\]\s*/, '').replace(/^Uncaught Error:\s*/, '').split('\n')[0]);
+    if (j.status === 'error') throw new Error(typeof j.errorData === 'string' ? j.errorData : String(j.errorMessage || 'Knowledge base error').replace(/^\[.*?\]\s*/, '').replace(/^Uncaught Error:\s*/, '').split('\n')[0]);
     return j.value;
   }
   const q = (p, a, o) => call('query', p, a, o), m = (p, a, o) => call('mutation', p, a, o);

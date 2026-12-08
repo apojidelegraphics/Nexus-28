@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (window.NexusKB) return;
-  const CONVEX = 'https://canny-cow-506.convex.cloud';   // the production URL goes here after `npx convex deploy`
+  const CONVEX = 'https://prestigious-avocet-75.convex.cloud';   // production (`npx convex deploy`)
   const T = window.TR;                                    // Test Run's globals (try.js); N28C has a global `sb` (app.js)
   const client = () => (T && T.sb) || (typeof sb !== 'undefined' ? sb : null);   // eslint-disable-line no-undef
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@
     const r = await fetch(`${CONVEX}/api/${kind}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ path, args, format: 'json' }) });
     const j = await r.json().catch(() => null);
     if (!j) throw new Error('Knowledge base ' + r.status);
-    if (j.status === 'error') throw new Error(String(j.errorMessage || 'Error').replace(/^\[.*?\]\s*/, '').replace(/^Uncaught Error:\s*/, '').split('\n')[0]);
+    if (j.status === 'error') throw new Error(typeof j.errorData === 'string' ? j.errorData : String(j.errorMessage || 'Error').replace(/^\[.*?\]\s*/, '').replace(/^Uncaught Error:\s*/, '').split('\n')[0]);
     return j.value;
   }
   async function contributions(filter) {

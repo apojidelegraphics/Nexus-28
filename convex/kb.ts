@@ -1,7 +1,7 @@
 // Your knowledge base: about me, facts, notes, files and links. Every function checks the sign-in and only ever
 // touches the signed-in person's own items (Admin can't read them either).
 import { query, mutation } from "./_generated/server";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { kind } from "./schema";
 import { me, LIMITS, clip, cleanTags, scrub } from "./lib";
 import { Id } from "./_generated/dataModel";
@@ -9,7 +9,7 @@ import { Id } from "./_generated/dataModel";
 async function mine(ctx: any, id: Id<"items">) {
   const uid = await me(ctx);
   const it = await ctx.db.get(id);
-  if (!it || it.userId !== uid) throw new Error("That item isn't in your knowledge base.");
+  if (!it || it.userId !== uid) throw new ConvexError("That item isn't in your knowledge base.");
   return { uid, it };
 }
 async function counts(ctx: any, uid: string) {
@@ -70,12 +70,12 @@ export const add = mutation({
   args: { kind, title: v.optional(v.string()), text: v.string(), space: v.optional(v.string()), tags: v.optional(v.array(v.string())), url: v.optional(v.string()), source: v.optional(v.string()) },
   handler: async (ctx, a) => {
     const uid = await me(ctx);
-    if (a.kind === "file") throw new Error("Add files with addFile.");
-    const text = clip(a.text, LIMITS.text); if (text.length < 2) throw new Error("That's empty.");
+    if (a.kind === "file") throw new ConvexError("Add files with addFile.");
+    const text = clip(a.text, LIMITS.text); if (text.length < 2) throw new ConvexError("That's empty.");
     const c = await counts(ctx, uid);
-    if (c.items >= LIMITS.items) throw new Error(`Your knowledge base is full (${LIMITS.items} items). Delete some first.`);
-    if (a.kind === "link" && c.links >= LIMITS.links) throw new Error(`You can save up to ${LIMITS.links} links.`);
-    if (a.kind === "link" && !/^https?:\/\//i.test(a.url || "")) throw new Error("A link needs a web address.");
+    if (c.items >= LIMITS.items) throw new ConvexError(`Your knowledge base is full (${LIMITS.items} items). Delete some first.`);
+    if (a.kind === "link" && c.links >= LIMITS.links) throw new ConvexError(`You can save up to ${LIMITS.links} links.`);
+    if (a.kind === "link" && !/^https?:\/\//i.test(a.url || "")) throw new ConvexError("A link needs a web address.");
     if (a.kind === "fact") {   // the same fact twice (same Space) is skipped
       const dup = (await ctx.db.query("items").withIndex("by_user_kind", q => q.eq("userId", uid).eq("kind", "fact")).collect()).find(x => x.text.toLowerCase() === text.toLowerCase() && (x.space || "") === (a.space || ""));
       if (dup) return dup._id;
@@ -92,7 +92,7 @@ export const update = mutation({
     const { it } = await mine(ctx, a.id);
     const patch: any = { updatedAt: Date.now() };
     if (a.title !== undefined) patch.title = clip(a.title, LIMITS.title) || it.title;
-    if (a.text !== undefined) { const t = clip(a.text, it.kind === "file" ? LIMITS.fileText : LIMITS.text); if (t.length < 2) throw new Error("That's empty."); patch.text = t; }
+    if (a.text !== undefined) { const t = clip(a.text, it.kind === "file" ? LIMITS.fileText : LIMITS.text); if (t.length < 2) throw new ConvexError("That's empty."); patch.text = t; }
     if (a.space !== undefined) patch.space = a.space ? clip(a.space, 80) : undefined;
     if (a.tags !== undefined) patch.tags = cleanTags(a.tags);
     if (a.useInChats !== undefined) patch.useInChats = a.useInChats;
@@ -110,8 +110,8 @@ export const uploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
     const uid = await me(ctx); const c = await counts(ctx, uid);
-    if (c.files >= LIMITS.files) throw new Error(`You can keep up to ${LIMITS.files} files.`);
-    if (c.items >= LIMITS.items) throw new Error(`Your knowledge base is full (${LIMITS.items} items).`);
+    if (c.files >= LIMITS.files) throw new ConvexError(`You can keep up to ${LIMITS.files} files.`);
+    if (c.items >= LIMITS.items) throw new ConvexError(`Your knowledge base is full (${LIMITS.items} items).`);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -120,8 +120,8 @@ export const addFile = mutation({
   handler: async (ctx, a) => {
     const uid = await me(ctx);
     const meta = await ctx.db.system.get(a.storageId);
-    if (!meta) throw new Error("The upload didn't arrive. Try again.");
-    const bad = async (m: string) => { await ctx.storage.delete(a.storageId); throw new Error(m); };
+    if (!meta) throw new ConvexError("The upload didn't arrive. Try again.");
+    const bad = async (m: string) => { await ctx.storage.delete(a.storageId); throw new ConvexError(m); };
     if (meta.size > LIMITS.fileBytes) return bad("Files can be up to 5 MB.");
     const c = await counts(ctx, uid);
     if (c.files >= LIMITS.files) return bad(`You can keep up to ${LIMITS.files} files.`);

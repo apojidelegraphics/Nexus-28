@@ -3,7 +3,7 @@
 // the answer for 12 hours. Admin never sees anyone's personal items, only the Teach Nexus queue and lessons.
 import { query, mutation, action, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { scope } from "./schema";
 import { me, requireAdmin, isAdmin, clip, cleanTags } from "./lib";
@@ -16,9 +16,9 @@ const HOURS12 = 12 * 3600_000;
 export const claim = action({
   args: { token: v.string() },
   handler: async (ctx, { token }): Promise<boolean> => {
-    const id = await ctx.auth.getUserIdentity(); if (!id) throw new Error("Sign in first.");
+    const id = await ctx.auth.getUserIdentity(); if (!id) throw new ConvexError("Sign in first.");
     let sub = ""; try { sub = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { /* bad token */ }
-    if (sub !== id.subject) throw new Error("That token isn't yours.");
+    if (sub !== id.subject) throw new ConvexError("That token isn't yours.");
     const r = await fetch(`${process.env.SUPABASE_URL || SUPABASE}/rest/v1/rpc/is_admin`, { method: "POST",
       headers: { apikey: process.env.SUPABASE_PUBLISHABLE_KEY || PUBLISHABLE, Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: "{}" });
     const ok = r.ok && (await r.json()) === true;
@@ -46,13 +46,13 @@ export const review = mutation({
     title: v.optional(v.string()), text: v.optional(v.string()), scope: v.optional(scope), tags: v.optional(v.array(v.string())), reason: v.optional(v.string()), lessonId: v.optional(v.id("lessons")) },
   handler: async (ctx, a) => {
     const uid = await requireAdmin(ctx);
-    const t = await ctx.db.get(a.id); if (!t) throw new Error("Not found.");
-    if (t.status !== "pending") throw new Error("Already reviewed.");
+    const t = await ctx.db.get(a.id); if (!t) throw new ConvexError("Not found.");
+    if (t.status !== "pending") throw new ConvexError("Already reviewed.");
     const done = { reviewedBy: uid, reviewedAt: Date.now() };
     if (a.action === "reject") return void await ctx.db.patch(a.id, { status: "rejected", reason: a.reason ? clip(a.reason, 300) : undefined, ...done });
     if (a.action === "merge") {
-      if (!a.lessonId) throw new Error("Pick the lesson to merge into.");
-      const l = await ctx.db.get(a.lessonId); if (!l) throw new Error("That lesson is gone.");
+      if (!a.lessonId) throw new ConvexError("Pick the lesson to merge into.");
+      const l = await ctx.db.get(a.lessonId); if (!l) throw new ConvexError("That lesson is gone.");
       if (a.text) await ctx.db.patch(a.lessonId, { text: clip(a.text, 6000), updatedAt: Date.now() });
       return void await ctx.db.patch(a.id, { status: "merged", lessonId: a.lessonId, ...done });
     }
@@ -75,7 +75,7 @@ export const saveLesson = mutation({
   handler: async (ctx, a) => {
     const uid = await requireAdmin(ctx); const now = Date.now();
     const f = { title: clip(a.title, 140), text: clip(a.text, 6000), scope: a.scope, tags: cleanTags(a.tags), updatedAt: now };
-    if (f.text.length < 5) throw new Error("The lesson is empty.");
+    if (f.text.length < 5) throw new ConvexError("The lesson is empty.");
     if (a.id) { await ctx.db.patch(a.id, { ...f, ...(a.active !== undefined ? { active: a.active } : {}) }); return a.id; }
     return await ctx.db.insert("lessons", { ...f, source: "admin", active: a.active ?? true, uses: 0, createdBy: uid, createdAt: now });
   },
