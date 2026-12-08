@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.8.5: A Knowledge Base, Always On, Obsidian and Hermes, and a Homework Helper that actually teaches</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.5</link>
+    <guid isPermaLink="false">nexus28-4.8.5</guid>
+    <pubDate>Tue, 08 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;Knowledge Base: tell Nexus about yourself and your work (about me, facts, notes, links) in Settings → Knowledge, on N28C and in Test Run (the books button). Every agent reads the parts that match what you ask, and only you can read it.&lt;/li&gt;&lt;li&gt;Everything you've contributed now shows up, whatever its rating: thumbs up, thumbs down, corrected, not rated yet, and the ones that became lessons. Before, it said you'd shared 86 examples but only listed the 6 lessons.&lt;/li&gt;&lt;li&gt;Always On: one switch (Settings → Permissions) says yes to every &amp;quot;Allow?&amp;quot; card for you. Everything it allowed shows in the chat and in Activity log → Always On, with Undo when Nexus can undo it, and the steps to undo it yourself when it can't.&lt;/li&gt;&lt;li&gt;Quick Ask has a new look, and it's tied into the Command Center: the expand button (or Alt+Shift+Return) moves your Quick Ask chat into the Command Center, and Quick Ask in the Command Center shrinks it back, same chat. Alt+Shift+C still opens the Command Center from anywhere.&lt;/li&gt;&lt;li&gt;The Homework Helper teaches now instead of repeating the question: what it's asking, the idea behind it, a worked example like yours, the first step together, then your turn, with Next step, Explain this step and Check my work.&lt;/li&gt;&lt;li&gt;Obsidian connector: agents can search and read your vault's notes and add to them (they ask first). Pick your vault in Settings → Connectors → Obsidian.&lt;/li&gt;&lt;li&gt;Hermes Agent, built in: pick Hermes Agent (local) for any agent to answer through your Hermes (its own tools, skills and memory, one session per chat), or let Paragon hand Hermes a job. Settings → Models &amp;amp; keys → Hermes Agent helps you connect it. Hermes models from the Nous Portal are a provider too.&lt;/li&gt;&lt;li&gt;llama.cpp is a provider: point it at llama-server on your computer.&lt;/li&gt;&lt;li&gt;Local models answer much sooner: an agent on LM Studio, Ollama or llama.cpp gets a short prompt and only the tools your message needs, instead of the full prompt every time (Settings → Models &amp;amp; keys → Faster local models).&lt;/li&gt;&lt;li&gt;Nexus '28 for Safari answers in its popup (and on the page from the right-click menu) while Nexus works in the background, instead of opening the Nexus app. It asks you to allow it once.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.8.4: A Morning Brief worth reading, just say the name, and drag your Command Center around</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.4</link>
     <guid isPermaLink="false">nexus28-4.8.4</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.5.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🪟 Nexus '28 now runs on Windows 10 and 11. Download Nexus-28-Setup from the release: the whole crew, Quick Chat, Quick Ask, Explain this, Watch a window, missions, routines, study, N28C and more, in your system tray.&lt;/li&gt;&lt;li&gt;🎙 On Windows, voice, &amp;quot;Hey Nexus&amp;quot; and meeting notes use Windows' own speech recognition, reading aloud uses Windows voices, and text in screenshots and PDFs is read on your PC.&lt;/li&gt;&lt;li&gt;🖥 Paragon on Windows opens apps, files and links, sets the volume, switches dark mode, controls whatever is playing, sets timers and finds files with Windows Search. Calendar and reminders use Outlook if you have it.&lt;/li&gt;&lt;li&gt;⏰ Routines can run when you join Wi-Fi, connect headphones or open an app on Windows too.&lt;/li&gt;&lt;li&gt;🎨 Test Run: pick any accent color, not just the six presets.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.4.1: Pictures and profiles in Test Run, and fixes</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.4.1</link>
-    <guid isPermaLink="false">nexus28-3.4.1</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;🖼 Test Run: add pictures to your messages with 📎, or paste or drop them in, and ask about them.&lt;/li&gt;&lt;li&gt;📈 Test Run: 200 free answers a day (up from 100).&lt;/li&gt;&lt;li&gt;👤 Test Run: change your picture, name, username, email and password in Settings → Account. Your profile shows at the bottom of the sidebar.&lt;/li&gt;&lt;li&gt;👑 The Owner's crown now shows on the top-left of their picture (it was hidden on photos).&lt;/li&gt;&lt;li&gt;🛠 When an agent or an @feature is down for maintenance, Nexus now tells you instead of quietly leaving it out (Mac, N28C and Test Run).&lt;/li&gt;&lt;li&gt;🧹 Long chat titles no longer stretch past the Test Run sidebar.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

@@ -1,5 +1,22 @@
 [
   {
+    "version": "4.8.5",
+    "date": "2026-12-08",
+    "title": "A Knowledge Base, Always On, Obsidian and Hermes, and a Homework Helper that actually teaches",
+    "highlights": [
+      "Knowledge Base: tell Nexus about yourself and your work (about me, facts, notes, links) in Settings → Knowledge, on N28C and in Test Run (the books button). Every agent reads the parts that match what you ask, and only you can read it.",
+      "Everything you've contributed now shows up, whatever its rating: thumbs up, thumbs down, corrected, not rated yet, and the ones that became lessons. Before, it said you'd shared 86 examples but only listed the 6 lessons.",
+      "Always On: one switch (Settings → Permissions) says yes to every \"Allow?\" card for you. Everything it allowed shows in the chat and in Activity log → Always On, with Undo when Nexus can undo it, and the steps to undo it yourself when it can't.",
+      "Quick Ask has a new look, and it's tied into the Command Center: the expand button (or Alt+Shift+Return) moves your Quick Ask chat into the Command Center, and Quick Ask in the Command Center shrinks it back, same chat. Alt+Shift+C still opens the Command Center from anywhere.",
+      "The Homework Helper teaches now instead of repeating the question: what it's asking, the idea behind it, a worked example like yours, the first step together, then your turn, with Next step, Explain this step and Check my work.",
+      "Obsidian connector: agents can search and read your vault's notes and add to them (they ask first). Pick your vault in Settings → Connectors → Obsidian.",
+      "Hermes Agent, built in: pick Hermes Agent (local) for any agent to answer through your Hermes (its own tools, skills and memory, one session per chat), or let Paragon hand Hermes a job. Settings → Models & keys → Hermes Agent helps you connect it. Hermes models from the Nous Portal are a provider too.",
+      "llama.cpp is a provider: point it at llama-server on your computer.",
+      "Local models answer much sooner: an agent on LM Studio, Ollama or llama.cpp gets a short prompt and only the tools your message needs, instead of the full prompt every time (Settings → Models & keys → Faster local models).",
+      "Nexus '28 for Safari answers in its popup (and on the page from the right-click menu) while Nexus works in the background, instead of opening the Nexus app. It asks you to allow it once."
+    ]
+  },
+  {
     "version": "4.8.4",
     "date": "2026-12-04",
     "title": "A Morning Brief worth reading, just say the name, and drag your Command Center around",

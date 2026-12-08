@@ -32,6 +32,14 @@ const PROVIDERS = {
   ollama:     { label: 'Ollama (local)',     kind: 'openai',    base: 'http://localhost:11434/v1',    needsKey: false, local: true, defaultModel: 'llama3.2' },
   lmstudio:   { label: 'LM Studio (local)',  kind: 'openai',    base: 'http://localhost:1234/v1',     needsKey: false, local: true, defaultModel: '' },
   home:       { label: 'Home Server (shared models)', kind: 'openai', base: 'http://127.0.0.1:28280/v1', needsKey: false, local: true, defaultModel: '' },   // 4.5.0: ollama/<model> or lmstudio/<model> on your home server
+  // 4.8.5: llama.cpp's own server (llama-server -m model.gguf --jinja; --jinja turns on tool calling)
+  llamacpp:   { label: 'llama.cpp (local)',  kind: 'openai',    base: 'http://localhost:8080/v1',     needsKey: false, local: true, defaultModel: '', blurb: 'llama-server on this computer (start it with --jinja for tools)' },
+  // 4.8.5: Hermes Agent on this computer (its API server: platforms.api_server in ~/.hermes/config.yaml, key API_SERVER_KEY).
+  // Hermes runs its own tools, skills and memory, so Nexus sends it the chat only (no Nexus tools) and keeps one Hermes
+  // session per Nexus chat (X-Hermes-Session-Id).
+  hermes:     { label: 'Hermes Agent (local)', kind: 'openai',  base: 'http://localhost:8642/v1',     needsKey: true, local: true, agentHost: true, noTools: true, defaultModel: 'hermes-agent', blurb: 'Your Hermes Agent: its own tools, skills and memory' },
+  // 4.8.5: Hermes models through the Nous Portal API (portal.nousresearch.com → API keys)
+  nous:       { label: 'Nous Portal (Hermes models)', kind: 'openai', base: 'https://inference-api.nousresearch.com/v1', needsKey: true, defaultModel: 'Hermes-4-70B', keyUrl: 'https://portal.nousresearch.com', blurb: 'Hermes models from Nous Research', more: true },
   apple:      { label: 'Apple Foundation Models (local)', kind: 'apple', base: '', needsKey: false, local: true, defaultModel: 'system', noTools: true }
 };
 

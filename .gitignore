@@ -7,3 +7,8 @@ smoke.png
 .env
 .env.*
 wiki-out/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+DerivedData/

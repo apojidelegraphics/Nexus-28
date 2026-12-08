@@ -37,6 +37,11 @@ const DEFAULTS = {
   hotkeyJot: 'Alt+Shift+J',         // 4.3.0 Jots everywhere
   hotkeyCommand: 'Alt+Shift+C',     // 4.8.0 Command Center (fullscreen)
   hotkeyPauseSpeech: 'Alt+Shift+P', // 4.8.3 pause / resume Nexus talking
+  hotkeyExpand: 'Alt+Shift+Return', // 4.8.5 while Quick Ask is showing: open its chat in the Command Center
+  alwaysOn: false,               // 4.8.5 Always On: approve every "Allow?" card, log it, offer Undo
+  localLean: true,               // 4.8.5 shorter prompt + fewer tools when an agent runs on a local model
+  obsidian: { vault: '' },       // 4.8.5 Obsidian connector (the vault folder)
+  safariBridge: true,            // 4.8.5 the Safari extension answers in its popup (127.0.0.1 only)
   quickChatPos: null,            // { x, y } — remembered when you drag Quick Chat
   quickChatConv: '',             // the chat Quick Chat types to ('' = new chat)
   answerConfidence: true,        // 3.12: a confidence meter on each answer

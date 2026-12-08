@@ -278,26 +278,37 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       el.addEventListener('click', e => { const b = e.target.closest('[data-hex]'); if (b) { nxCopy(b.dataset.hex).catch(() => {}); b.querySelector('small').textContent = 'copied'; } });
       return el;
     },
-    // Homework helper: hints one at a time, then the answer, then check your own
+    // Homework helper (4.8.5): the plan step by step (do + why), hints for when you're stuck, "explain this step",
+    // "show me another example", your own attempt checked, and the answer last
     hints(d, st, save, ctx) {
       const hints = arr(d.hints).map(String).filter(Boolean).slice(0, 6);
-      if (!hints.length && !d.answer) return null;
-      const s0 = { shown: 0, answer: false, ...(st || {}) };
+      const steps = arr(d.steps).map(x => typeof x === 'string' ? { do: x, why: '' } : { do: String(x?.do || x?.step || ''), why: String(x?.why || '') }).filter(x => x.do).slice(0, 8);
+      if (!hints.length && !steps.length && !d.answer) return null;
+      const s0 = { shown: 0, steps: 1, answer: false, ...(st || {}) };
+      const prob = String(d.problem || 'this problem').slice(0, 300);
       const el = document.createElement('div');
       const draw = () => {
-        el.innerHTML = `<div class="w-head">📐 Homework helper<span class="w-score">${s0.answer ? 'solution shown' : `${s0.shown}/${hints.length} hints`}</span></div>
-          ${d.problem ? `<div class="hw-problem">${inl(d.problem)}</div>` : ''}${d.concept ? `<div class="hw-concept">Concept: <b>${inl(d.concept)}</b></div>` : ''}
+        const nSteps = Math.min(s0.steps, steps.length);
+        el.innerHTML = `<div class="w-head">📐 Homework helper<span class="w-score">${s0.answer ? 'solution shown' : steps.length ? `step ${nSteps} of ${steps.length}` : `${s0.shown}/${hints.length} hints`}</span></div>
+          ${d.concept ? `<div class="hw-concept">The idea: <b>${inl(d.concept)}</b></div>` : ''}
+          ${steps.length ? `<ol class="hw-steps">${steps.slice(0, nSteps).map((x, i) => `<li><div>${inl(x.do)}</div>${x.why ? `<small>Why: ${inl(x.why)}</small>` : ''}${ctx.onAsk ? `<button class="link" data-h="explain" data-i="${i}">Explain this step more</button>` : ''}</li>`).join('')}</ol>` : ''}
           <div class="hw-hints">${hints.slice(0, s0.shown).map((h, i) => `<div class="hw-hint"><span>Hint ${i + 1}</span>${inl(h)}</div>`).join('')}</div>
           ${s0.answer ? `<div class="hw-answer"><span>Solution</span>${inl(d.answer || '')}</div>${d.check ? `<div class="hw-check">✓ Check it: ${inl(d.check)}</div>` : ''}` : ''}
-          <div class="w-actions">${s0.shown < hints.length && !s0.answer ? `<button data-h="next">${s0.shown ? "I'm still stuck — next hint" : 'Give me a hint'}</button>` : ''}
-            ${!s0.answer ? `<button data-h="answer" class="ghost">${s0.shown < hints.length ? 'Skip to the answer' : 'Show the answer'}</button>` : ''}</div>
-          ${ctx.onAsk ? `<div class="hw-try"><input placeholder="Type your answer and I'll check it…"><button data-h="check">Check my answer</button></div>` : ''}`;
+          <div class="w-actions">${nSteps < steps.length && !s0.answer ? `<button data-h="step">Next step</button>` : ''}
+            ${s0.shown < hints.length && !s0.answer ? `<button data-h="next" class="ghost">${s0.shown ? "Still stuck: another hint" : "I'm stuck: give me a hint"}</button>` : ''}
+            ${ctx.onAsk && !s0.answer ? '<button data-h="example" class="ghost">Show me another example</button>' : ''}
+            ${!s0.answer ? `<button data-h="answer" class="ghost">${s0.shown < hints.length || nSteps < steps.length ? 'Skip to the answer' : 'Show the answer'}</button>` : ''}</div>
+          ${ctx.onAsk ? `<div class="hw-try"><input placeholder="Try the next step (or the answer) and I'll check it…"><button data-h="check">Check my work</button></div>` : ''}`;
       };
       el.addEventListener('click', e => {
         const b = e.target.closest('[data-h]'); if (!b) return;
-        if (b.dataset.h === 'next') s0.shown++;
-        if (b.dataset.h === 'answer') { if (!b.dataset.sure && s0.shown < hints.length) { b.dataset.sure = 1; b.textContent = 'Sure? Try one more hint first'; return; } s0.answer = true; }
-        if (b.dataset.h === 'check') { const v = el.querySelector('.hw-try input').value.trim(); if (v) ctx.onAsk(`My answer is: ${v}. Is it right for "${String(d.problem || 'this problem').slice(0, 300)}"? If it's wrong, tell me where I went wrong without just giving me the answer.`); return; }
+        const h = b.dataset.h;
+        if (h === 'step') s0.steps++;
+        if (h === 'next') s0.shown++;
+        if (h === 'answer') { if (!b.dataset.sure && (s0.shown < hints.length || s0.steps < steps.length)) { b.dataset.sure = 1; b.textContent = 'Sure? Try one more step first'; return; } s0.answer = true; s0.steps = steps.length; }
+        if (h === 'explain') { const x = steps[+b.dataset.i]; return ctx.onAsk(`@Homework Explain this step in "${prob}" more simply, with a tiny example: ${x.do}${x.why ? ` (why: ${x.why})` : ''}. Don't give the final answer.`); }
+        if (h === 'example') return ctx.onAsk(`@Homework Show me another example like "${prob}" with different numbers, solved step by step, then let me try mine again. Don't solve mine.`);
+        if (h === 'check') { const v = el.querySelector('.hw-try input').value.trim(); if (v) ctx.onAsk(`@Homework Here's my work on "${prob}": ${v}. Tell me what I got right, where exactly I went wrong (if I did) and why, and what to do next. Don't just give me the answer.`); return; }
         save({ ...s0 }); draw();
       });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.hw-try input')) el.querySelector('[data-h="check"]').click(); });
@@ -412,7 +423,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     if (Array.isArray(j.questions) && j.questions[0]?.choices) return 'quiz';
     if (Array.isArray(j.cards) && j.cards[0]?.front) return 'flashcards';
     if (Array.isArray(j.premises) && 'conclusion' in j) return 'logic';
-    if (Array.isArray(j.hints) && 'problem' in j) return 'hints';
+    if ((Array.isArray(j.hints) || Array.isArray(j.steps)) && 'problem' in j) return 'hints';
     return undefined;
   }
   function enhance(body, m, ctx = {}) {

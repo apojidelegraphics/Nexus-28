@@ -36,7 +36,7 @@ const main = R('main.js');
   assert.match(R('docs/companion/n43.js'), /FROM APOJI NEWS/); assert.match(R('src/routines.js'), /apoji: true, goals: true/);
   ok('Morning Brief: real headlines (news feed, no duplicates), Apoji News, goals, reminders, tasks; timeline/checklist/links/next-step widgets; N28C links');
   const tb = R('docs/try/x484.js'); new vm.Script(tb); assert.match(R('docs/try/index.html'), /<script src="x484\.js"><\/script>/); assert.match(tb, /api\.open-meteo\.com/); assert.match(tb, /T\.S\.web = true;/);
-  assert.match(R('docs/try/sw.js'), /nexus-try-4\.8\.4/);
+  assert.match(R('docs/try/sw.js'), /nexus-try-4\.8\.[4-9]/);
   ok('Test Run: a short and sweet Today card (weather, Apoji News) and Brief me');
 
   // screen capture

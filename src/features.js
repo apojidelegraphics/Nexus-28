@@ -66,8 +66,16 @@ const CATALOG = [
     instruction: 'Use CommandCore: state a short plan, carry it out with the available tools, verify results, and finish with an action log of what was actually done.' },
   { id: 'CommandGrid', aliases: ['Command Grid'], desc: 'Status overview of connectors & tasks',
     instruction: 'Give a Command Grid status overview: which tools/connectors are available this turn, what you checked, and anything needing the user\'s attention, as a compact table.' },
-  { id: 'Homework', desc: 'Homework helper: hints first, answer last', universal: 'homework_helper',
-    instruction: 'Act as a homework tutor. Identify the exact problem (from the attached screen or the message), name the concept it tests, then guide the student with a ladder of hints instead of giving the answer straight away. Never skip to the answer in the visible text; it goes only in the widget.' },
+  // 4.8.5: it used to restate the question and stop. Now it teaches: the idea, a worked example like it, the first step
+  // together, then hands the next step to the student and checks their work.
+  { id: 'Homework', desc: 'Homework helper: teaches you how to solve it, step by step', universal: 'homework_helper',
+    instruction: 'Act as a patient tutor who TEACHES, not one who repeats the question. Do NOT restate or copy the problem back (the student already has it; at most name it in five words). In the visible answer, in this order:\n'
+      + '1. **What it\'s asking**: one plain sentence on what we need to find and what we\'re given.\n'
+      + '2. **The idea**: the concept or rule that cracks it, explained simply in two to four sentences, with why it works.\n'
+      + '3. **A quick example**: a similar but different problem (other numbers or words) solved step by step, so they see the method in action.\n'
+      + '4. **Let\'s start yours**: do the first step of THEIR problem with them and show the result of that step.\n'
+      + '5. **Your turn**: ask them to do the next step themselves, saying exactly what to do (e.g. "subtract 7 from both sides; what do you get?").\n'
+      + 'Keep the final answer out of the visible text; it goes only in the widget. When the student replies with an attempt, say what they got right, point to the exact step that went wrong (if any) and why, and give the next step; only give the full answer if they ask for it or have tried twice. For essays, reading or other non-math work, teach the skill the same way (what it\'s asking, the idea, an example, start together, their turn). Match the student\'s grade level and keep it encouraging.' },
   { id: 'Cite', desc: 'Citations in MLA, APA or Chicago', universal: 'citations',
     instruction: 'Help the user cite sources. For every link or source they mention (or that you find), call cite_source to read its details, then give the citation in the style they asked for (MLA 9 if they did not say). Point out anything missing, like an author or date.' },
   // v2.4 Apex features (Nexus '28 Axiom only)

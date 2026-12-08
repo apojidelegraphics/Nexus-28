@@ -1,15 +1,20 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <header><b>NEXUS '28</b><small id="where"></small></header>
+  <header><b>NEXUS '28</b><small id="where"></small><i class="dot" id="dot" title=""></i></header>
   <textarea id="ask" rows="3" placeholder="Ask about this page…"></textarea>
   <button class="pri" data-a="ask">Ask Nexus</button>
   <div class="grid">
     <button data-a="summarize">Summarize</button>
-    <button data-a="selection" id="selBtn">Send selection</button>
+    <button data-a="selection" id="selBtn">Explain selection</button>
   </div>
+  <!-- 4.8.5: the answer shows here; Nexus works in the background -->
+  <section class="answer" id="answer" hidden>
+    <div class="a-head"><b id="aWho">NEXUS</b><span class="sp"></span><button class="mini" id="aCopy">Copy</button><button class="mini" id="aOpen">Open in Nexus</button></div>
+    <div class="a-body" id="aBody"></div>
+  </section>
   <div class="save"><input id="space" placeholder="Space" value="Saved from Safari"><button data-a="save">Save to Space</button></div>
-  <p class="note" id="note">Opens in the Nexus '28 app on this Mac.</p>
+  <p class="note" id="note">Answers here. Nexus works in the background.</p>
   <script src="nexus.js"></script>
   <script src="popup.js"></script>
 </body></html>

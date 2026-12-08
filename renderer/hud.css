@@ -1648,3 +1648,25 @@ html.win .settings-head { -webkit-app-region: no-drag; cursor: grab; }   /* 4.8.
 .screen-fix { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); width: min(460px, 88vw); z-index: 80; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--danger, #ff5a6e); background: rgba(16, 8, 10, .96); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); color: var(--text); font-size: 13px; }
 .screen-fix b { color: var(--danger, #ff5a6e); } .screen-fix p { margin: 6px 0 10px; line-height: 1.45; color: var(--muted); }
 .screen-fix .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 4.8.5 Settings → Knowledge */
+.kb-add { display: grid; gap: 6px; margin: 8px 0; }
+.kb-add textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.kb-filter { flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.kb-filter .chip { font: inherit; font-size: 11.5px; padding: 3px 10px; border-radius: 12px; cursor: pointer; background: rgba(var(--accent-rgb), .06); border: 1px solid rgba(var(--accent-rgb), .22); color: inherit; }
+.kb-filter .chip.on { background: rgba(var(--accent-rgb), .2); border-color: rgba(var(--accent-rgb), .7); }
+.kb-filter .chip small { opacity: .7; margin-left: 3px; }
+.kb-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.kb-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: rgba(var(--accent-rgb), .04); border: 1px solid rgba(var(--accent-rgb), .12); }
+.kb-row .kb-k { font-size: 16px; line-height: 1.2; }
+.kb-row .kb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kb-row .kb-main div { white-space: pre-wrap; word-break: break-word; }
+.kb-row .kb-main small { opacity: .6; }
+.kbc-row { border-radius: 10px; background: rgba(var(--accent-rgb), .04); border: 1px solid rgba(var(--accent-rgb), .12); padding: 6px 10px; }
+.kbc-row summary { display: flex; gap: 8px; align-items: center; cursor: pointer; list-style: none; }
+.kbc-row summary::-webkit-details-marker { display: none; }
+.kbc-row .kbc-q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kbc-row summary small { opacity: .6; flex: none; }
+.kbc-row .kbc-body { display: grid; gap: 6px; margin-top: 6px; }
+.kbc-row .kbc-body p { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; opacity: .9; }
+.badge.err { color: #ff8f9c; border-color: rgba(255, 90, 110, .5); }

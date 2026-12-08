@@ -231,7 +231,7 @@ const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.ad
   for (const s of ['server', 'models', 'agents', 'backups', 'family', 'sb', 'smart']) assert.match(ui, new RegExp(`\\['${s}',`));
   assert.doesNotMatch(ui, /[^.]prompt\(/, 'no window.prompt (Electron has none)');
   assert.match(preload, /'sbSetup', 'sbCheck'/); assert.match(preload, /onChanged: on\('home:changed'\)/);
-  const mf = JSON.parse(R('safari/extension/manifest.json')); assert.strictEqual(mf.manifest_version, 3); assert.deepStrictEqual(mf.permissions.sort(), ['activeTab', 'contextMenus', 'scripting']);
+  const mf = JSON.parse(R('safari/extension/manifest.json')); assert.strictEqual(mf.manifest_version, 3); assert.deepStrictEqual(mf.permissions.sort(), ['activeTab', 'contextMenus', 'scripting', 'storage']);   // 4.8.5: + storage (the pairing token)
   const NXS = require('../safari/extension/nexus.js'); assert.match(NXS.link('save', { title: 'T', url: 'https://a.b', selection: 'sel', text: 'body' }, { space: 'Reading' }), /^nexus28:\/\/save\?title=T&url=https%3A%2F%2Fa\.b&text=sel&space=Reading$/);
   assert.match(NXS.link('summarize', { title: 'T', url: 'u', selection: '', text: 'x' }), /^nexus28:\/\/share\?text=Summarize/);
   assert.match(main, /kind === 'save'\) \{   \/\/ 4\.5\.0 Safari extension/); assert.match(R('safari/README.md'), /safari-web-extension-converter/);

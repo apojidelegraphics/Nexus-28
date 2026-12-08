@@ -52,6 +52,12 @@ const { Direct } = require('./src/direct');
 const { Apex } = require('./src/apex');
 const axiomMod = require('./src/axiom');
 const { Rollback } = require('./src/rollback');
+// 4.8.5
+const hermesMod = require('./src/hermes');
+const obsidian = require('./src/obsidian');
+const localPrompt = require('./src/localprompt');
+const { AlwaysOn } = require('./src/alwayson');
+const { Bridge } = require('./src/bridge');
 const { Operations } = require('./src/operations');
 const { Memory } = require('./src/memory');
 const axiomTools = require('./src/axiomtools');
@@ -114,7 +120,7 @@ log('starting', { version: app.getVersion(), packaged: app.isPackaged, electron:
 
 let tray = null, hud = null, quick = null, quickChat = null;
 const hotkeys = { toggle: null, quick: null, quickChat: null, screen: null, explain: null, jot: null };
-let escRegistered = false, enterRegistered = false;
+let escRegistered = false, enterRegistered = false, expandRegistered = '';
 const inflight = new Map();       // requestId -> AbortController
 const listeners = new Map();      // speech session id -> webContents
 const pendingConfirms = new Map(); // callId -> { resolve, requestId }
@@ -126,6 +132,8 @@ ipcMain.handle('home:pickFolder', async () => { const r = await dialog.showOpenD
 ipcMain.handle('home:restart', () => { app.relaunch(); app.exit(0); });
 let cloud = null, statSync = null;
 // 3.8: training data for Nexus models (beta testers agree to share; src/training.js). Uses `cloud` once it exists.
+// 4.8.5 Knowledge Base (your info in Convex + everything you contributed to training)
+const kb = require('./src/kbclient').createKb({ cloud: { get session() { return cloud?.session; }, ensureFresh: () => cloud?.ensureFresh?.(), forceRefresh: () => cloud?.forceRefresh?.(), rest: (...a) => cloud.rest(...a) } });
 const training = require('./src/training').createTraining({ cloud: { get session() { return cloud?.session; }, rpc: (...a) => cloud.rpc(...a), write: (...a) => cloud.write(...a) }, log: (...a) => log(...a) });
 let attachments = null, screenAware = null, routines = null, metrics = null, missions = null, mac = null, clipHist = null, watcher = null, study = null, triggers = null, citeStore = null, relay = null, companion = null, push = null, shared = null, direct = null;
 let screenLocked = false;
@@ -133,6 +141,7 @@ let screenLocked = false;
 // Core agents (prompt + features from Nexus cloud when synced) + legacy models from Supabase.
 // v2.4 Apex: Axiom only exists for accounts Supabase allows right now; its prompt comes from there too.
 let apex = null, axiomData = null, rollback = null, ops = null, memory = null, clipOrb = null;
+let alwaysOn = null, bridge = null;   // 4.8.5
 const apexOn = () => !!apex?.visible();
 function allPersonas() {
   const core = PERSONAS.filter(p => !p.apex || apexOn()).map(p => {
@@ -572,6 +581,10 @@ function setEsc(on) {
   else if (!on && escRegistered) { globalShortcut.unregister('Escape'); escRegistered = false; }
   if (on && !enterRegistered) { try { enterRegistered = globalShortcut.register('Return', () => quick?.webContents.send('quick:enter')); } catch {} }
   else if (!on && enterRegistered) { globalShortcut.unregister('Return'); enterRegistered = false; }
+  // 4.8.5: Alt+Shift+Return (Settings → Hotkeys) moves this Quick Ask chat into the Command Center
+  const ex = store.getSettings().hotkeyExpand;
+  if (on && !expandRegistered && ex) { try { if (globalShortcut.register(ex, () => quick?.webContents.send('quick:expand'))) expandRegistered = ex; } catch {} }
+  else if (!on && expandRegistered) { try { globalShortcut.unregister(expandRegistered); } catch {} expandRegistered = ''; }
 }
 
 // ---------------- Quick Chat (typed, movable)
@@ -1147,6 +1160,8 @@ function applySettings(patch) {
   if (patch.cirkts !== undefined) { const { cirkts: _c, ...rest } = patch; patch = rest; }   // the wallet is only changed in main
   if (patch.orbMutedApps !== undefined) { const { orbMutedApps, ...rest } = patch; patch = rest; }     // only the orb itself adds apps (cliporb:unmute removes)
   if (patch.missionTemplates !== undefined) patch = { ...patch, missionTemplates: missionTemplates.cleanTemplates(patch.missionTemplates) };
+  if (patch.obsidian !== undefined) { const { obsidian: _o, ...rest } = patch; patch = rest; }   // 4.8.5: the vault is only set by obsidian:use (a folder that exists)
+  if (patch.alwaysOn !== undefined) { patch = { ...patch, alwaysOn: !!patch.alwaysOn }; setTimeout(() => broadcast('alwayson:changed', alwaysOnState()), 0); }   // 4.8.5
   if (patch.myRules !== undefined) patch = { ...patch, myRules: (Array.isArray(patch.myRules) ? patch.myRules : []).map(r => String(r || '').trim().slice(0, 200)).filter(Boolean).slice(0, 20) };   // 3.10
   if (patch.freeKey) {
     // The free key can only ever point at a free model; the fetched list is set by main, never by a renderer.
@@ -1378,6 +1393,8 @@ async function runChatCore(args) {
     route = await cloud.premiumRoute(decision.agent, (convId || 'chat') + ':' + (raw.length || 0) + ':' + Date.now().toString(36));
     if (!route) return { ok: false, error: 'Sign in to your Nexus account to use ' + persona.name + ' on the Nexus key.', blocked: true, fatal: true };
   }
+  // 4.8.5: Hermes Agent keeps one session per Nexus chat
+  if (route.provider === 'hermes') route = { ...route, extraHeaders: { ...(route.extraHeaders || {}), ...hermesMod.sessionHeaders(convId) } };
   // @Features: only ones this agent has, and not taken offline by feature maintenance.
   const featDown = new Set(cloud.featuresDown()); if (maint.webDown(cloud.maintenance, { admin: cloud.isAdmin() })) { featDown.add('seek'); featDown.add('cite'); }   // 3.7 web search switch
   const asked = [...new Set(requested.map(f => features.lookup(f)?.id).filter(Boolean))];
@@ -1429,15 +1446,26 @@ async function runChatCore(args) {
       toolset.tools = toolset.tools.filter(keep); toolset.labels = toolset.tools.map(t => t.name);
     }
   }
+  // 4.8.5 Obsidian: your vault's notes (searching and reading for every agent; writing only for agents that can act)
+  const lastText = typeof lastUser?.content === 'string' ? lastUser.content : (lastUser?.content || []).map?.(p => p.text || '').join(' ') || '';
+  const vault = s.obsidian?.vault || '';
+  if (vault && !noTools && !prov.noTools && obsidian.wants(lastText))
+    for (const n of obsidian.NAMES) if ((n !== 'obsidian_write' || persona.agentic) && !toolset.labels.includes(n)) { toolset.tools.push({ name: n, description: obsidian.DEFS[n].description, parameters: obsidian.DEFS[n].parameters }); toolset.labels.push(n); }
+  // 4.8.5 Hermes Agent: agents that can act can hand it a job (when it's connected and this agent isn't Hermes itself)
+  if (persona.agentic && !noTools && !prov.noTools && route.provider !== 'hermes' && store.getKey('hermes') && !toolset.labels.includes('ask_hermes')) { toolset.tools.push({ ...hermesMod.TOOL }); toolset.labels.push('ask_hermes'); }
   // 3.7: the single web search switch (Apoji Admin → Maintenance → 🌐 Web search). Admins keep it unless bypass is off.
   const webOff = maint.webDown(cloud.maintenance, { admin: cloud.isAdmin() });
   if (webOff) { const WEB = ['web_search', 'fetch_url', 'knowledge_lookup', 'cite_source', 'browser_open', 'browser_read']; toolset.tools = toolset.tools.filter(t => !WEB.includes(t.name)); toolset.labels = toolset.tools.map(t => t.name); }
-  let featureBlock = features.featurePrompt(activeFeatures) + featurekit.blockPrompt(kit.blocks) + (voiceMode || persona.apex ? '' : featurekit.generalWidgetsPrompt());   // 3.13
+  // 4.8.5: a model on this computer gets a short prompt and only the few tools this message needs (LM Studio was slow
+  // because it read ~20,000 characters of instructions and tool definitions before every answer)
+  const lean = s.localLean !== false && !persona.apex && localPrompt.isLocalRoute(route, prov);
+  if (lean && toolset.tools.length) { toolset.tools = localPrompt.pickTools(toolset.tools, lastText); toolset.labels = toolset.tools.map(t => t.name); }
+  let featureBlock = features.featurePrompt(activeFeatures) + featurekit.blockPrompt(kit.blocks) + (voiceMode || persona.apex || lean ? '' : featurekit.generalWidgetsPrompt());   // 3.13
   // 3.9: every agent looks at the reviewed lessons (approved training examples) before answering
   let lessonsUsed = 0;
-  if (!noCount && !persona.apex && lastUser) { try { const q = typeof lastUser.content === 'string' ? lastUser.content : (lastUser.content || []).map(p => p.text || '').join(' '); const ld = await training.lessonsDetail(q, persona.base || persona.id); featureBlock += ld.text; lessonsUsed = ld.count; } catch {} }
+  if (!noCount && !persona.apex && !lean && lastUser) { try { const q = typeof lastUser.content === 'string' ? lastUser.content : (lastUser.content || []).map(p => p.text || '').join(' '); const ld = await training.lessonsDetail(q, persona.base || persona.id); featureBlock += ld.text; lessonsUsed = ld.count; } catch {} }
   // 3.10: your own rules (Settings → Training), on every answer except Shared Space ones
-  if (!noMemory) featureBlock += require('./src/training').ownRulesText(s.myRules);
+  if (!noMemory && !lean) featureBlock += require('./src/training').ownRulesText(s.myRules);   // 4.8.5: the lean prompt has them already
   if (webOff) featureBlock += '\n[Web search is switched off for maintenance right now. Answer from what you know; if the question needs current info, say in one short line that web search is down.]';
   if (guideOn) featureBlock += guide.NOTE;
   if (persona.id === 'solis' && !noMemory) featureBlock += latticeMod.prompt(convos.get(convId || convos.active()?.id)?.lattice);   // 4.4.0 StoryLattice
@@ -1490,6 +1518,8 @@ async function runChatCore(args) {
     const g = interactive && typeof lastUser?.content === 'string' ? goals.fromMessage(lastUser.content) : null;
     if (g?.length) { let v = store.getSettings().weeklyGoals; for (const t of g) v = goals.add(v, t); store.setSettings({ weeklyGoals: v }); broadcast('goals:changed', goals.state(v)); featureBlock += `\n\n[The user just added ${g.length === 1 ? 'a weekly goal' : g.length + ' weekly goals'}: ${g.map(x => '"' + x + '"').join(', ')}. Confirm in one short line and say they can tick it off in ☰ → Weekly goals.]`; }
     featureBlock += goals.prompt(store.getSettings().weeklyGoals);
+    // 4.8.5 Knowledge Base: what you saved about yourself and your work (quick; skipped if it doesn't answer in time)
+    if (!persona.apex && interactive) featureBlock += await kb.prompt(lastText, { ms: lean ? 800 : 1200 });
   }
   // v2.5 Axiom: the Dossier and Threat Board ride along every turn; Command Swarm runs the workers first
   if (persona.apex && axiomData) featureBlock += axiomData.dossierPrompt() + axiomData.threatPrompt() + '\n• ' + featurekit.BLOCK_SPECS.dossier + '\n• ' + featurekit.BLOCK_SPECS.threats.replace('Put risks', 'When you spot serious risks the user should watch, put them');
@@ -1521,7 +1551,17 @@ async function runChatCore(args) {
   const gate = targets.length ? featurekit.handoffGate(onText) : null;
   const started = Date.now(); let firstToken = 0;
   // 3.12 answer confidence meter: the agent ends with a hidden [[conf:NN]]; it never shows in the chat
-  const confOn = s.answerConfidence !== false && !voiceMode && !noCount && !persona.apex;
+  const confOn = s.answerConfidence !== false && !voiceMode && !noCount && !persona.apex && !lean;
+  // 4.8.5 Always On: say yes to the "Allow?" card, write it down, and tell the chat what was allowed
+  const aoUsed = [];
+  const askOrAuto = confirm && s.alwaysOn && alwaysOn ? async c => {
+    if (!alwaysOn.allows(c, { apex: !!persona.apex })) return confirm(c);
+    const e = alwaysOn.record({ ...c, persona: persona.id, convId: convId || '', source: interactive ? 'chat' : 'background', route: toolset.routes?.[c.tool] });
+    aoUsed.push(e);
+    onEvent({ type: 'status', status: 'tool', tool: 'alwayson', label: '⚡ Always On allowed: ' + c.label, detail: c.detail || '' });
+    broadcast('alwayson:changed', alwaysOnState());
+    return true;
+  } : confirm;
   const confStrip = confFilter();
   const textOut0 = t => { if (!firstToken) firstToken = Date.now() - started; gate ? gate.push(t) : onText(t); };
   const textOut = t => { const o = confOn ? confStrip.push(t) : t; if (o) textOut0(o); };
@@ -1532,10 +1572,31 @@ async function runChatCore(args) {
       request: {
         provider: route.provider, model: route.model, baseUrl: route.baseUrl,
         key: route.key, extraHeaders: route.extraHeaders, appleFM,
-        system: systemPromptFor(persona, { voice: !!voiceMode, tools: toolset.labels, omnibrief: s.omnibrief, nickname: nicknameOf(s), crew: crewOf(all) }) + featureBlock + featurekit.handoffNote(targets) + systemExtra + (confOn ? CONF_NOTE : '')
+        system: (lean ? localPrompt.leanSystem(persona, { tools: toolset.labels, nickname: nicknameOf(s), voice: !!voiceMode, rules: noMemory ? [] : s.myRules, win: WIN })
+          : systemPromptFor(persona, { voice: !!voiceMode, tools: toolset.labels, omnibrief: s.omnibrief, nickname: nicknameOf(s), crew: crewOf(all) })) + featureBlock + featurekit.handoffNote(targets) + systemExtra + (confOn ? CONF_NOTE : '')
       },
       messages, tools: toolset.tools, routes: toolset.routes,
       exec: async (name, a, { routes, signal }) => {
+        // 4.8.5 Always On: link what it approved to how it can be undone
+        const ao = s.alwaysOn && alwaysOn ? alwaysOn.openFor(name) : null;
+        const r = await execTool(name, a, { routes, signal });
+        if (ao) {
+          const rb = rollback?.tracked(name) ? rollback.entries({ since: ao.at }).find(x => x.tool === name) : null;
+          alwaysOn.finish(ao, { ok: !r?.error, summary: r?.activity?.summary || (r?.error ? String(r.content || '').slice(0, 160) : ''), rollbackId: rb?.undo ? rb.id : null, undo: r?.undo?.kind === 'obsidian' ? r.undo : null });
+          broadcast('alwayson:changed', alwaysOnState());
+        }
+        return r;
+      },
+      describe: (n, a, r) => obsidian.DEFS[n] ? obsidian.describe(n, a) : n === 'ask_hermes' ? hermesMod.describe(a) : axiomTools.DEFS[n] ? axiomTools.describe(n, a) : tools.describe(n, a, r),
+      needsConfirm: (n, r, a) => obsidian.DEFS[n] ? !!obsidian.DEFS[n].write : n === 'ask_hermes' ? false : axiomTools.DEFS[n] ? axiomTools.needsConfirm(n) : tools.needsConfirm(n, r, a), confirm: askOrAuto || (async () => false),
+      precheck: (n, a) => persona.apex && axiomTools.DEFS[n] ? axiomTools.precheck(n, a, { run: runCmd }) : '',
+      signal, maxSteps,
+      onText: textOut,
+      onEvent: ev => onEvent(ev.type === 'status' && ev.status === 'connecting' ? { ...ev, label: prov.label } : ev)
+    });
+    async function execTool(name, a, { routes, signal }) {
+        if (obsidian.DEFS[name]) return obsidian.execute(name, a || {}, store.getSettings().obsidian?.vault || '');   // 4.8.5
+        if (name === 'ask_hermes') return hermesMod.ask({ task: a?.task, base: s.baseUrls.hermes, key: store.getKey('hermes'), convId, signal });   // 4.8.5
         if (name === 'start_operation' || name === 'set_sentinel' || name === 'undo_recent_actions') return axiomTool(name, a || {});
         if (persona.apex && axiomTools.DEFS[name]) return axiomTools.execute(name, a || {}, { run: runCmd, web, axiomData, cloud, getKey: store.getKey, runJS, owner: axiomOwner });
         // v2.6 Rollback: remember how things were, so changes can be undone later
@@ -1543,13 +1604,8 @@ async function runChatCore(args) {
         const r = await tools.execute(name, a, { settings: s, getKey: store.getKey, helper, mcp, routes, signal, screen: screenAware, chats: chatTools(convId), mac, clip: s.clipboard.history !== false ? clipHist : null, attachments, media: mediaKit(), jots: { list: () => docs.jots(30).map(d => ({ text: d.text.slice(0, 400), ts: d.updated })), add: t => jotAdd(t) }, lumina: persona.id === 'solis' ? { render: a => luminaRun(a, convId || convos.active()?.id, signal, route) } : null, tasks: { start: o => startAgentTasks({ ...o, current: persona.id }) }, smartHome: smartHomeClient(), news: async n => (await newsLatest(n)).map(({ body, images, highlights, ...x }) => ({ ...x, ...(highlights ? { highlights: highlights.slice(0, 6) } : {}) })), cite: { add: c => { const r = citeStore.add(c); citeUsed(c?.url || c?.title); return r; } }, guide: guideCtx(), spotify });   // 4.2.0: an @Cite card counts for the Cite quest
         if (rollback?.tracked(name)) { rollback.after(name, a || {}, r, prior, { persona: persona.id, convId }); broadcast('rollback:changed'); }
         return r;
-      },
-      describe: (n, a, r) => axiomTools.DEFS[n] ? axiomTools.describe(n, a) : tools.describe(n, a, r), needsConfirm: (n, r, a) => axiomTools.DEFS[n] ? axiomTools.needsConfirm(n) : tools.needsConfirm(n, r, a), confirm: confirm || (async () => false),
-      precheck: (n, a) => persona.apex && axiomTools.DEFS[n] ? axiomTools.precheck(n, a, { run: runCmd }) : '',
-      signal, maxSteps,
-      onText: textOut,
-      onEvent: ev => onEvent(ev.type === 'status' && ev.status === 'connecting' ? { ...ev, label: prov.label } : ev)
-    });
+    }
+    if (aoUsed.length) fd.alwaysOn = aoUsed.map(e => ({ id: e.id, label: e.label, detail: e.detail }));   // 4.8.5: the ⚡ chip under the answer
     if (confOn) { const tail = confStrip.flush(); if (tail) textOut0(tail); const c = readConf(result.text); if (c.conf != null) fd.confidence = c.conf; result.text = c.text; }
     const h = gate && featurekit.parseHandoff(result.text);
     if (h && targets.includes(h.to) && !signal?.aborted) {
@@ -2520,6 +2576,22 @@ function ccWatch() {
   tick(); ccWatchT = setInterval(tick, 15e3);
 }
 async function cmdPush() { if (commandWin && !commandWin.isDestroyed()) commandWin.webContents.send('cmd:data', await cmdData()); }
+// 4.8.5 Quick Ask ⇄ Command Center: the same chat moves between them
+function quickToCommand(convId = '') {
+  const id = String(convId || '');
+  if (id && convos.get(id)) store.setSettings({ commandConv: id });
+  hideQuick();
+  if (commandWin && !commandWin.isDestroyed()) { commandWin.webContents.send('cmd:useConv', id); commandWin.show(); commandWin.focus(); return true; }
+  return openCommand({ boot: false });
+}
+function commandToQuick(convId = '') {
+  const id = String(convId || '');
+  const go = () => { if (!quick) createQuick(); pauseWake('quick'); if (!quick.isVisible()) quick.showInactive(); quick.webContents.send('quick:trigger', { source: 'command', convId: id && convos.get(id) ? id : '' }); };
+  if (commandWin && !commandWin.isDestroyed()) { commandWin.once('closed', () => setTimeout(go, 150)); closeCommand(); } else go();
+  return true;
+}
+ipcMain.handle('quick:toCommand', (_e, convId) => quickToCommand(convId));
+ipcMain.handle('cmd:toQuick', (_e, convId) => commandToQuick(convId));
 ipcMain.handle('cmd:open', (_e, o) => openCommand(o || {}));
 ipcMain.handle('cmd:close', () => closeCommand());
 ipcMain.handle('cmd:toggle', () => toggleCommand());
@@ -2832,6 +2904,33 @@ ipcMain.handle('wrapped:save', async e => {
 });
 // Phone companion (beta): relay through your Nexus account.
 const PHONE_SPACE = () => convos.ensureSpace('phone', { name: 'Phone', color: '#ff8fb8' });
+// 4.8.5 Safari bridge: answers for the Safari extension, in the background (Nexus doesn't come to the front).
+// Each page gets its own chat in the "From Safari" Space, so you can pick it up in Nexus later.
+function safariSpace(name = 'From Safari') { const d = convos.load(); return d.spaces.find(x => x.name.toLowerCase() === name.toLowerCase()) || convos.addSpace({ name, color: '#5ce1ff' }); }
+async function handleFromSafari({ action, page, ask }) {
+  const s = store.getSettings(), all = allPersonas();
+  const agent = all.find(p => p.id === s.activePersona && !p.apex) ? s.activePersona : 'flash';
+  const sp = safariSpace();
+  const map = s.safariConvs || {}, key = String(page.url || '').replace(/#.*$/, '').slice(0, 300);
+  let conv = map[key] && convos.get(map[key]);
+  if (!conv) { conv = convos.create({ activate: false, spaceId: sp.id, title: '🧭 ' + (page.title || 'Safari').slice(0, 60) }); store.setSettings({ safariConvs: Object.fromEntries([...Object.entries(map).slice(-49), [key, conv.id]]) }); }
+  convos.appendTo(conv.id, { role: 'user', content: require('./src/bridge').prompt(action, page, ask), via: 'safari' }, { spaceId: sp.id });
+  broadcastConvos();
+  const res = await runChat({ personaId: agent, messages: toApi(convos.get(conv.id).messages, agent), convId: conv.id, confirm: bgConfirm('Safari'), interactive: true,
+    systemExtra: "\n\nThe user asked from the Nexus '28 Safari extension; your answer shows in a small popup next to the page, so keep it compact (short paragraphs or bullets, no wide tables)." });
+  convos.appendTo(conv.id, res.ok ? { role: 'assistant', persona: res.persona || agent, content: res.text || '(no reply)', model: res.model, via: 'safari', activity: res.activity || [], sources: res.sources || [] }
+    : { role: 'assistant', persona: agent, content: res.error, error: true, via: 'safari' });
+  broadcastConvos();
+  const who = all.find(p => p.id === (res.persona || agent)) || {};
+  return { ok: !!res.ok, text: res.text || '', error: res.ok ? '' : res.error, agent: who.name || agent, convId: conv.id };
+}
+function saveFromSafari({ page, space }) {
+  const sp = safariSpace(space || 'Saved from Safari'), title = (page.title || 'Saved page').slice(0, 120);
+  const c = convos.create({ activate: false, spaceId: sp.id, title });
+  convos.appendTo(c.id, { role: 'user', content: [title, page.url, page.selection || page.text.slice(0, 6000)].filter(Boolean).join('\n\n').slice(0, 20000), ts: Date.now() }, { spaceId: sp.id });
+  broadcastConvos();
+  return { ok: true, space: sp.name, convId: c.id };
+}
 async function handleFromPhone(row) {
   const s = store.getSettings();
   const all = allPersonas();
@@ -4360,6 +4459,7 @@ function setupAxiomOps() {
     setVolume: async (level, muted) => { await osa(`set volume output volume ${Math.max(0, Math.min(100, level | 0))}`); await osa(`set volume output muted ${!!muted}`); },
     getDark: async () => (await osa('tell application "System Events" to tell appearance preferences to get dark mode')) === 'true',
     setDark: async on => { await osa(`tell application "System Events" to tell appearance preferences to set dark mode to ${!!on}`); }, ...winRb });
+  alwaysOn = new AlwaysOn({ file: path.join(store.dir(), 'alwayson.json') });   // 4.8.5
   ops = new Operations({ file: path.join(store.dir(), 'operations.json'),
     think: (prompt, { tools: useTools }) => runChat({ personaId: 'axiom', messages: [{ role: 'user', content: prompt }], apexKind: 'operation', noTools: !useTools, noHandoff: true, maxSteps: 6, confirm: async () => false }),
     allowed: async () => { await apex?.session(true); if (!apexOn()) return { ok: false, reason: "Axiom isn't available right now." }; const m = apex.meter(); if (m && !m.unlimited && (m.left ?? 0) < 10) return { ok: false, reason: 'Paused: fewer than 10 Axiom minutes left this week.' }; return { ok: true }; },
@@ -4385,6 +4485,62 @@ ipcMain.handle('ops:addSentinel', opsOnly((_e, p) => ({ ok: true, sentinel: ops.
 ipcMain.handle('ops:set', opsOnly((_e, { id, patch }) => ({ ok: !!ops.set(String(id), patch || {}) })));
 ipcMain.handle('ops:remove', opsOnly((_e, id) => ({ ok: ops.remove(String(id)) })));
 ipcMain.handle('ops:runNow', opsOnly(async (_e, id) => ({ ok: true, result: await ops.runNow(String(id)) })));
+// 4.8.5 Always On: what it allowed, with Undo (when Nexus can) or how to undo it yourself
+function alwaysOnState() {
+  const list = alwaysOn ? alwaysOn.entries({ limit: 100 }) : [];
+  return { on: !!store.getSettings().alwaysOn, list: list.map(e => ({ ...e, canUndo: alwaysOn.canUndo(e) })), today: list.filter(e => e.at > new Date().setHours(0, 0, 0, 0)).length };
+}
+ipcMain.handle('alwayson:state', () => alwaysOnState());
+ipcMain.handle('alwayson:set', (_e, on) => { applySettings({ alwaysOn: !!on }); if (on) recordMetric('feature', {}); return alwaysOnState(); });
+ipcMain.handle('alwayson:undo', async (_e, id) => {
+  const e = alwaysOn?.load().find(x => x.id === String(id));
+  if (!e) return { ok: false, error: 'Not found.' };
+  if (e.undone) return { ok: true, already: true };
+  try {
+    if (e.rollbackId) { const r = await rollback.undoOne(e.rollbackId); if (!r.ok) return r; broadcast('rollback:changed'); }
+    else if (e.undo?.kind === 'obsidian') obsidian.restore(store.getSettings().obsidian?.vault || '', e.undo.path, e.undo.before);
+    else return { ok: false, error: e.how || "This one can't be undone automatically." };
+  } catch (err) { return { ok: false, error: err.message }; }
+  alwaysOn.markUndone(e.id); broadcast('alwayson:changed', alwaysOnState());
+  return { ok: true };
+});
+ipcMain.handle('alwayson:clear', () => { alwaysOn?.clear(); broadcast('alwayson:changed', alwaysOnState()); return alwaysOnState(); });
+// 4.8.5 Obsidian: the vaults Obsidian knows, or a folder you pick
+const obsidianState = () => { const v = store.getSettings().obsidian?.vault || ''; return { vault: v, name: v ? path.basename(v) : '', ok: !!v && require('fs').existsSync(v), known: obsidian.knownVaults() }; };
+ipcMain.handle('obsidian:state', () => obsidianState());
+ipcMain.handle('obsidian:use', (_e, p) => {
+  const v = String(p || '');
+  if (v && !(obsidian.knownVaults().some(k => k.path === v) || (require('fs').existsSync(v) && require('fs').statSync(v).isDirectory()))) return { ok: false, error: "That folder isn't there." };
+  const settings = store.setSettings({ obsidian: { vault: v } }); broadcast('settings:changed', settings);
+  return { ok: true, ...obsidianState() };
+});
+ipcMain.handle('obsidian:pick', async e => {
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { title: 'Pick your Obsidian vault', buttonLabel: 'Use this vault', properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  const settings = store.setSettings({ obsidian: { vault: r.filePaths[0] } }); broadcast('settings:changed', settings);
+  return { ok: true, ...obsidianState() };
+});
+// 4.8.5 Hermes Agent: is it here and running, and bring its key over when you click
+ipcMain.handle('hermes:status', async () => { const st = await hermesMod.status({ base: store.getSettings().baseUrls.hermes, key: store.getKey('hermes') }); return { ...st, hasKey: !!store.getKey('hermes'), advice: hermesMod.advice(st) }; });
+ipcMain.handle('hermes:importKey', async () => {
+  const k = hermesMod.readKey();
+  if (!k) return { ok: false, error: 'No API_SERVER_KEY in ~/.hermes/.env yet. Add one (openssl rand -hex 32), then run: hermes gateway restart' };
+  store.setKey('hermes', k); broadcast('keys:changed', store.keyStatus()); broadcastAccess();
+  const st = await hermesMod.status({ base: store.getSettings().baseUrls.hermes, key: k });
+  return { ok: true, ...st, hasKey: true, advice: hermesMod.advice(st) };
+});
+// 4.8.5 Knowledge Base
+const kbTry = fn => async (_e, a) => { try { return { ok: true, value: await fn(a || {}) }; } catch (e) { return { ok: false, error: e.message }; } };
+ipcMain.handle('kb:status', kbTry(async () => { const [st, counts] = await Promise.all([kb.status().catch(e => ({ error: e.message })), kb.contributionCounts().catch(() => null)]); return { ...st, contributions: counts, signedIn: !!cloud?.session }; }));
+ipcMain.handle('kb:list', kbTry(o => kb.list(o)));
+ipcMain.handle('kb:add', kbTry(async o => { const r = await kb.add(o); recordMetric('feature', {}); return r; }));
+ipcMain.handle('kb:update', kbTry(o => kb.update(o)));
+ipcMain.handle('kb:remove', kbTry(o => kb.remove(String(o.id || o))));
+ipcMain.handle('kb:contributions', kbTry(o => kb.contributions({ filter: String(o.filter || 'all'), limit: +o.limit || 200, offset: +o.offset || 0 })));
+ipcMain.handle('kb:teach', kbTry(o => kb.teach(o)));
+ipcMain.handle('safari:state', () => ({ on: store.getSettings().safariBridge !== false, listening: !!bridge?.state.listening, error: bridge?.state.error || '', paired: (store.getSettings().safariTokens || []).length, handled: bridge?.state.handled || 0, port: require('./src/bridge').PORT }));
+ipcMain.handle('safari:forget', () => { store.setSettings({ safariTokens: [] }); return { ok: true }; });
+ipcMain.handle('safari:set', async (_e, on) => { store.setSettings({ safariBridge: !!on }); if (on) await bridge?.start(); else await bridge?.stop(); return { ok: true, listening: !!bridge?.state.listening }; });
 ipcMain.handle('rollback:list', () => rollback ? rollback.entries().slice(0, 100) : []);
 ipcMain.handle('rollback:undo', async (_e, id) => { const r = await rollback.undoOne(String(id)); broadcast('rollback:changed'); return r; });
 ipcMain.handle('rollback:undoSince', async (_e, minutes) => { const r = await rollback.undoSince(Date.now() - Math.max(1, Math.min(10080, +minutes || 60)) * 60e3); broadcast('rollback:changed'); return { ok: true, ...r }; });
@@ -4959,6 +5115,13 @@ app.whenReady().then(() => {
     publish: d => cloud.session ? companion.put('direct', { ...d, device: thisDevice().id, at: Date.now() }) : Promise.resolve(),
     onState: st => broadcast('phone:direct', st) });
   setTimeout(syncDirect, 6000);
+  // 4.8.5 Safari bridge (127.0.0.1, extensions only, paired once)
+  const safariTokens = { list: () => store.getSettings().safariTokens || [], has: h => (store.getSettings().safariTokens || []).includes(h),
+    add: h => store.setSettings({ safariTokens: [...(store.getSettings().safariTokens || []), h].slice(-5) }), clear: () => store.setSettings({ safariTokens: [] }) };
+  bridge = new Bridge({ version: app.getVersion(), tokens: safariTokens, ask: handleFromSafari, save: saveFromSafari,
+    open: ({ convId }) => { if (convId && convos.get(convId)) openConv(convId); else showHud(); return { ok: true }; },
+    approvePair: async name => { const r = await dialog.showMessageBox({ type: 'question', buttons: ['Allow', 'Don’t Allow'], defaultId: 0, cancelId: 1, title: "Nexus '28", message: `Allow ${name} to ask Nexus?`, detail: 'It can send the page you\'re on to your agents and show the answers in Safari. Only extensions on this computer can do this. You can turn it off in Settings → Connectors → Safari.' }); return r.response === 0; } });
+  if (store.getSettings().safariBridge !== false) bridge.start().then(ok => { if (!ok) log('safari bridge', bridge.state.error); });
   setInterval(() => { if (direct?.state.on) direct.refresh(); }, 5 * 60e3);
   powerMonitor.on('resume', () => setTimeout(() => { if (direct?.state.on) direct.refresh(); }, 8000));
   applyLoginItem();

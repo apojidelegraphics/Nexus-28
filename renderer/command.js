@@ -465,6 +465,7 @@
   document.addEventListener('keydown', e => {
     if (e.target.id === 'ccInput') { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); typedEndsConvo(); send(); } if (e.key === 'Escape') { e.target.blur(); if (!e.target.value) setTyping(false); } return; }
     if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'Enter' && e.altKey && e.shiftKey) { e.preventDefault(); return compress(); }   // 4.8.5
     if (e.key === 'Escape') return state.editing ? edit(false) : exit();
     if (e.key === 'l' || e.key === 'L') return edit(!state.editing);
     if (e.key === 'm' || e.key === 'M') return toggleSound();
@@ -478,6 +479,10 @@
   $('btnSound').onclick = toggleSound;
   $('btnAmbient').onclick = () => setAmbient(!document.body.classList.contains('ambient'));
   $('btnClose').onclick = () => exit();
+  // 4.8.5: shrink to Quick Ask and keep talking in the same chat (and Quick Ask's ⤢ grows it back here)
+  async function compress() { SFX.close(); speaker.stop?.(); if (state.current) api.abort?.(state.current.requestId); setTimeout(() => api.commandToQuick(session.convId || ''), 120); }
+  $('btnCompress').onclick = () => compress();
+  api.onCmdUseConv?.(async id => { if (!id || id === session.convId) return; session.convId = id; session.conv = await api.conv.get(id).catch(() => null); api.setSettings({ commandConv: id }); paintPanels(false); });
   $('btnHelp').onclick = () => helpCard();
   $('btnEdit').onclick = () => edit(!state.editing);
   // 4.8.2: Settings (the old layout bar): every Command Center setting, the panels and what the phone shows

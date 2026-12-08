@@ -2,11 +2,39 @@
   "manifest_version": 3,
   "name": "Nexus '28",
   "short_name": "Nexus '28",
-  "version": "4.5.0",
-  "description": "Ask Nexus '28 about the page, summarize it, send what you selected to a chat, or save it to a Space.",
-  "action": { "default_popup": "popup.html", "default_title": "Nexus '28", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
-  "icons": { "48": "icons/48.png", "128": "icons/128.png" },
-  "permissions": ["activeTab", "scripting", "contextMenus"],
-  "background": { "service_worker": "background.js" },
-  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+N" } } }
+  "version": "4.8.5",
+  "description": "Ask Nexus '28 about the page, summarize it or explain what you selected, with the answer right here (Nexus works in the background), or save it to a Space.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Nexus '28",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+N"
+      }
+    }
+  },
+  "host_permissions": [
+    "http://127.0.0.1:47131/*"
+  ]
 }

@@ -14,7 +14,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const P = () => ctx.personas;
     const core = () => P().filter(p => !p.legacy), legacyList = () => P().filter(p => p.legacy);
     const modelCache = {};
-    const TABS = ['account', 'subscription', 'personal', 'providers', 'personas', 'axiom', 'features', 'voice', 'training', 'mac', 'permissions', 'connectors', 'phone', 'home', 'general', 'beta', 'activity', 'developers', 'terms'];   // v2.10: grouped sidebar
+    const TABS = ['account', 'subscription', 'personal', 'providers', 'personas', 'axiom', 'features', 'voice', 'knowledge', 'training', 'mac', 'permissions', 'connectors', 'phone', 'home', 'general', 'beta', 'activity', 'developers', 'terms'];   // v2.10: grouped sidebar
     let current = 'providers';
 
     function open(tab, anchor) {
@@ -50,7 +50,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       const tb = $('tabs'), btn = tb.querySelector(`[data-tab="${name}"]`);
       if (btn) { const l = btn.offsetLeft - tb.offsetLeft, r = l + btn.offsetWidth; const to = l < tb.scrollLeft ? Math.max(0, l - 12) : r > tb.scrollLeft + tb.clientWidth ? r - tb.clientWidth + 12 : null; if (to !== null) tb.scrollTo({ left: to, behavior: 'instant' }); }   // instant: smooth scrolling stalls in a background window
       TABS.forEach(t => $('tab-' + t).hidden = t !== name);
-      ({ permissions: renderPermissions, account: renderAccount, providers: renderProviders, axiom: renderAxiom, personas: renderAgents, personal: renderPersonal, connectors: renderConnectors, voice: renderVoice, training: renderTraining, terms: renderTerms, subscription: renderSubscription, mac: renderMac, phone: renderPhone, home: () => window.NexusHome?.render($('tab-home')), features: renderFeatures, beta: renderBeta, general: fillGeneral, activity: renderActivity, developers: renderDevelopers })[name]();
+      ({ permissions: renderPermissions, account: renderAccount, providers: renderProviders, axiom: renderAxiom, personas: renderAgents, personal: renderPersonal, connectors: renderConnectors, voice: renderVoice, knowledge: renderKnowledge, training: renderTraining, terms: renderTerms, subscription: renderSubscription, mac: renderMac, phone: renderPhone, home: () => window.NexusHome?.render($('tab-home')), features: renderFeatures, beta: renderBeta, general: fillGeneral, activity: renderActivity, developers: renderDevelopers })[name]();
     }
     $('tabs').addEventListener('click', e => { const h = e.target.closest('[data-hit]'); if (h) return goHit(h.dataset.hit, h.dataset.q); const b = e.target.closest('button[data-tab]'); if (b) switchTab(b.dataset.tab); });
     // ---------- v3.4 searchable settings: every setting has a few words to find it by; picking one opens its tab and
@@ -68,7 +68,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['account', 'Points and streak', 'points streak score'], ['account', 'Achievements', 'badges achievements'], ['account', 'Orb skins', 'orb skin hologram crucible overlord unlock'],
       ['account', 'Daily challenge', 'challenge daily'], ['account', 'Nexus Wrapped', 'wrapped year review'],
       ['providers', 'API keys', 'key api openai claude anthropic gemini deepseek openrouter groq mistral xai perplexity'], ['providers', 'Free Nexus key', 'free key limits usage'],
-      ['providers', 'Local models', 'ollama lm studio local offline apple foundation on-device'], ['providers', 'Offline mode', 'offline internet local fallback'], ['providers', 'Model for each agent', 'model provider binding agent'],
+      ['providers', 'Local models', 'ollama lm studio local offline apple foundation on-device'], ['providers', 'Faster local models', 'short prompt local lm studio slow llama.cpp'], ['providers', 'Hermes Agent', 'hermes nous agent'], ['connectors', 'Obsidian', 'obsidian vault notes markdown'], ['connectors', 'Safari', 'safari extension browser'], ['permissions', 'Always On', 'always on auto approve allow popups yes to everything undo'], ['providers', 'Offline mode', 'offline internet local fallback'], ['providers', 'Model for each agent', 'model provider binding agent'],
       ['personas', 'Agents', 'agents flash lyte neodela paragon classic models'], ['personas', 'Agent Builder', 'custom agent builder make share code'],
       ['features', '@Features', 'features seek cognition magyk studymode'], ['features', 'Agent handoff', 'handoff hand off'], ['features', 'Huddle and debate', 'huddle debate group'], ['features', 'Custom @features', 'custom feature instruction'],
       ['voice', 'Voices', 'voice read aloud speak tts elevenlabs openai siri'], ['voice', '"Hey Nexus"', 'wake word hey nexus listen'], ['voice', 'Speech recognition', 'dictation speech to text stt microphone talk'], ['voice', 'Conversation mode', 'conversation hands-free talk barge'],
@@ -86,7 +86,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       ['activity', 'Activity log', 'activity log history'], ['activity', 'Rollback', 'undo rollback revert'],
       ['axiom', 'Axiom', 'axiom apex kits dossier threat briefing operations sentinel'],
       ['training', 'Help train Nexus', 'training data share chats consent model learn'], ['training', 'Your own rules', 'rules instructions always never custom preferences how to answer'],
-      ['training', 'What Nexus learned', 'lessons learned training news'], ['voice', 'Speech minutes left', 'speech minutes dictation allowance limit nexus speech'],
+      ['training', 'What Nexus learned', 'lessons learned training news'], ['knowledge', 'Knowledge Base', 'knowledge base about me facts notes links my info'], ['knowledge', 'Everything you contributed', 'contributed contributions examples shared good bad rated lessons'], ['knowledge', 'Teach Nexus', 'teach fact correction'], ['voice', 'Speech minutes left', 'speech minutes dictation allowance limit nexus speech'],
       ['developers', 'Developers: Ask Nexus for your site', 'developers embed website chat box button widget api snippet code site'],
       ['terms', 'Terms & Conditions', 'terms conditions legal privacy rules agreement policy'],
       ['subscription', 'Subscription', 'subscription plan order renew renews billing seats people members invite family team pro max paragon key pricing'],
@@ -135,7 +135,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
       const st = await api.perms.state();
       if (current !== 'permissions') return;
       const icons = { accessibility: '♿', microphone: '🎙', speech: '🗣', screen: '🖥', calendar: '📅', reminders: '☑', automation: '⚙', notifications: '🔔' };
-      $('tab-permissions').innerHTML = `<div class="card"><div class="card-head"><b>🔐 macOS permissions</b><span class="badge ${st.list.filter(p => p.status === 'denied').length ? 'err' : 'ok'}">${st.list.filter(p => p.status === 'granted').length} ALLOWED</span></div>
+      $('tab-permissions').innerHTML = n485AlwaysOnCard() + `<div class="card"><div class="card-head"><b>🔐 macOS permissions</b><span class="badge ${st.list.filter(p => p.status === 'denied').length ? 'err' : 'ok'}">${st.list.filter(p => p.status === 'granted').length} ALLOWED</span></div>
         <div class="note">Everything Nexus can ask macOS for, and what it's used for. <b>Ask now</b> shows macOS's prompt; <b>Open</b> jumps to the right page of System Settings. Nexus works without any of these; each one only turns on the features listed.${st.helper ? '' : ' (Speech, Calendars and Reminders show their status once the NexusCore helper is updated.)'}</div></div>
         ${st.list.map(p => { const [cls, label] = PST[p.status] || PST.unknown; return `<div class="card perm-row"><div class="card-head"><b>${icons[p.id] || '•'} ${esc(p.name)}</b><span class="badge ${cls}">${label}</span></div>
           <div class="note">${esc(p.why)}</div><div class="row">${st.win && p.id === 'notifications' ? `<button class="ghost-btn primary" data-pask="notifications">Send a test</button>` : p.status !== 'granted' && p.id !== 'notifications' && !st.win ? `<button class="ghost-btn primary" data-pask="${p.id}">Ask now</button>` : ''}<button class="ghost-btn" data-popen="${p.id}">Open System Settings</button></div></div>`; }).join('')}
@@ -578,7 +578,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     }
     // v3.1: every provider is listed, nothing hidden under "More providers" (the main ones first)
       const all = Object.entries(providers), ordered = [...all.filter(([, p]) => !p.more), ...all.filter(([, p]) => p.more)];
-      $('tab-providers').innerHTML = freeKeyCard() + offlineCard() + spendCard() + `<div class="note">${ordered.length} providers. Add a key to any of them, then pick it for an agent in Agents.</div>` + ordered.map(card).join('');
+      $('tab-providers').innerHTML = freeKeyCard() + offlineCard() + n485LeanCard() + n485HermesCard() + spendCard() + `<div class="note">${ordered.length} providers. Add a key to any of them, then pick it for an agent in Agents.</div>` + ordered.map(card).join('');
     }
     $('tab-providers').addEventListener('change', async e => {
       if (e.target.dataset.fk) { await save({ freeKey: { [e.target.dataset.fk]: e.target.checked } }); renderProviders(); }
@@ -955,7 +955,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         if (st.status === 'connected') return `<span class="badge ok">CONNECTED · ${st.tools.length} TOOLS</span>`;
         return '<span class="badge" style="color:var(--danger);border-color:var(--danger)">ERROR</span>';
       };
-      $('tab-connectors').innerHTML = `
+      $('tab-connectors').innerHTML = n485Connectors() + `
         <div class="card">
           <div class="card-head"><b>Web search</b><span class="badge ${s.web.enabled ? 'ok' : ''}">${s.web.enabled ? 'ON' : 'OFF'}</span></div>
           <label class="check"><input type="checkbox" data-web="enabled" ${s.web.enabled ? 'checked' : ''}> Paragon can search the web and read pages</label>
@@ -1439,7 +1439,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         : `<div class="card" id="trainCard"><div class="card-head"><b>🧠 Help train Nexus</b><span class="badge ${st.on ? 'ok' : ''}">${st.tester ? 'ALWAYS ON · BETA TESTER' : st.on ? 'SHARING' : 'OFF'}</span></div>
           <div class="note">${st.tester ? 'Beta testers always share their chats to help train Nexus: it\'s part of getting features early. To stop, leave the beta program.' : 'Share your chats to help make Nexus smarter for everyone. Saying no doesn\'t change anything else in Nexus.'}</div>
           <ul class="aw-truth"><li>What's shared: your question, the answer, the agent and model, and any 👍 / 👎 or better answer you give.</li><li>Removed first, on this computer: emails, phone numbers, keys, passwords, card-like numbers and link tokens.</li><li>Never shared: incognito chats, Axiom, files, pictures and your memory.</li><li>The Apoji Team reviews examples; the good ones become lessons every agent follows.</li></ul>
-          <div class="row">${st.tester ? '' : st.on ? '<button class="ghost-btn" id="trOff">Stop sharing</button>' : '<button class="ghost-btn primary" id="trOn">Share my chats (+100 Cirkts)</button>'}<button class="link-btn" id="trDel">Delete everything I shared${st.examples ? ` (${st.examples})` : ''}</button><span class="note" id="trNote" style="flex:1">${st.examples ? `You've shared ${st.examples} example${st.examples === 1 ? '' : 's'}${st.helped ? `; ${st.helped} became lessons. Thank you!` : '.'}` : ''}</span></div>
+          <div class="row">${st.tester ? '' : st.on ? '<button class="ghost-btn" id="trOff">Stop sharing</button>' : '<button class="ghost-btn primary" id="trOn">Share my chats (+100 Cirkts)</button>'}<button class="link-btn" id="trDel">Delete everything I shared${st.examples ? ` (${st.examples})` : ''}</button><span class="note" id="trNote" style="flex:1">${st.examples ? `You've shared ${st.examples} example${st.examples === 1 ? '' : 's'}${st.helped ? `; ${st.helped} became lessons. Thank you!` : '.'} <button class="link-btn" data-goto="knowledge">See all of them →</button>` : ''}</span></div>
           ${st.on ? '<div class="note">Tip: 👍 / 👎 and ✏️ under answers make your examples much more useful.</div>' : ''}</div>`;
       $('tab-training').innerHTML = consent + `
         <div class="card" id="learnedCard"><div class="card-head"><b>📚 What Nexus learned</b><span class="badge" id="lnBadge">…</span></div><div id="lnList" class="note">${acct.signedIn ? 'Loading…' : 'Sign in to see what Nexus learned.'}</div>
@@ -1468,11 +1468,182 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     $('tab-training').addEventListener('click', async e => {
       const t = e.target;
       if (t.id === 'trOn' || t.id === 'trOff') { const r = await api.training.consent(t.id === 'trOn'); if (!r.ok && $('trNote')) { $('trNote').textContent = r.error; return; } return renderTraining(); }
+      if (t.dataset.goto) return switchTab(t.dataset.goto);   // 4.8.5
       if (t.id === 'trDel') { if (!confirm('Delete every chat example you shared for training? This can’t be undone.')) return; const r = await api.training.remove(); if ($('trNote')) $('trNote').textContent = r.ok ? `✓ Deleted ${r.deleted}.` : r.error; return; }
       if (t.id === 'ruleAdd') { const v = $('ruleIn').value.trim(); if (!v) return; await save({ myRules: [...(ctx.settings.myRules || []), v] }); return renderTraining(); }
       if (t.dataset.delrule !== undefined) { const r = [...(ctx.settings.myRules || [])]; r.splice(+t.dataset.delrule, 1); await save({ myRules: r }); return renderTraining(); }
     });
     $('tab-training').addEventListener('keydown', e => { if (e.target.id === 'ruleIn' && e.key === 'Enter') { e.preventDefault(); $('ruleAdd').click(); } });
+    // ---------- 4.8.5 Always On, the shorter local prompt, Hermes Agent, Obsidian and Safari
+    function n485AlwaysOnCard() {
+      setTimeout(paintAlwaysOn, 0);
+      return `<div class="card" id="alwaysOnCard"><div class="card-head"><b>⚡ Always On</b><span class="badge" id="aoBadge">${ctx.settings.alwaysOn ? 'ON' : 'OFF'}</span></div>
+        <label class="check"><input type="checkbox" id="aoToggle" ${ctx.settings.alwaysOn ? 'checked' : ''}> Say yes to every “Allow?” card for me</label>
+        <div class="note">Agents go ahead without stopping to ask. Everything Always On allows is listed in the chat (⚡) and in Activity log → Always On, with an <b>Undo</b> button when Nexus can undo it, or the steps to undo it yourself when it can't. Axiom's Blueprints and anything that spends money still ask.</div>
+        <div class="note" id="aoToday"></div></div>`;
+    }
+    async function paintAlwaysOn() { const st = await api.alwaysOn.state().catch(() => null); if (!st) return; if ($('aoBadge')) $('aoBadge').textContent = st.on ? 'ON' : 'OFF'; if ($('aoBadge')) $('aoBadge').className = 'badge ' + (st.on ? 'ok' : ''); if ($('aoToday')) $('aoToday').textContent = st.today ? `Today it allowed ${st.today} thing${st.today === 1 ? '' : 's'}.` : ''; }
+    function n485AlwaysOnLog() {
+      setTimeout(paintAlwaysOnLog, 0);
+      return `<div class="card" id="aoLogCard"><div class="card-head"><b>⚡ Always On</b><span class="badge" id="aoLogBadge">…</span></div><div id="aoLog" class="kb-list note">Loading…</div>
+        <div class="row"><label class="check" style="flex:1"><input type="checkbox" id="aoToggle2" ${ctx.settings.alwaysOn ? 'checked' : ''}> Always On</label><button class="link-btn" id="aoClear">Clear this list</button></div></div>`;
+    }
+    async function paintAlwaysOnLog() {
+      const el = $('aoLog'); if (!el) return;
+      const st = await api.alwaysOn.state().catch(() => ({ list: [] }));
+      $('aoLogBadge').textContent = `${st.list.length} ALLOWED${st.on ? ' · ON' : ''}`;
+      el.innerHTML = st.list.length ? st.list.map(e => `<div class="kb-row"><span class="kb-k">${e.undone ? '↶' : e.status === 'failed' ? '⚠️' : '⚡'}</span>
+          <div class="kb-main"><b>${esc(e.label)}</b>${e.detail ? `<div>${esc(e.detail)}</div>` : ''}${e.summary ? `<div style="opacity:.8">${esc(e.summary)}</div>` : ''}
+          ${!e.canUndo && !e.undone && e.how ? `<div class="note">How to undo it: ${esc(e.how)}</div>` : ''}<small>${new Date(e.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${esc(e.persona || '')}${e.source === 'background' ? ' · in the background' : ''}${e.undone ? ' · undone' : e.status === 'failed' ? ' · it failed, so nothing changed' : ''}</small></div>
+          ${e.canUndo ? `<button class="ghost-btn" data-aoundo="${esc(e.id)}">Undo</button>` : ''}</div>`).join('')
+        : '<div class="note">Nothing yet. When Always On is on, everything it allows shows up here.</div>';
+    }
+    api.alwaysOn?.onChange?.(() => { if ($('settings').hidden) return; if (current === 'activity') paintAlwaysOnLog(); if (current === 'permissions') paintAlwaysOn(); });
+    for (const tab of ['tab-permissions', 'tab-activity']) {
+      $(tab)?.addEventListener('change', async e => { if (e.target.id === 'aoToggle' || e.target.id === 'aoToggle2') { await api.alwaysOn.set(e.target.checked); ctx.settings.alwaysOn = e.target.checked; paintAlwaysOn(); paintAlwaysOnLog(); } });
+      $(tab)?.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.aoundo) { b.disabled = true; const r = await api.alwaysOn.undo(b.dataset.aoundo); if (!r.ok) { b.disabled = false; b.textContent = String(r.error || 'Couldn\'t undo').slice(0, 60); return; } paintAlwaysOnLog(); }
+        if (b.id === 'aoClear') { if (!confirm('Clear the Always On list? (Nothing is undone.)')) return; await api.alwaysOn.clear(); paintAlwaysOnLog(); }
+      });
+    }
+    function n485LeanCard() {
+      const on = ctx.settings.localLean !== false;
+      return `<div class="card" id="leanCard"><div class="card-head"><b>⚡ Faster local models</b><span class="badge ${on ? 'ok' : ''}">${on ? 'SHORT PROMPT' : 'FULL PROMPT'}</span></div>
+        <label class="check"><input type="checkbox" data-lean ${on ? 'checked' : ''}> Shorter prompt for local models (LM Studio, Ollama, llama.cpp, Home Server)</label>
+        <div class="note">A model on your computer has to read the whole prompt before it writes a word. With this on, an agent on a local model gets its personality in brief and only the few tools your message needs (about a tenth of the usual), so answers start much sooner. Models online always get the full prompt.</div></div>`;
+    }
+    function n485HermesCard() {
+      setTimeout(paintHermes, 0);
+      return `<div class="card" id="hermesCard"><div class="card-head"><b>☤ Hermes Agent</b><span class="badge" id="hmBadge">CHECKING…</span></div>
+        <div class="note">Your Hermes Agent (Nous Research), built into Nexus: pick <b>Hermes Agent (local)</b> for any agent in Agents and that agent answers through Hermes (its own tools, skills, memory and bots; one Hermes session per chat), and Paragon can hand Hermes a job (ask_hermes).</div>
+        <div class="note" id="hmAdvice"></div>
+        <div class="row"><button class="ghost-btn primary" id="hmImport">Use my Hermes key</button><button class="ghost-btn" id="hmCheck">Check again</button><span class="note" id="hmNote" style="flex:1"></span></div></div>`;
+    }
+    async function paintHermes() {
+      const st = await api.hermes.status().catch(() => null); if (!st || !$('hmBadge')) return;
+      $('hmBadge').textContent = !st.installed ? 'NOT INSTALLED' : !st.api ? 'API SERVER OFF' : st.keyOk ? 'CONNECTED' : st.hasKey ? 'KEY REFUSED' : 'RUNNING · NO KEY';
+      $('hmBadge').className = 'badge ' + (st.keyOk ? 'ok' : st.api ? '' : 'err');
+      $('hmAdvice').textContent = st.advice || '';
+      $('hmImport').hidden = !st.installed || !!st.keyOk;
+    }
+    $('tab-providers')?.addEventListener('change', async e => { if (e.target.dataset.lean !== undefined) { await save({ localLean: e.target.checked }); renderProviders(); } });
+    $('tab-providers')?.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'hmCheck') { $('hmBadge').textContent = 'CHECKING…'; return paintHermes(); }
+      if (b.id === 'hmImport') { b.disabled = true; const r = await api.hermes.importKey(); b.disabled = false; $('hmNote').textContent = r.ok ? '✓ Key copied from ~/.hermes/.env.' : r.error; return paintHermes(); }
+    });
+    function n485Connectors() {
+      setTimeout(paintN485Connectors, 0);
+      return `<div class="card" id="obsidianCard"><div class="card-head"><b>🟣 Obsidian</b><span class="badge" id="obBadge">…</span></div>
+          <div class="note">Agents can search and read the notes in your vault, and add to them (they ask first). Works right on the vault folder, so Obsidian doesn't even need to be open. Just mention your notes or Obsidian in a chat.</div>
+          <div class="row" id="obVaults"></div>
+          <div class="row"><button class="ghost-btn" id="obPick">Pick a vault folder…</button><button class="link-btn" id="obOff" hidden>Disconnect</button><span class="note" id="obNote" style="flex:1"></span></div></div>
+        <div class="card" id="safariCard"><div class="card-head"><b>🧭 Safari</b><span class="badge" id="sfBadge">…</span></div>
+          <div class="note">Nexus '28 for Safari answers right in its popup (or on the page from the right-click menu), with Nexus working in the background. The first time, Nexus asks you to allow it. Only extensions on this computer can talk to Nexus this way.</div>
+          <div class="row"><label class="check" style="flex:1"><input type="checkbox" id="sfToggle"> Let the Safari extension ask Nexus in the background</label><button class="link-btn" id="sfForget" hidden>Forget the extension</button></div>
+          <div class="note" id="sfNote"></div></div>`;
+    }
+    async function paintN485Connectors() {
+      const ob = await api.obsidian.state().catch(() => null);
+      if (ob && $('obBadge')) {
+        $('obBadge').textContent = ob.ok ? 'VAULT: ' + ob.name.toUpperCase() : ob.vault ? 'FOLDER MISSING' : 'NOT SET UP'; $('obBadge').className = 'badge ' + (ob.ok ? 'ok' : '');
+        $('obOff').hidden = !ob.vault;
+        $('obVaults').innerHTML = (ob.known || []).length ? (ob.known || []).map(v => `<button class="chip ${v.path === ob.vault ? 'on' : ''}" data-obuse="${esc(v.path)}" title="${esc(v.path)}">${esc(v.name)}</button>`).join(' ') : '<span class="note">Obsidian hasn\'t opened a vault on this computer yet. Pick the folder instead.</span>';
+      }
+      const sf = await api.safari.state().catch(() => null);
+      if (sf && $('sfBadge')) {
+        $('sfBadge').textContent = !sf.on ? 'OFF' : sf.listening ? (sf.paired ? 'CONNECTED' : 'WAITING FOR THE EXTENSION') : 'ERROR'; $('sfBadge').className = 'badge ' + (sf.on && sf.listening ? 'ok' : '');
+        $('sfToggle').checked = sf.on; $('sfForget').hidden = !sf.paired;
+        $('sfNote').textContent = sf.error ? sf.error : sf.handled ? `Answered ${sf.handled} question${sf.handled === 1 ? '' : 's'} from Safari since Nexus started.` : '';
+      }
+    }
+    $('tab-connectors')?.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.obuse) { const r = await api.obsidian.use(b.dataset.obuse); $('obNote').textContent = r.ok ? '✓ Connected.' : r.error; return paintN485Connectors(); }
+      if (b.id === 'obPick') { const r = await api.obsidian.pick(); if (r.ok) $('obNote').textContent = '✓ Connected.'; return paintN485Connectors(); }
+      if (b.id === 'obOff') { await api.obsidian.use(''); return paintN485Connectors(); }
+      if (b.id === 'sfForget') { if (!confirm('Forget the Safari extension? It will ask you to allow it again next time.')) return; await api.safari.forget(); return paintN485Connectors(); }
+    });
+    $('tab-connectors')?.addEventListener('change', async e => { if (e.target.id === 'sfToggle') { await api.safari.set(e.target.checked); paintN485Connectors(); } });
+    // ---------- 4.8.5 Knowledge Base: your info (synced, only you can read it) + everything you contributed to training
+    const kbState = { filter: 'all', kind: 'all' };
+    const KB_KINDS = { about: ['🙂', 'About me'], fact: ['📌', 'Fact'], note: ['📝', 'Note'], link: ['🔗', 'Link'], file: ['📄', 'File'] };
+    const CONTRIB = { all: 'All', good: '👍 Good', bad: '👎 Bad', corrected: '✏️ Corrected', unrated: 'Not rated', lessons: '📚 Became lessons' };
+    async function renderKnowledge() {
+      const acct = ctx.cloud?.account || {};
+      if (!acct.signedIn) { $('tab-knowledge').innerHTML = '<div class="card"><div class="card-head"><b>📚 Knowledge Base</b></div><div class="note">Sign in (Settings → Profile) to keep a knowledge base that every agent can use, on this computer, N28C and Test Run, and to see everything you\'ve contributed.</div></div>'; return; }
+      $('tab-knowledge').innerHTML = `
+        <div class="card" id="kbCard"><div class="card-head"><b>📚 Your knowledge base</b><span class="badge" id="kbBadge">…</span></div>
+          <div class="note">Things about you and your work that every agent should know: who you are, facts, notes and links. Agents read the parts that match what you ask. Only you can read it, and it syncs to N28C and Test Run.</div>
+          <div class="kb-add">
+            <div class="row"><select id="kbKind">${Object.entries(KB_KINDS).filter(([k]) => k !== 'file').map(([k, [i, l]]) => `<option value="${k}">${i} ${l}</option>`).join('')}</select><input id="kbTitle" maxlength="140" placeholder="Title (optional)" style="flex:1"></div>
+            <textarea id="kbText" rows="3" maxlength="20000" placeholder="e.g. I'm a junior at Stanly High, I'm in AP Chemistry, and I like answers with examples."></textarea>
+            <div class="row"><input id="kbUrl" placeholder="https://… (for links)" hidden style="flex:1"><span class="note" id="kbNote" style="flex:1"></span><button class="ghost-btn primary" id="kbAdd">Add</button></div></div>
+          <div class="row kb-filter" id="kbKinds">${['all', ...Object.keys(KB_KINDS)].map(k => `<button class="chip ${kbState.kind === k ? 'on' : ''}" data-kbkind="${k}">${k === 'all' ? 'All' : KB_KINDS[k].join(' ')}</button>`).join('')}</div>
+          <div id="kbList" class="kb-list note">Loading…</div></div>
+        <div class="card" id="contribCard"><div class="card-head"><b>🧠 Everything you've contributed</b><span class="badge" id="ctBadge">…</span></div>
+          <div class="note">Every chat example you shared for training, whatever its rating: the 👍 ones, the 👎 ones, the ones you corrected, the ones nobody rated yet, and the ones the Apoji Team turned into lessons.</div>
+          <div class="row kb-filter" id="ctFilters">${Object.entries(CONTRIB).map(([k, l]) => `<button class="chip ${kbState.filter === k ? 'on' : ''}" data-ctf="${k}">${l} <small data-ctn="${k}"></small></button>`).join('')}</div>
+          <div id="ctList" class="kb-list note">Loading…</div></div>
+        <div class="card" id="teachCard"><div class="card-head"><b>✋ Teach Nexus</b></div>
+          <div class="note">Tell Nexus a fact it should know, or correct something it got wrong. The Apoji Team reviews it; good ones become lessons for everyone. Personal details are removed first.</div>
+          <div class="row"><select id="tnKind"><option value="fact">A fact</option><option value="correction">A correction</option></select><input id="tnUrl" placeholder="Source link (optional)" style="flex:1"></div>
+          <textarea id="tnText" rows="2" maxlength="4000" placeholder="e.g. Nexus '28 Solis can make pictures with LuminaRender."></textarea>
+          <div class="row"><span class="note" id="tnNote" style="flex:1"></span><button class="ghost-btn primary" id="tnSend">Send</button></div></div>`;
+      kbLoad(); ctLoad();
+      api.kb.status().then(r => {
+        const v = r?.value || {}, c = v.contributions;
+        if ($('kbBadge')) $('kbBadge').textContent = v.error ? 'NOT CONNECTED' : `${v.items ?? 0} ITEM${v.items === 1 ? '' : 'S'}`;
+        if (v.error && $('kbList')) $('kbList').innerHTML = `<span class="err">Couldn't reach your knowledge base: ${esc(v.error)}</span>`;
+        if (c) { for (const [k, n] of Object.entries(c)) { const el = document.querySelector(`[data-ctn="${k}"]`); if (el && n != null) el.textContent = n; } if ($('ctBadge')) $('ctBadge').textContent = `${c.all ?? 0} SHARED · ${c.lessons ?? 0} LESSONS`; }
+      });
+    }
+    async function kbLoad() {
+      const el = $('kbList'); if (!el) return;
+      const r = await api.kb.list(kbState.kind === 'all' ? {} : { kind: kbState.kind });
+      if (!r.ok) { el.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+      const rows = r.value || [];
+      el.innerHTML = rows.length ? rows.map(it => `<div class="kb-row" data-kbid="${esc(it._id)}"><span class="kb-k">${(KB_KINDS[it.kind] || ['•'])[0]}</span>
+          <div class="kb-main"><b>${esc(it.title || KB_KINDS[it.kind]?.[1] || '')}</b><div>${esc(it.text)}${it.long ? '…' : ''}</div>${it.url ? `<a href="${esc(it.url)}" data-ext>${esc(it.url)}</a>` : ''}<small>${esc(it.source || '')} · ${new Date(it.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>
+          <label class="chk" title="Agents use it in chats"><input type="checkbox" data-kbuse="${esc(it._id)}" ${it.useInChats ? 'checked' : ''}> Use</label><button class="link-btn" data-kbdel="${esc(it._id)}">Delete</button></div>`).join('')
+        : '<div class="note">Nothing here yet. Add something about yourself above: agents will use it right away.</div>';
+    }
+    async function ctLoad() {
+      const el = $('ctList'); if (!el) return;
+      el.textContent = 'Loading…';
+      const r = await api.kb.contributions({ filter: kbState.filter, limit: 300 });
+      if (!r.ok) { el.innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+      const rows = r.value || [];
+      const tag = { good: '<span class="badge ok">👍 GOOD</span>', bad: '<span class="badge err">👎 BAD</span>', corrected: '<span class="badge">✏️ CORRECTED</span>', unrated: '<span class="badge">NOT RATED</span>', lesson: '<span class="badge ok">📚 LESSON</span>' };
+      el.innerHTML = rows.length ? rows.map(x => `<details class="kbc-row"><summary>${tag[x.kind] || ''}<span class="kbc-q">${esc(x.prompt.replace(/\s+/g, ' ').slice(0, 140))}</span><small>${esc(x.agent)} · ${new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></summary>
+          <div class="kbc-body"><div><b>You asked</b><p>${esc(x.prompt)}</p></div><div><b>The answer</b><p>${esc(x.answer)}</p></div>${x.correction ? `<div><b>Your better answer</b><p>${esc(x.correction)}</p></div>` : ''}${x.rule ? `<div><b>Lesson</b><p>${esc(x.rule)}</p></div>` : ''}<small>${esc(x.model)}${x.source ? ' · from ' + esc(x.source) : ''}</small></div></details>`).join('')
+        : `<div class="note">${kbState.filter === 'all' ? 'You haven\'t shared any examples yet (Settings → Training).' : 'None in this group.'}</div>`;
+    }
+    $('tab-knowledge')?.addEventListener('change', async e => {
+      const t = e.target;
+      if (t.id === 'kbKind') $('kbUrl').hidden = t.value !== 'link';
+      if (t.dataset.kbuse) { const r = await api.kb.update({ id: t.dataset.kbuse, useInChats: t.checked }); if (!r.ok) { t.checked = !t.checked; alert(r.error); } }
+    });
+    $('tab-knowledge')?.addEventListener('click', async e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.kbkind) { kbState.kind = t.dataset.kbkind; document.querySelectorAll('[data-kbkind]').forEach(b => b.classList.toggle('on', b === t)); return kbLoad(); }
+      if (t.dataset.ctf) { kbState.filter = t.dataset.ctf; document.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('on', b === t)); return ctLoad(); }
+      if (t.dataset.kbdel) { if (!confirm('Delete this from your knowledge base?')) return; const r = await api.kb.remove(t.dataset.kbdel); if (!r.ok) return alert(r.error); return kbLoad(); }
+      if (t.id === 'kbAdd') {
+        const text = $('kbText').value.trim(); if (!text) return;
+        t.disabled = true; const r = await api.kb.add({ kind: $('kbKind').value, title: $('kbTitle').value.trim(), text, url: $('kbUrl').value.trim() }); t.disabled = false;
+        $('kbNote').textContent = r.ok ? '✓ Added. Agents will use it.' : r.error; $('kbNote').className = 'note ' + (r.ok ? 'ok' : 'err');
+        if (r.ok) { $('kbText').value = ''; $('kbTitle').value = ''; $('kbUrl').value = ''; kbLoad(); }
+      }
+      if (t.id === 'tnSend') {
+        const text = $('tnText').value.trim(); if (!text) return;
+        t.disabled = true; const r = await api.kb.teach({ kind: $('tnKind').value, text, sourceUrl: $('tnUrl').value.trim() }); t.disabled = false;
+        $('tnNote').textContent = r.ok ? '✓ Sent. Thanks! The Apoji Team will review it.' : r.error; $('tnNote').className = 'note ' + (r.ok ? 'ok' : 'err');
+        if (r.ok) { $('tnText').value = ''; $('tnUrl').value = ''; }
+      }
+    });
+
     // ---------- 3.12 "We know about this": known issues that match a bug report as you type it
     { let t = null, seq = 0;
       const box = () => $('fbKnown');
@@ -2612,7 +2783,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
           ${rb.length ? `<div class="act-log">${rb.slice(0, 40).map(e => `<div class="al-row"><time>${when(e.at)}</time><span>${esc(e.label)}${e.detail ? ` <small>· ${esc(e.detail)}</small>` : ''} <small>(${esc(pname(e.persona))})</small></span>
             ${e.undone ? '<span class="al-st ok">UNDONE</span>' : e.undo ? `<button class="ghost-btn" data-rbundo="${esc(e.id)}">Undo</button>` : '<span class="al-st">LOGGED</span>'}</div>`).join('')}</div>` : '<p class="fine">Nothing yet.</p>'}
           ${rbOpen ? '<div class="row"><span class="note" style="flex:1">Undo everything agents changed in the last</span><select id="rbMins" style="flex:none;width:auto"><option value="60">hour</option><option value="240">4 hours</option><option value="1440">day</option><option value="10080">week</option></select><button class="ghost-btn" id="rbAll">Undo</button></div><div class="note" id="rbNote"></div>' : ''}</div>`;
-      $('tab-activity').innerHTML = rbCard + `
+      $('tab-activity').innerHTML = n485AlwaysOnLog() + rbCard + `
         <div class="card-head"><b style="letter-spacing:.2em;font-size:11px;color:var(--muted)">ACTION LOG · LAST ${list.length}</b><button class="ghost-btn" id="alClear">Clear log</button></div>
         ${list.length ? `<div class="act-log">${list.map(a => `<div class="al-row">
           <time>${new Date(a.ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>

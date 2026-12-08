@@ -35,6 +35,7 @@
   let pendingConfirm = null;    // { callId, decide }
   let sess = { convId: null, screen: null, conversation: false };   // this orb session's chat, screen capture, conversation mode
   let lastSource = 'hotkey';
+  let carryConv = null;         // 4.8.5: a chat handed over from the Command Center
 
   function paintAgent() {
     const p = active();
@@ -88,13 +89,14 @@
   function paintHint() {
     $('hint').innerHTML = sess.conversation
       ? '<b class="conv-tag">CONVERSATION</b> Say <kbd>bye</kbd> to end · talk over me to interrupt · <kbd>Enter</kbd> opens this chat'
-      : '<kbd>Enter</kbd> or click the orb to open this chat · <kbd>Esc</kbd> to dismiss';
+      : '<kbd>Enter</kbd> opens this chat · <kbd>⌥⇧↩</kbd> Command Center · <kbd>Esc</kbd> dismiss';
   }
   async function listen({ followUp = false } = {}) {
     const my = ++run;
     if (!$('stage').classList.contains('on')) { // orb was closed → new chat (and maybe a conversation)
       const v = state.settings.voice;
       sess = { convId: null, screen: null, conversation: !!v.continueConversation || (lastSource === 'wake' && v.conversation !== false) };
+      if (carryConv) { sess.convId = carryConv; carryConv = null; }   // 4.8.5: shrunk down from the Command Center, same chat
     }
     paintHint();
     show();
@@ -362,6 +364,7 @@
   // Hotkey: start, finish early, or barge in.
   api.onQuickTrigger(d => {
     lastSource = d?.source || 'hotkey';
+    if (d?.convId) { carryConv = d.convId; if ($('stage').classList.contains('on')) sess.convId = d.convId; }
     if (phase === 'listening') return capture.stop();
     if (phase === 'thinking' || phase === 'speaking' || phase === 'confirming') {
       run++;
@@ -376,6 +379,11 @@
   const openChat = () => { const id = sess.convId; hide(); api.openChat(id); };
   api.onQuickEnter(openChat);
   $('orbBtn').addEventListener('click', openChat);
+  // 4.8.5: grow this chat into the Command Center (button or Alt+Shift+Return), and the ✕ button
+  const expand = () => { const id = sess.convId; hide(); api.quickToCommand(id); };
+  $('btnExpand').addEventListener('click', expand);
+  api.onQuickExpand?.(expand);
+  $('btnClose').addEventListener('click', hide);
   $('card').addEventListener('mouseenter', () => { if (phase === 'idle') clearTimeout(hideTimer); });
   $('card').addEventListener('mouseleave', () => { if (phase === 'idle' && $('stage').classList.contains('on')) hideSoon(2000); });
 

@@ -172,6 +172,14 @@ contextBridge.exposeInMainWorld('nexus', {
   // v2.6 Axiom: Operations + Sentinel; Rollback (any agent's changes on this Mac)
   ops: { state: () => call('ops:state'), addOperation: p => call('ops:addOperation', p), addSentinel: p => call('ops:addSentinel', p), set: (id, patch) => call('ops:set', { id, patch }),
     remove: id => call('ops:remove', id), runNow: id => call('ops:runNow', id), onChange: on('ops:changed') },
+  // 4.8.5
+  alwaysOn: { state: () => call('alwayson:state'), set: on => call('alwayson:set', !!on), undo: id => call('alwayson:undo', id), clear: () => call('alwayson:clear'), onChange: on('alwayson:changed') },
+  obsidian: { state: () => call('obsidian:state'), use: p => call('obsidian:use', p), pick: () => call('obsidian:pick') },
+  hermes: { status: () => call('hermes:status'), importKey: () => call('hermes:importKey') },
+  kb: { status: () => call('kb:status'), list: o => call('kb:list', o || {}), add: o => call('kb:add', o || {}), remove: id => call('kb:remove', id), update: o => call('kb:update', o || {}), contributions: o => call('kb:contributions', o || {}), teach: o => call('kb:teach', o || {}) },
+  safari: { state: () => call('safari:state'), forget: () => call('safari:forget'), set: on => call('safari:set', !!on) },
+  quickToCommand: convId => call('quick:toCommand', convId || ''),
+  commandToQuick: convId => call('cmd:toQuick', convId || ''),
   rollback: { list: () => call('rollback:list'), undo: id => call('rollback:undo', id), undoSince: minutes => call('rollback:undoSince', minutes), onChange: on('rollback:changed') },
   // v2.5 Axiom: Dossier, Threat Board, Briefing Room
   axiom: { state: () => call('axiom:state'), addEntry: e => call('axiom:addEntry', e), editEntry: (id, patch) => call('axiom:editEntry', { id, patch }), removeEntry: id => call('axiom:removeEntry', id),
@@ -274,6 +282,8 @@ contextBridge.exposeInMainWorld('nexus', {
   onQuickTrigger: on('quick:trigger'),
   onQuickEscape: on('quick:escape'),
   onQuickEnter: on('quick:enter'),
+  onQuickExpand: on('quick:expand'),   // 4.8.5
+  onCmdUseConv: on('cmd:useConv'),     // 4.8.5
   onQuickChatAttach: on('quickchat:attach'),
   onHudAttach: on('hud:attach'),
   onQuickChatShown: on('quickchat:shown')

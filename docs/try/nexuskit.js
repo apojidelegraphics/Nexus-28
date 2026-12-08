@@ -23,7 +23,8 @@ const BLOCK_SPECS = {
   logic: 'Put the argument in a fenced code block with the language tag nexus-logic containing JSON: {"premises":["…"],"steps":[{"claim":"…","from":[1,2]}],"conclusion":"…","assumptions":["…"],"weak":["…"]} ("from" lists premise numbers starting at 1, or step numbers prefixed with s like "s1").',
   insights: 'Put the insights in a fenced code block with the language tag nexus-insights containing JSON: {"headline":"the single biggest takeaway","insights":[{"title":"…","detail":"…","strength":1-3}]} (3–6 insights).',
   envision: 'Include one or two simple concept sketches as fenced code blocks with the language tag svg (a complete <svg> with viewBox="0 0 400 260", flat shapes and short text labels, no scripts, no external images), and a palette as a fenced code block with the language tag nexus-palette containing JSON: {"colors":[{"hex":"#112233","name":"…"}]}.',
-  hints: 'Put the tutoring in a fenced code block with the language tag nexus-hints containing JSON: {"problem":"the problem, restated","concept":"what it tests","hints":["first nudge","second, more specific","third, nearly there"],"answer":"the final answer with a short worked solution","check":"how the student can check their own answer"}. Outside the block, write only one or two encouraging lines; do NOT reveal the answer outside the block.',
+  // 4.8.5: the teaching goes in the visible answer (see @Homework); the widget holds the step-by-step plan, hints and answer
+  hints: 'After your teaching, add a fenced code block with the language tag nexus-hints containing JSON: {"problem":"the problem in at most 12 words","concept":"the idea it uses","steps":[{"do":"what to do in this step","why":"why it works"}],"hints":["a nudge for the step they are on","more specific","nearly there"],"answer":"the final answer with the full worked solution","check":"how the student can check their own answer"} (2–6 steps, each one action). The visible answer must teach (the idea, a similar worked example, the first step done together, then their turn); never just restate the problem, and do NOT reveal the final answer outside the block.',
   next: 'Finish with a fenced code block with the language tag nexus-next containing JSON: {"next":["follow-up question the user might ask", "…"]} (3–4 short items, phrased as the user would type them).',
   gauntlet: 'Put the stress test in a fenced code block with the language tag nexus-gauntlet containing JSON: {"target":"what was tested","score":0-100,"verdict":"pass"|"fix"|"fail","critical":[{"issue":"…","why":"…","fix":"…"}],"minor":[{"issue":"…","fix":"…"}],"tests":["edge case or test you ran in your head", "…"],"strengths":["…"]} (pass = no critical issues and score ≥ 80). Keep text outside the block to one or two sentences.',
   threats: 'Put risks worth tracking in a fenced code block with the language tag nexus-threats containing JSON: {"threats":[{"title":"…","level":"red"|"amber"|"green","note":"why","fix":"what to do"}]}.',
@@ -108,7 +109,7 @@ const SHAPES = {
   gauntlet: j => (Array.isArray(j.critical) || Array.isArray(j.minor)) && ('score' in j || 'verdict' in j),
   verdict: j => Array.isArray(j.options) && (Array.isArray(j.criteria) || 'winner' in j),
   quiz: j => Array.isArray(j.questions), flashcards: j => Array.isArray(j.cards), steps: j => Array.isArray(j.steps),
-  ideas: j => Array.isArray(j.ideas), logic: j => Array.isArray(j.premises), insights: j => Array.isArray(j.insights), hints: j => Array.isArray(j.hints), next: j => Array.isArray(j.next),
+  ideas: j => Array.isArray(j.ideas), logic: j => Array.isArray(j.premises), insights: j => Array.isArray(j.insights), hints: j => Array.isArray(j.hints) || Array.isArray(j.steps), next: j => Array.isArray(j.next),
   memory: j => Array.isArray(j.remember) && j.remember.every(x => typeof x === 'string'),
   timeline: j => Array.isArray(j.events), compare: j => Array.isArray(j.options) && Array.isArray(j.rows), timer: j => typeof j.minutes === 'number' || Array.isArray(j.steps) && j.steps.every(s => typeof s?.minutes === 'number')
 };
@@ -361,8 +362,16 @@ const CATALOG = [
     instruction: 'Use CommandCore: state a short plan, carry it out with the available tools, verify results, and finish with an action log of what was actually done.' },
   { id: 'CommandGrid', aliases: ['Command Grid'], desc: 'Status overview of connectors & tasks',
     instruction: 'Give a Command Grid status overview: which tools/connectors are available this turn, what you checked, and anything needing the user\'s attention, as a compact table.' },
-  { id: 'Homework', desc: 'Homework helper: hints first, answer last', universal: 'homework_helper',
-    instruction: 'Act as a homework tutor. Identify the exact problem (from the attached screen or the message), name the concept it tests, then guide the student with a ladder of hints instead of giving the answer straight away. Never skip to the answer in the visible text; it goes only in the widget.' },
+  // 4.8.5: it used to restate the question and stop. Now it teaches: the idea, a worked example like it, the first step
+  // together, then hands the next step to the student and checks their work.
+  { id: 'Homework', desc: 'Homework helper: teaches you how to solve it, step by step', universal: 'homework_helper',
+    instruction: 'Act as a patient tutor who TEACHES, not one who repeats the question. Do NOT restate or copy the problem back (the student already has it; at most name it in five words). In the visible answer, in this order:\n'
+      + '1. **What it\'s asking**: one plain sentence on what we need to find and what we\'re given.\n'
+      + '2. **The idea**: the concept or rule that cracks it, explained simply in two to four sentences, with why it works.\n'
+      + '3. **A quick example**: a similar but different problem (other numbers or words) solved step by step, so they see the method in action.\n'
+      + '4. **Let\'s start yours**: do the first step of THEIR problem with them and show the result of that step.\n'
+      + '5. **Your turn**: ask them to do the next step themselves, saying exactly what to do (e.g. "subtract 7 from both sides; what do you get?").\n'
+      + 'Keep the final answer out of the visible text; it goes only in the widget. When the student replies with an attempt, say what they got right, point to the exact step that went wrong (if any) and why, and give the next step; only give the full answer if they ask for it or have tried twice. For essays, reading or other non-math work, teach the skill the same way (what it\'s asking, the idea, an example, start together, their turn). Match the student\'s grade level and keep it encouraging.' },
   { id: 'Cite', desc: 'Citations in MLA, APA or Chicago', universal: 'citations',
     instruction: 'Help the user cite sources. For every link or source they mention (or that you find), call cite_source to read its details, then give the citation in the style they asked for (MLA 9 if they did not say). Point out anything missing, like an author or date.' },
   // v2.4 Apex features (Nexus '28 Axiom only)

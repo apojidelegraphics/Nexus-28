@@ -485,3 +485,9 @@ pre[data-lang="nexus-lattice"] { display: none !important; }
 .lumina-card .lm-btn { border: 1px solid rgba(245, 158, 11, .45); background: none; color: #FDE68A; border-radius: 8px; padding: 4px 10px; font: 600 11.5px inherit; cursor: pointer; }
 .lumina-card .lm-btn.on { background: rgba(245, 158, 11, .15); } .lumina-card .lm-btn.pri { background: linear-gradient(90deg, #F59E0B, #FDE68A); color: #1a1200; border-color: transparent; }
 .lumina-card .lm-info { padding: 8px 12px 10px; font-size: 12.5px; display: grid; gap: 4px; color: var(--text, #e7fff3); } .lumina-card .lm-info b { color: #FDE68A; font-weight: 600; margin-right: 4px; }
+
+/* 4.8.5 Homework helper: the step-by-step plan */
+.hw-steps { margin: 6px 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.hw-steps li { padding: 6px 10px; border-radius: 9px; background: rgba(92, 225, 255, .05); border-left: 3px solid #5ce1ff; }
+.hw-steps li small { display: block; opacity: .75; margin-top: 2px; }
+.hw-steps li .link { background: none; border: 0; padding: 0; margin-top: 3px; font: inherit; font-size: 11px; color: #5ce1ff; cursor: pointer; text-decoration: underline; }

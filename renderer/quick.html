@@ -7,22 +7,31 @@
   <link rel="stylesheet" href="quick.css">
 </head>
 <body>
+  <!-- 4.8.5: the new Quick Ask: one glass panel (orb, who's talking, what it heard, the answer) with a Command Center button -->
   <div class="stage" id="stage">
-    <button class="orb-btn" id="orbBtn" title="Open in chat">
-      <canvas id="orb" width="440" height="440"></canvas>
-    </button>
     <div class="card" id="card">
-      <div class="card-top">
-        <span class="agent" id="agentName">PARAGON</span>
-        <span class="state" id="stateLabel">LISTENING</span>
+      <div class="q-top">
+        <button class="orb-btn" id="orbBtn" title="Open this chat (Enter)">
+          <canvas id="orb" width="440" height="440"></canvas>
+        </button>
+        <div class="q-who">
+          <span class="agent" id="agentName">PARAGON</span>
+          <span class="state" id="stateLabel">LISTENING</span>
+        </div>
+        <div class="q-acts">
+          <button class="q-act" id="btnExpand" title="Open in the Command Center (Alt+Shift+Return)" aria-label="Open in the Command Center"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
+          <button class="q-act" id="btnClose" title="Dismiss (Esc)" aria-label="Dismiss"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+        </div>
       </div>
-      <div class="heard" id="heard"></div>
-      <div class="q-shot" id="shot" hidden></div>
-      <div class="net" id="net" hidden><span class="net-orb"></span><span id="netText"></span></div>
-      <div class="reply" id="reply"></div>
-      <div class="q-imgs" id="imgs"></div>
-      <div class="q-confirm" id="confirm" hidden></div>
-      <div class="hint" id="hint"><kbd>Enter</kbd> or click the orb to open this chat · <kbd>Esc</kbd> to dismiss</div>
+      <div class="q-body">
+        <div class="heard" id="heard"></div>
+        <div class="q-shot" id="shot" hidden></div>
+        <div class="net" id="net" hidden><span class="net-orb"></span><span id="netText"></span></div>
+        <div class="reply" id="reply"></div>
+        <div class="q-imgs" id="imgs"></div>
+        <div class="q-confirm" id="confirm" hidden></div>
+      </div>
+      <div class="hint" id="hint"><kbd>Enter</kbd> opens this chat · <kbd>Esc</kbd> to dismiss</div>
     </div>
   </div>
   <script src="markdown.js"></script>
