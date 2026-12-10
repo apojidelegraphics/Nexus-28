@@ -68,7 +68,8 @@ async function check() {
   const base = `http://127.0.0.1:${model.address().port}/v1`;
   const h = await js(`({ convs: document.querySelectorAll('.conv').length, firstTitle: document.querySelector('.conv .c-title')?.textContent, agent: document.getElementById('abName').textContent, theme: document.documentElement.dataset.theme })`);
   // Bind Paragon to the mock model and add the test MCP server as a connector.
-  await js(`window.nexus.setSettings({ bindings: { paragon: { provider: 'ollama', model: 'mock' } }, baseUrls: { ollama: ${JSON.stringify(base)} } })`);
+  // localLean: false keeps the full tool list here (the lean picker is covered in test/v485.test.js); the smoke asserts it below.
+  await js(`window.nexus.setSettings({ bindings: { paragon: { provider: 'ollama', model: 'mock' } }, baseUrls: { ollama: ${JSON.stringify(base)} }, localLean: false })`);
   const conn = await js(`window.nexus.connectors.save({ name: 'Test Notes', type: 'stdio', command: ${JSON.stringify(process.execPath)}, args: [${JSON.stringify(path.join(__dirname, 'mcp-test-server.js'))}], enabled: true }, { env: { ELECTRON_RUN_AS_NODE: '1' } })`);
   const connStatus = Object.values(conn.status)[0];
   const cloudState = await js(`window.nexus.cloud.sync()`);

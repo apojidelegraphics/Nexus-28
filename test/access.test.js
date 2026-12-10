@@ -10,7 +10,7 @@ let n = 0; const ok = m => { n++; console.log('  ✓ ' + m); };
 const redeemed = [];      // rows in Nexus redemptions
 const usage = {};         // chat_usage
 let release = { tag_name: 'v1.2.0', name: 'Nexus \'28 v1.2', body: 'Notes', html_url: 'https://github.com/x/releases/v1.2.0',
-  assets: [{ name: 'Nexus-28-1.2.0-arm64.dmg', browser_download_url: 'https://dl/arm.dmg' }, { name: 'Nexus-28-1.2.0-x64.dmg', browser_download_url: 'https://dl/x64.dmg' }] };
+  assets: [{ name: 'Nexus-28-1.2.0-arm64.dmg', browser_download_url: 'https://dl/arm.dmg' }, { name: 'Nexus-28-1.2.0-x64.dmg', browser_download_url: 'https://dl/x64.dmg' }, { name: 'Nexus-28-Setup-1.2.0.exe', browser_download_url: 'https://dl/setup.exe' }] };
 
 const server = http.createServer((req, res) => {
   let raw = ''; req.on('data', c => raw += c);
@@ -151,7 +151,8 @@ const server = http.createServer((req, res) => {
   assert.ok(compare('1.0.1', '1.0.0') > 0 && compare('v1.10.0', '1.9.9') > 0 && compare('1.0.0', '1.0.0') === 0);
   assert.ok(compare('1.0.0-beta', '1.0.0') < 0 && compare('1.0.0', '1.0.0-rc.1') > 0);
   let u = await checkLatest({ current: '1.0.0', base: B });
-  assert.ok(u.newer && u.latest === '1.2.0' && /\.dmg$/.test(u.download));
+  // checkLatest picks the Windows installer on win32, a DMG elsewhere — assert per platform (this is what broke the Windows unit job)
+  assert.ok(u.newer && u.latest === '1.2.0' && (process.platform === 'win32' ? /setup\.exe$/i.test(u.download || '') : /\.dmg$/.test(u.download)));
   u = await checkLatest({ current: '1.2.0', base: B });
   assert.ok(!u.newer);
   u = await checkLatest({ current: '1.0.0', base: B, repo: 'none/none' });
