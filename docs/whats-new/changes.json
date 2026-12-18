@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.9.1",
+    "date": "2026-12-18",
+    "title": "A new N28C and Test Run, a gold Nexus Observatory, and stars on every theme",
+    "highlights": [
+      "N28C and Test Run are redesigned to match the desktop app: the night sky, gold buttons, serif headings, glass cards and pill controls, and no more monospace labels. On the phone the tab bar floats at the bottom and the header fits on one line.",
+      "The default color is now Nexus Observatory: gold, with Nexus green as its second color. With Classic HUD it's still Nexus Green.",
+      "Every theme gets a real starfield with the Observatory look, and a few stars twinkle (not with Less motion).",
+      "The ☰ menu and the other pop-up menus are solid now, so the chat behind them doesn't show through, and with a see-through window the top bar keeps the Nexus '28 name readable.",
+      "Test Run's top bar fits on a phone again."
+    ]
+  },
+  {
     "version": "4.9.0",
     "date": "2026-12-18",
     "title": "The Observatory look, your knowledge base where you want it, Hindsight memory, and Apoji Group",

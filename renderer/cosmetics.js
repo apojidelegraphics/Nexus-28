@@ -61,8 +61,13 @@
     ["midnight", "Midnight", "#6f8cff", "#a3b8ff", "#060a1c"],
     ["cherry", "Cherry", "#ff5c8a", "#ffb3c7", "#17060c"]
   ];
+  // 4.9.1: is the Observatory look on? (the page's <html data-look>; Observatory is the default)
+  const obsLook = () => { try { return typeof document === 'undefined' || document.documentElement?.dataset?.look !== 'classic'; } catch { return true; } };
   const CATALOG = [...C.map(([id, name, price], i) => ({ id, kind: id.split(':')[0], key: id.split(':')[1], name, price: OWNER_ONLY.has(id) ? 0 : price, sort: i, ...(OWNER_ONLY.has(id) ? { owner: true } : {}), ...(BETA_ITEMS.has(id) ? { beta: true } : {}), ...(SEASON_OF[id] ? { months: SEASON_OF[id] } : {}), ...(EVENT_OF[id] ? { event: EVENT_OF[id] } : {}), ...(id.startsWith('wtheme:') && price === 0 ? { free: true } : {}) })),
-    ...FREE_THEMES.map(([k, name], i) => ({ id: 'theme:' + k, kind: 'theme', key: k, name, price: 0, free: true, sort: -100 + i }))];
+    ...FREE_THEMES.map(([k, name], i) => k === 'green'
+      // 4.9.1: the default theme is "Nexus Observatory" (gold) with the Observatory look and "Nexus Green" with Classic HUD
+      ? { id: 'theme:' + k, kind: 'theme', key: k, get name() { return obsLook() ? 'Nexus Observatory' : name; }, price: 0, free: true, sort: -100 + i }
+      : { id: 'theme:' + k, kind: 'theme', key: k, name, price: 0, free: true, sort: -100 + i })];
   // 4.4.0: a widget frame for every picture frame (same name, price, month and event; the crown stays the Owner's)
   for (const f of CATALOG.filter(x => x.kind === 'frame' && x.key !== 'mine')) {
     const id = 'wtheme:' + f.key;
@@ -119,6 +124,9 @@
     toxic: { label: 'Toxic', accent: '#a6ff00', accent2: '#00ffd5', bg: '#071004', text: '#f0ffe0' }
   };
   for (const [k, label, accent, accent2, bg] of FREE_THEMES) APP_THEMES[k] = { label, accent, accent2, bg, free: true };
+  { const g = APP_THEMES.green, cl = { ...g };   // 4.9.1: gold with the Observatory look
+    Object.defineProperties(g, { label: { get: () => obsLook() ? 'Nexus Observatory' : cl.label, enumerable: true }, accent: { get: () => obsLook() ? '#f0cf8a' : cl.accent, enumerable: true },
+      accent2: { get: () => obsLook() ? '#5fe0a6' : cl.accent2, enumerable: true }, bg: { get: () => obsLook() ? '#070a11' : cl.bg, enumerable: true } }); }
   // 4.0.4: the fonts ship with the app (fonts/ next to this file), so they look the same on every computer and phone
   const FONTS = { mono: "'SF Mono', ui-monospace, Menlo, Consolas, monospace", serif: "Georgia, 'Times New Roman', serif", rounded: "'NXP Rounded', 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif",
     display: "'NXP Display', 'Oswald', 'Bahnschrift', 'Arial Narrow', sans-serif", hand: "'NXP Hand', 'Caveat', 'Segoe Print', cursive", pixel: "'NXP Pixel', 'Silkscreen', ui-monospace, monospace" };   // single quotes inside: these go in a style="" attribute

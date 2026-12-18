@@ -31,5 +31,6 @@ app.whenReady().then(async () => {
   await js(`document.querySelector('#tabs [data-tab="profile"]')?.click()`); await wait(1200); await js(`[...document.querySelectorAll('#tab-profile button, #tab-profile .chip')].find(b => /themes/i.test(b.textContent))?.click()`); await wait(900); await js(`document.getElementById('lookBox')?.scrollIntoView()`); await wait(300); await shot(hud, 'settings-look');
   await js(`document.querySelector('.settings .close, #btnSettingsClose, [data-close-settings]')?.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await wait(500);
   await js(`document.getElementById('agentBtn').click()`); await wait(600); await shot(hud, 'agent-menu');
+  await js(`document.body.click(); document.getElementById('actMenu').hidden = false`); await wait(500); await shot(hud, 'act-menu');
   console.log('LOOKSHOT DONE'); app.exit(0);
 });

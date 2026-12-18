@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.9.1: A new N28C and Test Run, a gold Nexus Observatory, and stars on every theme</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.1</link>
+    <guid isPermaLink="false">nexus28-4.9.1</guid>
+    <pubDate>Fri, 18 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;N28C and Test Run are redesigned to match the desktop app: the night sky, gold buttons, serif headings, glass cards and pill controls, and no more monospace labels. On the phone the tab bar floats at the bottom and the header fits on one line.&lt;/li&gt;&lt;li&gt;The default color is now Nexus Observatory: gold, with Nexus green as its second color. With Classic HUD it's still Nexus Green.&lt;/li&gt;&lt;li&gt;Every theme gets a real starfield with the Observatory look, and a few stars twinkle (not with Less motion).&lt;/li&gt;&lt;li&gt;The ☰ menu and the other pop-up menus are solid now, so the chat behind them doesn't show through, and with a see-through window the top bar keeps the Nexus '28 name readable.&lt;/li&gt;&lt;li&gt;Test Run's top bar fits on a phone again.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.9.0: The Observatory look, your knowledge base where you want it, Hindsight memory, and Apoji Group</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.0</link>
     <guid isPermaLink="false">nexus28-4.9.0</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.7.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🌐 Web search works again on Mac, PC and in Test Run: when one search engine says no, Nexus tries the next. Test Run now shows chips for what it searched and which pages it read.&lt;/li&gt;&lt;li&gt;🔁 Chat sync: turn it on in Settings → Account and the same chats show up on your Mac and your PC.&lt;/li&gt;&lt;li&gt;🔑 Move to another computer can now bring your API keys and connector passwords too, locked with a passcode you pick.&lt;/li&gt;&lt;li&gt;📱 N28C works with a Mac and a PC: it uses whichever one is on, or the one you pick (tap the status at the top).&lt;/li&gt;&lt;li&gt;🧪 In beta: Second Look (a second agent double-checks quick answers), Branch a chat, Incognito chats, smart clipboard chips in Quick Chat, and a key spend tracker. Rate them with one tap from the ⋯ menu → Beta feedback.&lt;/li&gt;&lt;li&gt;🧪 Test Run: the Apoji Team has no daily limits, and Incognito, Branch, Second Look and the key spend tracker are in its beta too.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.6.0: A guided tour, a better Windows app, and moving to a new computer</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.6.0</link>
-    <guid isPermaLink="false">nexus28-3.6.0</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;✦ A new guided tour: after a quick setup, a spotlight walks you through every part of Nexus (take it again from ⌘K → Take the tour).&lt;/li&gt;&lt;li&gt;🔁 Move to another computer: Settings → General. Upload from your Mac, then copy it onto your PC (or the other way round): chats, Spaces, study decks, memory, docs, routines, stats and settings come with you.&lt;/li&gt;&lt;li&gt;🪟 Windows: clicking the tray icon opens Nexus every time, it shows in the taskbar while open, notifications work, dictation keeps your last words, and the highlight orb is here too.&lt;/li&gt;&lt;li&gt;⬆ Windows updates itself: new versions download in the background and install when you restart Nexus.&lt;/li&gt;&lt;li&gt;🌐 Test Run: the first web search after a while no longer fails.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

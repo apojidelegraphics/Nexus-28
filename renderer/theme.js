@@ -60,6 +60,6 @@ html.a11y-under a { text-decoration: underline !important; }`;
     c.toggle('a11y-contrast', !!o.contrast); c.toggle('a11y-font', !!o.font); c.toggle('a11y-focus', !!o.focus); c.toggle('a11y-under', !!o.underline);
     const z = +o.scale || 1; root.style.zoom = z !== 1 ? String(z) : '';
   }
-  const list = settings => [...BUILTIN.map(([id, name]) => ({ id, name })), ...(settings?.customThemes || []).map(t => ({ id: t.id, name: t.name, custom: true }))];
+  const list = settings => [...BUILTIN.map(([id, name]) => ({ id, name: id === 'green' && settings?.look !== 'classic' ? 'Nexus Observatory' : name })), ...(settings?.customThemes || []).map(t => ({ id: t.id, name: t.name, custom: true }))];
   window.NexusTheme = { apply, a11y, list, vars, BUILTIN, mix };
 })();

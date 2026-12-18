@@ -30,8 +30,9 @@ function phoneTheme(settings = {}) {
     : THEMES[id] || THEMES.green;
   const tid = c ? id : THEMES[id] ? id : 'green', look = settings.look === 'classic' ? 'classic' : 'observatory';
   // 4.9.0: with the Observatory look, the default green theme becomes Observatory's own colors on the phone too
-  if (look === 'observatory' && tid === 'green') return { id: tid, name: 'Observatory', accent: '#5fe0a6', accent2: '#f3d9a4', bg: '#070a11', text: '#eeebe3', muted: '#8b92a8',
-    rgb: '95,224,166', panel: '#101522', panel2: '#161c2c', onAccent: '#06140d', skin: settings.orbSkin || 'aurora', look };
+  // 4.9.1: "Nexus Observatory" is gold (Nexus green is its second color)
+  if (look === 'observatory' && tid === 'green') return { id: tid, name: 'Nexus Observatory', accent: '#f0cf8a', accent2: '#5fe0a6', bg: '#070a11', text: '#eeebe3', muted: '#8e95aa',
+    rgb: '240,207,138', panel: '#111623', panel2: '#141a29', onAccent: '#1a1408', skin: settings.orbSkin || 'aurora', look };
   return { id: tid, name: String(name).slice(0, 24), accent, accent2, bg, text, muted, rgb: rgb(accent).join(','),
     panel: mix(bg, accent, .07), panel2: mix(bg, accent, .12), onAccent: mix(bg, '#000000', .3), skin: settings.orbSkin || 'aurora', look };
 }

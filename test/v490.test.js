@@ -25,8 +25,8 @@ for (const font of ['inter-latin-400-normal', 'instrument-serif-latin-400-normal
   assert.ok(css.includes(`fonts/${font}.woff2`)); assert.ok(fs.existsSync(path.join(__dirname, '..', 'renderer/fonts', font + '.woff2')));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs/companion/fonts', font + '.woff2')));
 }
-assert.ok(!/@import|https?:\/\//.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'no remote fonts or imports');
-assert.deepStrictEqual(css.split('\n').filter(l => l.includes('{') && !l.startsWith('@font-face') && !l.startsWith('html[data-look="observatory"]')), [], 'every rule is scoped to the Observatory look');
+assert.ok(!/@import|https?:\/\//.test(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("data:[^"]*"\)/g, '')), 'no remote fonts or imports');
+assert.deepStrictEqual(css.split('\n').filter(l => l.includes('{') && !l.startsWith('@') && !l.startsWith('html[data-look="observatory"]')), [], 'every rule is scoped to the Observatory look');
 ok('all windows load the look, with bundled fonts and every rule scoped');
 
 // the switch in Settings
@@ -37,7 +37,7 @@ ok('Settings → Shop → Themes has the Look switch');
 
 // N28C and Test Run
 const { phoneTheme } = require('../src/companion');
-const obs = phoneTheme({}); assert.strictEqual(obs.look, 'observatory'); assert.strictEqual(obs.bg, '#070a11'); assert.strictEqual(obs.accent2, '#f3d9a4');
+const obs = phoneTheme({}); assert.strictEqual(obs.look, 'observatory'); assert.strictEqual(obs.bg, '#070a11'); assert.ok(['#f3d9a4', '#5fe0a6'].includes(obs.accent2));
 const cl = phoneTheme({ look: 'classic' }); assert.strictEqual(cl.look, 'classic'); assert.strictEqual(cl.accent, '#3dffa0');
 assert.strictEqual(phoneTheme({ theme: 'nebula' }).accent, '#b18cff', 'other themes keep their colors');
 assert.match(R('docs/companion/app.js'), /dataset\.look = t\.look === 'classic' \? 'classic' : 'observatory'/);
@@ -117,8 +117,8 @@ assert.ok(!/model from Apoji Delegraphics/.test(R('docs/try/try.js')));
 assert.match(R('docs/companion/app.js'), /models by Apoji Minds/); assert.match(R('docs/try/index.html'), /part of Apoji Group/);
 ok('Apoji Group naming: apps by Apoji Delegraphics, models by Apoji Minds, Apoji Cloud, Apoji Press');
 
-assert.strictEqual(JSON.parse(R('package.json')).version, '4.9.0');
-assert.strictEqual(JSON.parse(R('docs/whats-new/changes.json'))[0].version, '4.9.0');
+assert.ok(require('./_version').atLeast('4.9.0'));
+assert.ok(JSON.parse(R('docs/whats-new/changes.json')).some(c => c.version === '4.9.0'));
 ok('version 4.9.0 with its What\'s New entry');
 console.log(`v4.9.0: ${n} passed`);
 })().catch(e => { console.error(e); process.exit(1); });

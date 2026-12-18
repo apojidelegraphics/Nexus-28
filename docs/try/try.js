@@ -611,7 +611,7 @@
   }
 
   // ---------- settings
-  const ACCENTS = [['#5fe0a6', '95, 224, 166'], ['#5cc8ff', '92, 200, 255'], ['#b18cff', '177, 140, 255'], ['#ff6bb5', '255, 107, 181'], ['#ffb547', '255, 181, 71'], ['#ff5a6e', '255, 90, 110']];
+  const ACCENTS = [['#f0cf8a', '240, 207, 138'], ['#5cc8ff', '92, 200, 255'], ['#b18cff', '177, 140, 255'], ['#ff6bb5', '255, 107, 181'], ['#ffb547', '255, 181, 71'], ['#ff5a6e', '255, 90, 110']];
   // 3.5: any accent color (a picker or a #hex); dark colors are brightened a little so text on them stays readable
   function setAccent(hex) {
     const m = String(hex || '').trim().match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i); if (!m) return false;
