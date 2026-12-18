@@ -33,6 +33,15 @@ function webDown(list, { admin = false } = {}) {
   }
   return null;
 }
+// 4.9.3: one switch for the knowledge base and Hindsight everywhere (scope "knowledge"); answers still work without it
+function kbDown(list, { admin = false } = {}) {
+  for (const m of list || []) {
+    if (!['knowledge', 'knowledgebase', 'kb'].includes(norm(m.scope).replace(/[^a-z0-9]/g, ''))) continue;
+    if (admin && m.adminBypass !== false) continue;
+    return m;
+  }
+  return null;
+}
 function untilText(endsAt, now = Date.now()) {
   if (!endsAt) return '';
   const min = Math.round((new Date(endsAt).getTime() - now) / 60e3);
@@ -59,4 +68,4 @@ function moderationText(mod) {
   const until = mod.status === 'suspended' && mod.suspended_until ? ` until ${new Date(mod.suspended_until).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '';
   return `Your Nexus account is ${mod.status}${until}${mod.reason ? `: ${mod.reason}` : ''}.`;
 }
-module.exports = { webDown, WEB_SCOPES, blockFor, message, untilText, activeModeration, moderationText, EVERYTHING, AREA };
+module.exports = { kbDown, webDown, WEB_SCOPES, blockFor, message, untilText, activeModeration, moderationText, EVERYTHING, AREA };

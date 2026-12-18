@@ -5,6 +5,12 @@
 // are used offline or before the table exists. Testers can switch any early feature off for themselves, and admins
 // can preview the app as a beta tester or a regular user.
 const DEFAULTS = {
+  // 4.9.3: switches for the 4.8.5–4.9 features (Apoji Admin 3.9.0 → Feature flags); on for everyone unless an admin changes it
+  always_on: { stage: 'all', title: 'Always On', description: 'Says yes to every "Allow?" card, with a log and Undo.' },
+  obsidian: { stage: 'all', title: 'Obsidian', description: 'Agents read and add to your Obsidian vault, and it can hold your knowledge base.' },
+  hermes_agent: { stage: 'all', title: 'Hermes Agent', description: 'Agents can answer through your own Hermes Agent.' },
+  kb_choice: { stage: 'all', title: 'Knowledge base: where it lives', description: 'Keep your knowledge base in Obsidian or your Home Supabase instead of Apoji Cloud.' },
+  hindsight: { stage: 'all', title: 'Hindsight memory', description: 'Hindsight remembers across chats and brings back what matters.' },
   homework_helper: { stage: 'all', title: 'Homework helper', description: 'Step-by-step hints for the problem on your screen.' },
   citations: { stage: 'all', title: 'Citation helper', description: 'MLA / APA / Chicago citations from a link or your browser.' },
   orb_skins: { stage: 'all', title: 'Orb skins', description: 'Unlock orb skins with points.' },

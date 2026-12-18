@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.9.3: Switches for the newest features, ready for Apoji Admin 3.9.0</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.3</link>
+    <guid isPermaLink="false">nexus28-4.9.3</guid>
+    <pubDate>Fri, 18 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;The Apoji Team can now turn Always On, Obsidian, Hermes Agent, the knowledge base choice and Hindsight on or off from Apoji Admin, and pause the knowledge base for maintenance without stopping chats.&lt;/li&gt;&lt;li&gt;Lessons the Apoji Team approves from Teach Nexus, and the Nexus guide, are read by every agent.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.9.2: N28C and Test Run, really redesigned, and every Nexus web page under the stars</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.2</link>
     <guid isPermaLink="false">nexus28-4.9.2</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.9.0</guid>
     <pubDate>Thu, 19 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;🗺 Mind map of your chats: ☰ → Mind map (or ⌘K) opens a window showing every chat, joined by Space and by what they're about. Search it, focus on a Space or topic, and click a chat to open it.&lt;/li&gt;&lt;li&gt;🏆 Points, achievements and the daily challenge now add up across your Mac and your PC when you're signed in.&lt;/li&gt;&lt;li&gt;🎙 Nexus speech: dictation and Hey Nexus on Windows can use Nexus's own speech-to-text, so no key is needed. Windows also listens for “Hey Nexus” with a newer, more accurate recognizer.&lt;/li&gt;&lt;li&gt;🗣 Voice replies and Read aloud on Windows talk about Windows voices instead of Siri and macOS.&lt;/li&gt;&lt;li&gt;📱 N28C: the Mac tab is now a Computer tab (it says Mac or PC), with a quick switcher between your computers and an Automatic toggle.&lt;/li&gt;&lt;li&gt;🧠 Nexus learns from answers the Apoji Team has reviewed: every agent checks those lessons before it answers.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.8.0: Keep awake that tells the truth, better Windows voice, and helping train Nexus</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.8.0</link>
-    <guid isPermaLink="false">nexus28-3.8.0</guid>
-    <pubDate>Thu, 19 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;☕ Keep awake, rebuilt: pick Off, Awake, or Awake + screen on, keep it on for a set time, choose when to stop on battery, and see what's really keeping your computer awake (with a Reset button if something gets stuck).&lt;/li&gt;&lt;li&gt;🎙 Windows voice: a microphone test in Settings → Voice, clearer messages, and Groq Whisper (free key) for much more accurate dictation.&lt;/li&gt;&lt;li&gt;✨ Windows highlight orb: works without the low-level mouse hook that security software was blocking, and says why if it can't start.&lt;/li&gt;&lt;li&gt;🔎 N28C shows what an answer searched and read, like Test Run.&lt;/li&gt;&lt;li&gt;🐞 Bug reports can include screenshots (or a one-click screenshot of Nexus), and bugs and feature ideas are kept apart.&lt;/li&gt;&lt;li&gt;🧠 Beta testers now share their chats (personal details removed, never incognito) to help train Nexus models. Rate answers with 👍 / 👎 or write a better one, and delete what you shared any time in Settings → Beta.&lt;/li&gt;&lt;li&gt;🧪 Beta testers get a &amp;quot;Needs testing&amp;quot; checklist in Settings → Beta and in Test Run.&lt;/li&gt;&lt;li&gt;🔧 Fixes: settings search clears its suggestions, the Home page install steps, and a temporary password from the Apoji Team now asks you to pick your own.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

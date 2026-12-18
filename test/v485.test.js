@@ -58,7 +58,7 @@ const main = R('main.js');
   OB.restore(vault, 'Projects/Nexus.md', w2.before); OB.restore(vault, 'Daily/2026-12-08.md', null);
   assert.ok(!/tests/.test(fs.readFileSync(path.join(vault, 'Projects', 'Nexus.md'), 'utf8')) && !fs.existsSync(path.join(vault, 'Daily', '2026-12-08.md')), 'Undo puts notes back');
   assert.ok(OB.DEFS.obsidian_write.write && !OB.DEFS.obsidian_read.write); assert.ok(OB.wants('what did I write in my notes about chem') && !OB.wants('hello'));
-  assert.match(main, /if \(vault && !noTools && !prov\.noTools && obsidian\.wants\(lastText\)\)/); assert.match(main, /ipcMain\.handle\('obsidian:pick'/);
+  assert.match(main, /if \(vault && (?:flagOn\('obsidian'\) && )?!noTools && !prov\.noTools && obsidian\.wants\(lastText\)\)/); assert.match(main, /ipcMain\.handle\('obsidian:pick'/);
   ok('Obsidian: search, read and write notes in your vault (and nowhere else), with Undo');
 
   // ---- Hermes Agent

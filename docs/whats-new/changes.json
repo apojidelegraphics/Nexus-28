@@ -1,5 +1,14 @@
 [
   {
+    "version": "4.9.3",
+    "date": "2026-12-18",
+    "title": "Switches for the newest features, ready for Apoji Admin 3.9.0",
+    "highlights": [
+      "The Apoji Team can now turn Always On, Obsidian, Hermes Agent, the knowledge base choice and Hindsight on or off from Apoji Admin, and pause the knowledge base for maintenance without stopping chats.",
+      "Lessons the Apoji Team approves from Teach Nexus, and the Nexus guide, are read by every agent."
+    ]
+  },
+  {
     "version": "4.9.2",
     "date": "2026-12-18",
     "title": "N28C and Test Run, really redesigned, and every Nexus web page under the stars",

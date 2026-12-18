@@ -137,10 +137,11 @@ const kbConvex = require('./src/kbclient').createKb({ cloud: { get session() { r
 // 4.9.0: the knowledge base can live in Apoji Cloud (Convex), your Obsidian vault or your Home Supabase, and Hindsight
 // can remember across chats on top of any of them (src/kbstores.js, src/hindsight.js)
 const kbStores = require('./src/kbstores');
-const hindsight = require('./src/hindsight').createHindsight({ getConfig: () => store.getSettings().kb?.hindsight || {}, getKey: () => store.getKey('secret:hindsight') || '', log: (...a) => log?.(...a) });
+const hindsight = require('./src/hindsight').createHindsight({ getConfig: () => { const c = store.getSettings().kb?.hindsight || {}; return flagOn('hindsight') && !kbOff() ? c : { ...c, on: false }; },   /* 4.9.3: Admin switches */ getKey: () => store.getKey('secret:hindsight') || '', log: (...a) => log?.(...a) });
 const kbObsidian = kbStores.createObsidianKb({ vault: () => store.getSettings().obsidian?.vault || '' });
 const kbHome = kbStores.createHomeKb({ hs: () => home?.homeSb?.() || null });
-const kbStore = () => ({ obsidian: kbObsidian, home: kbHome })[kbStores.backendOf(store.getSettings())] || null;
+const kbStore = () => flagOn('kb_choice') ? ({ obsidian: kbObsidian, home: kbHome })[kbStores.backendOf(store.getSettings())] || null : null;   // 4.9.3: Admin can switch the choice off (back to Apoji Cloud)
+const kbOff = () => maint.kbDown(cloud?.maintenance, { admin: cloud?.isAdmin?.() });   // 4.9.3 maintenance switch "knowledge"
 const kb = {
   ...kbConvex,
   backend: () => kbStores.backendOf(store.getSettings()),
@@ -153,6 +154,7 @@ const kb = {
   remove: id => kbStore()?.remove(id) ?? kbConvex.remove(id),
   // what agents read: the chosen store's matches + Hindsight's memories, side by side (each skipped if slow)
   prompt: async (text, o = {}) => {
+    if (kbOff()) return '';
     const st = kbStore(), ms = o.ms || 1200;
     const fromStore = st ? Promise.race([st.search(text, { limit: 4 }).then(r => kbBlock(r, st.id)).catch(() => ''), new Promise(res => setTimeout(() => res(''), ms))]) : kbConvex.prompt(text, o);
     const [a, b] = await Promise.all([fromStore, hindsight.prompt(text, { ms: ms + 300 })]);
@@ -1429,6 +1431,7 @@ async function runChatCore(args) {
     if (!route) return { ok: false, error: 'Sign in to your Nexus account to use ' + persona.name + ' on the Nexus key.', blocked: true, fatal: true };
   }
   // 4.8.5: Hermes Agent keeps one session per Nexus chat
+  if (route.provider === 'hermes' && !flagOn('hermes_agent')) return { ok: false, error: 'Hermes Agent is switched off for now. Pick another model for this agent in Settings → Agents.', blocked: true };   // 4.9.3 Admin switch
   if (route.provider === 'hermes') route = { ...route, extraHeaders: { ...(route.extraHeaders || {}), ...hermesMod.sessionHeaders(convId) } };
   // @Features: only ones this agent has, and not taken offline by feature maintenance.
   const featDown = new Set(cloud.featuresDown()); if (maint.webDown(cloud.maintenance, { admin: cloud.isAdmin() })) { featDown.add('seek'); featDown.add('cite'); }   // 3.7 web search switch
@@ -1484,7 +1487,7 @@ async function runChatCore(args) {
   // 4.8.5 Obsidian: your vault's notes (searching and reading for every agent; writing only for agents that can act)
   const lastText = typeof lastUser?.content === 'string' ? lastUser.content : (lastUser?.content || []).map?.(p => p.text || '').join(' ') || '';
   const vault = s.obsidian?.vault || '';
-  if (vault && !noTools && !prov.noTools && obsidian.wants(lastText))
+  if (vault && flagOn('obsidian') && !noTools && !prov.noTools && obsidian.wants(lastText))
     for (const n of obsidian.NAMES) if ((n !== 'obsidian_write' || persona.agentic) && !toolset.labels.includes(n)) { toolset.tools.push({ name: n, description: obsidian.DEFS[n].description, parameters: obsidian.DEFS[n].parameters }); toolset.labels.push(n); }
   // 4.8.5 Hermes Agent: agents that can act can hand it a job (when it's connected and this agent isn't Hermes itself)
   if (persona.agentic && !noTools && !prov.noTools && route.provider !== 'hermes' && store.getKey('hermes') && !toolset.labels.includes('ask_hermes')) { toolset.tools.push({ ...hermesMod.TOOL }); toolset.labels.push('ask_hermes'); }
@@ -1589,7 +1592,7 @@ async function runChatCore(args) {
   const confOn = s.answerConfidence !== false && !voiceMode && !noCount && !persona.apex && !lean;
   // 4.8.5 Always On: say yes to the "Allow?" card, write it down, and tell the chat what was allowed
   const aoUsed = [];
-  const askOrAuto = confirm && s.alwaysOn && alwaysOn ? async c => {
+  const askOrAuto = confirm && s.alwaysOn && alwaysOn && flagOn('always_on') ? async c => {
     if (!alwaysOn.allows(c, { apex: !!persona.apex })) return confirm(c);
     const e = alwaysOn.record({ ...c, persona: persona.id, convId: convId || '', source: interactive ? 'chat' : 'background', route: toolset.routes?.[c.tool] });
     aoUsed.push(e);
@@ -1613,7 +1616,7 @@ async function runChatCore(args) {
       messages, tools: toolset.tools, routes: toolset.routes,
       exec: async (name, a, { routes, signal }) => {
         // 4.8.5 Always On: link what it approved to how it can be undone
-        const ao = s.alwaysOn && alwaysOn ? alwaysOn.openFor(name) : null;
+        const ao = s.alwaysOn && alwaysOn && flagOn('always_on') ? alwaysOn.openFor(name) : null;
         const r = await execTool(name, a, { routes, signal });
         if (ao) {
           const rb = rollback?.tracked(name) ? rollback.entries({ since: ao.at }).find(x => x.tool === name) : null;
@@ -4587,8 +4590,10 @@ ipcMain.handle('hermes:importKey', async () => {
 });
 // 4.8.5 Knowledge Base
 const kbTry = fn => async (_e, a) => { try { return { ok: true, value: await fn(a || {}) }; } catch (e) { return { ok: false, error: e.message }; } };
+// 4.9.3: while the "knowledge" maintenance switch is on, reading and changing the knowledge base waits (settings still open)
+const kbGuard = fn => kbTry(async a => { const d = kbOff(); if (d) throw new Error(d.message || "The knowledge base is down for maintenance. It'll be back soon."); return fn(a); });
 ipcMain.handle('kb:status', kbTry(async () => { const [st, counts] = await Promise.all([kb.status().catch(e => ({ error: e.message })), kb.contributionCounts().catch(() => null)]); return { ...st, contributions: counts, signedIn: !!cloud?.session }; }));
-ipcMain.handle('kb:list', kbTry(o => kb.list(o)));
+ipcMain.handle('kb:list', kbGuard(o => kb.list(o)));
 // 4.9.0 where the knowledge base lives, and Hindsight
 ipcMain.handle('kb:where', kbTry(() => { const s = store.getSettings(), h = hindsight.config();
   return { backend: kb.backend(), vault: s.obsidian?.vault || '', home: !!home?.homeSb?.(), hindsight: { ...h, key: !!store.getKey('secret:hindsight') } }; }));
@@ -4600,18 +4605,18 @@ ipcMain.handle('kb:setHindsight', kbTry(o => { const cur = store.getSettings().k
   if (o.key !== undefined) store.setKey('secret:hindsight', String(o.key || '').trim());
   store.setSettings({ kb: { ...cur, hindsight: { on: next.on, url: next.url, bank: next.bank, retain: next.retain, recall: next.recall } } }); return next; }));
 ipcMain.handle('kb:hindsightCheck', kbTry(() => hindsight.check()));
-ipcMain.handle('kb:reflect', kbTry(o => hindsight.reflect(String(o.q || ''))));
+ipcMain.handle('kb:reflect', kbGuard(o => hindsight.reflect(String(o.q || ''))));
 // copy everything from one place to another (nothing is deleted from where it came from)
-ipcMain.handle('kb:copy', kbTry(async o => { const from = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.from], to = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.to];
+ipcMain.handle('kb:copy', kbGuard(async o => { const from = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.from], to = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.to];
   if (!from || !to || from === to) throw new Error('Pick two different places.');
   const [have, items] = await Promise.all([to.list({}).catch(() => []), from.list({})]); const seen = new Set(have.map(i => (i.title || '') + '|' + String(i.text || '').slice(0, 200)));
   let n = 0; for (const it of items) { if (seen.has((it.title || '') + '|' + String(it.text || '').slice(0, 200))) continue; await to.add({ kind: it.kind === 'file' ? 'note' : it.kind, title: it.title, text: it.full || it.text, url: it.url }); n++; }
   return { copied: n, skipped: items.length - n }; }));
-ipcMain.handle('kb:add', kbTry(async o => { const r = await kb.add(o); recordMetric('feature', {}); return r; }));
-ipcMain.handle('kb:update', kbTry(o => kb.update(o)));
-ipcMain.handle('kb:remove', kbTry(o => kb.remove(String(o.id || o))));
+ipcMain.handle('kb:add', kbGuard(async o => { const r = await kb.add(o); recordMetric('feature', {}); return r; }));
+ipcMain.handle('kb:update', kbGuard(o => kb.update(o)));
+ipcMain.handle('kb:remove', kbGuard(o => kb.remove(String(o.id || o))));
 ipcMain.handle('kb:contributions', kbTry(o => kb.contributions({ filter: String(o.filter || 'all'), limit: +o.limit || 200, offset: +o.offset || 0 })));
-ipcMain.handle('kb:teach', kbTry(o => kb.teach(o)));
+ipcMain.handle('kb:teach', kbGuard(o => kb.teach(o)));
 ipcMain.handle('safari:state', () => ({ on: store.getSettings().safariBridge !== false, listening: !!bridge?.state.listening, error: bridge?.state.error || '', paired: (store.getSettings().safariTokens || []).length, handled: bridge?.state.handled || 0, port: require('./src/bridge').PORT }));
 ipcMain.handle('safari:forget', () => { store.setSettings({ safariTokens: [] }); return { ok: true }; });
 ipcMain.handle('safari:set', async (_e, on) => { store.setSettings({ safariBridge: !!on }); if (on) await bridge?.start(); else await bridge?.stop(); return { ok: true, listening: !!bridge?.state.listening }; });
