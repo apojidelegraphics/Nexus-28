@@ -2,6 +2,7 @@
 <html lang="en" data-look="observatory" data-app="try">
 <head>
 <meta charset="utf-8">
+<meta name="nx-build" content="4.9.2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nexus '28 Test Run</title>
 <meta name="description" content="Try Nexus '28 in your browser: Flash, Lyte and Neodela with @features, web search, Spaces, memory, study decks and saved chats. Nothing to install.">
@@ -126,5 +127,9 @@
 <script src="x484.js"></script>
 <script src="kb485.js"></script>
 <script src="dahrk.js"></script>
+<script>/* 4.9.2: if GitHub Pages has a newer build than this page, load it once (phones kept old copies) */
+(function () { var me = (document.querySelector('meta[name="nx-build"]') || {}).content; if (!me || !window.fetch) return;
+  fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/name="nx-build" content="([^"]+)"/);
+    if (m && m[1] !== me && sessionStorage.getItem('nxReload') !== m[1]) { sessionStorage.setItem('nxReload', m[1]); location.reload(); } }).catch(function () {}); })();</script>
 </body>
 </html>

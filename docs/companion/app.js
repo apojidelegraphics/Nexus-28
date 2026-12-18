@@ -306,6 +306,16 @@ const CHIP = { search: ['search', 'Searched'], read: ['doc', 'Read'], weather: [
 const chipIc = n => window.NexusIcons?.icon(n) || '';
 const trailHtml = t => (t || []).length ? `<div class="trail">${t.map(x => { const [ic, def] = CHIP[x.k] || CHIP.connector, web = x.k === 'search' || x.k === 'read';
   return `<span class="tc ${x.ok === false ? 'fail' : 'ok'} k-${esc(x.k || 'connector')}" title="${esc([x.label, x.t, x.note].filter(Boolean).join(' · '))}">${chipIc(ic)}${web ? def : esc(x.label || def)}${x.t ? ` <b>${esc(x.k === 'search' ? '“' + x.t.slice(0, 50) + '”' : x.t.slice(0, 40))}</b>` : ''}${x.ok === false ? ` <em>${esc(x.note || 'failed')}</em>` : ''}</span>`; }).join('')}</div>` : '';
+// 4.9.2: the Observatory redesign (html[data-look="observatory"], the default; Classic HUD keeps the old screens)
+const obsLook = () => document.documentElement.dataset.look !== 'classic';
+const SV = (() => { const i = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return { plus: i('<path d="M12 5v14M5 12h14"/>'), mic: i('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+    compose: i('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'), clear: i('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'), back: i('<path d="M15 18l-6-6 6-6"/>') }; })();
+function greeting() {
+  const h = new Date().getHours(), part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const name = String(S.me?.nickname || S.me?.display_name || S.user?.user_metadata?.name || '').trim().split(/\s+/)[0];
+  return name ? `${part}, ${name}.` : `${part}.`;
+}
 function renderChat(force) {
   const v = $('v-chat');
   const { items, pending } = threadItems();
@@ -316,10 +326,15 @@ function renderChat(force) {
   S.chatSig = sig;
   const ms = S.status?.mission, mlive = ms && !['done', 'error'].includes(ms.status) && S.openChat?.id !== ms.convId;
   const missionCard = mlive ? `<button class="mlive" id="mlive"><b><i></i>⚑ ${esc(ms.title)}</b><small>Round ${ms.round} · ${esc(ms.activity || 'working')} · ${Math.max(0, Math.round((ms.budget - ms.elapsed) / 60000))} min left</small><div class="prog"><span style="width:${Math.round(Math.min(1, ms.elapsed / ms.budget) * 100)}%"></span></div></button>` : '';
-  const bar = missionCard + `<div class="thread-bar">${S.openChat ? `<button class="hbtn" id="leave">‹</button><b>${esc(S.openChat.title)}</b>` : '<b>Phone chat</b>'}
-<button class="hbtn" id="startBtn" title="Start a huddle, debate, mission…">＋</button>${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button class="hbtn ${talk.on ? 'on' : ''}" id="talkBtn" title="Talk mode">🎙</button>` : ''}<button class="hbtn" id="newchat">New</button>${S.openChat ? '' : '<button class="hbtn" id="clear">Clear</button>'}</div>`;
+  const talkOk = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  // 4.9.2 Observatory: icon buttons, no "Phone chat" title on the home screen, a greeting instead
+  const bar = missionCard + (obsLook() ? `<div class="thread-bar ${S.openChat ? 'open' : 'home'}">${S.openChat ? `<button class="hbtn ic" id="leave" aria-label="Back to Phone chat">${SV.back}</button><b>${esc(S.openChat.title)}</b>` : '<span class="tb-sp"></span>'}
+<button class="hbtn ic" id="startBtn" title="Start a huddle, debate, mission…" aria-label="Start a huddle, debate or mission">${SV.plus}</button>${talkOk ? `<button class="hbtn ic ${talk.on ? 'on' : ''}" id="talkBtn" title="Talk mode" aria-label="Talk mode">${SV.mic}</button>` : ''}<button class="hbtn ic" id="newchat" title="New chat" aria-label="New chat">${SV.compose}</button>${S.openChat ? '' : `<button class="hbtn ic" id="clear" title="Clear" aria-label="Clear this chat">${SV.clear}</button>`}</div>`
+    : `<div class="thread-bar">${S.openChat ? `<button class="hbtn" id="leave">‹</button><b>${esc(S.openChat.title)}</b>` : '<b>Phone chat</b>'}
+<button class="hbtn" id="startBtn" title="Start a huddle, debate, mission…">＋</button>${talkOk ? `<button class="hbtn ${talk.on ? 'on' : ''}" id="talkBtn" title="Talk mode">🎙</button>` : ''}<button class="hbtn" id="newchat">New</button>${S.openChat ? '' : '<button class="hbtn" id="clear">Clear</button>'}</div>`);
   if (!items.length && !pending.length && !loading) {
-    v.innerHTML = bar + `<div class="empty"><b>${S.openChat ? 'No messages yet' : 'Ask Nexus anything, from anywhere'}</b>${online() ? 'Your Mac answers with Nexus right now.' : 'Open Nexus on your Mac and connect N28C (Settings → Phone).'}
+    const homeTitle = S.openChat ? 'No messages yet' : obsLook() ? greeting() : 'Ask Nexus anything, from anywhere';
+    v.innerHTML = bar + `<div class="empty">${!S.openChat && obsLook() ? `<small class="greet-eye">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}</small>` : ''}<b>${esc(homeTitle)}</b>${online() ? 'Your Mac answers with Nexus right now.' : 'Open Nexus on your Mac and connect N28C (Settings → Phone).'}
       ${S.openChat ? '' : `<div class="suggest">${['What should I study tonight?', 'Quiz me on what I studied this week', 'Give me 3 ideas for a weekend project', 'Explain black holes simply'].map(q => `<button data-sugg="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>`;
   } else {
     v.innerHTML = bar + (loading ? '<div class="center">Loading the chat from your Mac…</div>' : '') + `<div class="msgs">${items.map((m, i) => {

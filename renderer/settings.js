@@ -2671,7 +2671,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         return;
       }
       if (id === 'frostOn') { await save({ frost: e.target.checked }); ctx.applyTheme(); return; }
-      if (e.target.name === 'nxLook') { await save({ look: e.target.value === 'classic' ? 'classic' : 'observatory' }); ctx.applyTheme(); return; }
+      if (e.target.name === 'nxLook') { await save({ look: e.target.value === 'classic' ? 'classic' : 'observatory' }); ctx.applyTheme(); await renderProfile(); return; }   // 4.9.2: redraw so the default theme's name and colors follow
     });
     $('tab-profile').addEventListener('change', async e => {
       if (e.target.id === 'pfBanFile' && e.target.files[0]) {   // 4.0.2: your own banner (GIFs stay animated, so they go up as they are)

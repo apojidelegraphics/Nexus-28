@@ -62,7 +62,10 @@
     ["cherry", "Cherry", "#ff5c8a", "#ffb3c7", "#17060c"]
   ];
   // 4.9.1: is the Observatory look on? (the page's <html data-look>; Observatory is the default)
-  const obsLook = () => { try { return typeof document === 'undefined' || document.documentElement?.dataset?.look !== 'classic'; } catch { return true; } };
+  // In the Mac app's main process there's no page, so main.js tells us the look (setLook)
+  let lookHook = null;
+  const obsLook = () => { try { if (lookHook) return lookHook() !== 'classic'; return typeof document === 'undefined' || document.documentElement?.dataset?.look !== 'classic'; } catch { return true; } };
+  const setLook = fn => { lookHook = typeof fn === 'function' ? fn : null; };
   const CATALOG = [...C.map(([id, name, price], i) => ({ id, kind: id.split(':')[0], key: id.split(':')[1], name, price: OWNER_ONLY.has(id) ? 0 : price, sort: i, ...(OWNER_ONLY.has(id) ? { owner: true } : {}), ...(BETA_ITEMS.has(id) ? { beta: true } : {}), ...(SEASON_OF[id] ? { months: SEASON_OF[id] } : {}), ...(EVENT_OF[id] ? { event: EVENT_OF[id] } : {}), ...(id.startsWith('wtheme:') && price === 0 ? { free: true } : {}) })),
     ...FREE_THEMES.map(([k, name], i) => k === 'green'
       // 4.9.1: the default theme is "Nexus Observatory" (gold) with the Observatory look and "Nexus Green" with Classic HUD
@@ -640,7 +643,7 @@
   const widgetCss = () => `#w { isolation: isolate; } body:not(.wt-plain) #w { padding: 16px 15px; }\n` + wframeCss(k => `body.wt-${k} .dw`);
   const WT_CSS = `.nxp-wtw { isolation: isolate; padding: 8px 6px; display: inline-block; } .nxp-wt { background: rgba(6, 16, 12, .92); border: 1px solid rgba(61, 255, 160, .22); color: #e7fff3; }\n` + wframeCss(k => `.nxp-wt-${k}`);
   const CSS = OLD_CSS + NEW_CSS + WT_CSS;
-  const api = { WF, wframeCss, widgetCss, SEASONS, season, inSeason, CATALOG, KINDS, APP_THEMES, FREE_THEMES, FONTS, COLORS, PRES, item, card, nameHtml, nameColor, avatarHtml, swatch, CSS, key, HEX, SAFE_IMG, OWNER_ONLY, BETA_ITEMS, PACKS, PACK_OFF, pack, packPrice, packStyle, packSwatch, cleanCustom, effectTile, SAFE_MINE, MINE, detailsHtml };
+  const api = { setLook, WF, wframeCss, widgetCss, SEASONS, season, inSeason, CATALOG, KINDS, APP_THEMES, FREE_THEMES, FONTS, COLORS, PRES, item, card, nameHtml, nameColor, avatarHtml, swatch, CSS, key, HEX, SAFE_IMG, OWNER_ONLY, BETA_ITEMS, PACKS, PACK_OFF, pack, packPrice, packStyle, packSwatch, cleanCustom, effectTile, SAFE_MINE, MINE, detailsHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') {
     window.NexusCosmetics = api;

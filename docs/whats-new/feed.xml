@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.9.2: N28C and Test Run, really redesigned, and every Nexus web page under the stars</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.2</link>
+    <guid isPermaLink="false">nexus28-4.9.2</guid>
+    <pubDate>Fri, 18 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;N28C has a new layout, not just new colors: a slim header, a big greeting instead of a &amp;quot;Phone chat&amp;quot; title, icon buttons, today's things as small pills, ideas as chips, lists as clean rows, a floating message box and a floating tab bar. &amp;quot;Answers from&amp;quot; moved to the bottom of the home screen.&lt;/li&gt;&lt;li&gt;Test Run is calmer: a quiet sidebar, a see-through top bar, a smaller orb over a big greeting, today's news as a slim strip, categories as tabs, soft idea cards and a floating message box.&lt;/li&gt;&lt;li&gt;N28C and Test Run load the newest version by themselves now. Phones were keeping an old copy, which is why the new fonts didn't show up there.&lt;/li&gt;&lt;li&gt;The default theme's name and colors follow the look you pick: Nexus Observatory (gold) or Nexus Green (Classic HUD), in the shop too.&lt;/li&gt;&lt;li&gt;Every Nexus web page has the Observatory look: the home page, What's New, Apoji News, the status page, the terms, the guide, the live demo, shared chats and the unsubscribe page.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.9.1: A new N28C and Test Run, a gold Nexus Observatory, and stars on every theme</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.1</link>
     <guid isPermaLink="false">nexus28-4.9.1</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.8.0</guid>
     <pubDate>Thu, 19 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;☕ Keep awake, rebuilt: pick Off, Awake, or Awake + screen on, keep it on for a set time, choose when to stop on battery, and see what's really keeping your computer awake (with a Reset button if something gets stuck).&lt;/li&gt;&lt;li&gt;🎙 Windows voice: a microphone test in Settings → Voice, clearer messages, and Groq Whisper (free key) for much more accurate dictation.&lt;/li&gt;&lt;li&gt;✨ Windows highlight orb: works without the low-level mouse hook that security software was blocking, and says why if it can't start.&lt;/li&gt;&lt;li&gt;🔎 N28C shows what an answer searched and read, like Test Run.&lt;/li&gt;&lt;li&gt;🐞 Bug reports can include screenshots (or a one-click screenshot of Nexus), and bugs and feature ideas are kept apart.&lt;/li&gt;&lt;li&gt;🧠 Beta testers now share their chats (personal details removed, never incognito) to help train Nexus models. Rate answers with 👍 / 👎 or write a better one, and delete what you shared any time in Settings → Beta.&lt;/li&gt;&lt;li&gt;🧪 Beta testers get a &amp;quot;Needs testing&amp;quot; checklist in Settings → Beta and in Test Run.&lt;/li&gt;&lt;li&gt;🔧 Fixes: settings search clears its suggestions, the Home page install steps, and a temporary password from the Apoji Team now asks you to pick your own.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.7.0: Web search that works, Mac and PC together, and five new beta features</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.7.0</link>
-    <guid isPermaLink="false">nexus28-3.7.0</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;🌐 Web search works again on Mac, PC and in Test Run: when one search engine says no, Nexus tries the next. Test Run now shows chips for what it searched and which pages it read.&lt;/li&gt;&lt;li&gt;🔁 Chat sync: turn it on in Settings → Account and the same chats show up on your Mac and your PC.&lt;/li&gt;&lt;li&gt;🔑 Move to another computer can now bring your API keys and connector passwords too, locked with a passcode you pick.&lt;/li&gt;&lt;li&gt;📱 N28C works with a Mac and a PC: it uses whichever one is on, or the one you pick (tap the status at the top).&lt;/li&gt;&lt;li&gt;🧪 In beta: Second Look (a second agent double-checks quick answers), Branch a chat, Incognito chats, smart clipboard chips in Quick Chat, and a key spend tracker. Rate them with one tap from the ⋯ menu → Beta feedback.&lt;/li&gt;&lt;li&gt;🧪 Test Run: the Apoji Team has no daily limits, and Incognito, Branch, Second Look and the key spend tracker are in its beta too.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

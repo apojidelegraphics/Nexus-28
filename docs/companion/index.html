@@ -2,6 +2,7 @@
 <html lang="en" data-look="observatory" data-app="n28c">
 <head>
 <meta charset="utf-8">
+<meta name="nx-build" content="4.9.2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <meta name="theme-color" content="#04100b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -341,5 +342,9 @@ li.done .pl-tick { background: var(--accent); border-color: var(--accent); }
 <script src="n444.js"></script>
 <script src="n48.js"></script>
 <script src="kb485.js"></script>
+<script>/* 4.9.2: if GitHub Pages has a newer build than this page, load it once (phones kept old copies) */
+(function () { var me = (document.querySelector('meta[name="nx-build"]') || {}).content; if (!me || !window.fetch) return;
+  fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var m = t.match(/name="nx-build" content="([^"]+)"/);
+    if (m && m[1] !== me && sessionStorage.getItem('nxReload') !== m[1]) { sessionStorage.setItem('nxReload', m[1]); location.reload(); } }).catch(function () {}); })();</script>
 </body>
 </html>

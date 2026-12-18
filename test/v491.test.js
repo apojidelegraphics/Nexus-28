@@ -25,7 +25,7 @@ ok('the default theme is "Nexus Observatory" with the Observatory look and "Nexu
 
 const pc = R('docs/companion/observatory.css');
 assert.match(pc, /--mono: "NX Inter"/, 'no monospace labels'); assert.match(pc, /--code: "NX Mono"/);
-assert.match(pc, /\[data-app="n28c"\] nav\.tabs \{[^}]*border-radius: 26px/); assert.match(pc, /\[data-app="n28c"\] header \.t b \{[^}]*white-space: nowrap/);
+assert.match(pc, /\[data-app="n28c"\] nav\.tabs \{[^}]*border-radius: 30px/); assert.match(pc, /\[data-app="n28c"\] header \.t b \{[^}]*white-space: nowrap/);
 assert.match(pc, /\[data-app="try"\] \.agent-pick \{ flex: 1 1 auto; min-width: 0; overflow-x: auto/);
 assert.match(pc, /body::before \{ background: var\(--starfield-bright\)/);
 assert.match(R('docs/try/index.html'), /<div class="brand"><b>Nexus '28<\/b>/);

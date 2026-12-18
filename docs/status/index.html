@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="observatory">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nexus '28 Status</title>
 <meta name="description" content="Is Nexus '28 working? Live status of accounts, AI agents, the Mac and PC app, N28C and Shared Spaces.">
-<meta name="theme-color" content="#04100b">
+<meta name="theme-color" content="#070a11">
 <link rel="icon" href="../companion/icon-192.png">
 <!-- Public status page (v2.5). Reads one public function, public_status(), with the publishable key: no sign-in,
      no account data. Admins post incidents from Apoji Admin → Status page; maintenance switches show up by themselves. -->
@@ -61,11 +61,12 @@
   .inc:target, .past:target { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 560px) { .bars { gap: 1px; padding: 14px 12px 6px; } .bars i { min-width: 0; } .barsfoot { padding: 0 12px 12px; } .hero { padding: 18px; } .hero h1 { font-size: 20px; } .up { grid-template-columns: 1fr; } .up time { grid-column: 1; } .comp { padding: 12px 14px; } }
 </style>
+<link rel="stylesheet" href="../assets/observatory-site.css">
 </head>
 <body>
 <div class="glow"></div>
 <div class="wrap">
-  <header><img src="../companion/icon-192.png" alt=""><div><b>NEXUS '28</b><small>System status</small></div><span class="sp"></span><a href="../">nexus home ↗</a></header>
+  <header><img src="../companion/icon-192.png" alt=""><div><b>Nexus '28</b><small>System status</small></div><span class="sp"></span><a href="../">nexus home ↗</a></header>
   <div class="hero s-unknown" id="hero"><span class="dot"></span><div><h1>Checking…</h1><p>Asking the Nexus servers how they're doing.</p></div></div>
   <div id="active"></div>
   <h2>Components</h2>

@@ -1,6 +1,6 @@
 // N28C service worker: shows notifications your Mac sends (Web Push) and keeps the app shell for quick starts.
 // Your Mac sends the pushes itself, encrypted for this phone only; nothing is read here except the message to show.
-const SHELL = 'n28c-shell-v4.9.1';
+const SHELL = 'n28c-shell-v4.9.2';
 const FILES = ['./', './index.html', './orb.js', './widgets.js', './widgets.css', './mindtree.js', './mindmap-lib.js', './mapview.js', './icons.js', './app.js', './n43.js', './n444.js', './n48.js', './kb485.js', './cosmetics.js', './classroom.js', './reportcard.js', './achlist.js', './observatory.css', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png'];
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';   // v2.4: kept so N28C opens offline
 
@@ -13,7 +13,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method === 'GET' && e.request.url === LIB) { e.respondWith(caches.match(LIB).then(r => r || fetch(e.request).then(x => { const c = x.clone(); caches.open(SHELL).then(k => k.put(LIB, c)); return x; }))); return; }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); } return r; })
+  // 4.9.2: always ask GitHub Pages if the file changed (the phone's own HTTP cache kept old pages for a while)
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./'))));
 });
 

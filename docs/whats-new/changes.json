@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.9.2",
+    "date": "2026-12-18",
+    "title": "N28C and Test Run, really redesigned, and every Nexus web page under the stars",
+    "highlights": [
+      "N28C has a new layout, not just new colors: a slim header, a big greeting instead of a \"Phone chat\" title, icon buttons, today's things as small pills, ideas as chips, lists as clean rows, a floating message box and a floating tab bar. \"Answers from\" moved to the bottom of the home screen.",
+      "Test Run is calmer: a quiet sidebar, a see-through top bar, a smaller orb over a big greeting, today's news as a slim strip, categories as tabs, soft idea cards and a floating message box.",
+      "N28C and Test Run load the newest version by themselves now. Phones were keeping an old copy, which is why the new fonts didn't show up there.",
+      "The default theme's name and colors follow the look you pick: Nexus Observatory (gold) or Nexus Green (Classic HUD), in the shop too.",
+      "Every Nexus web page has the Observatory look: the home page, What's New, Apoji News, the status page, the terms, the guide, the live demo, shared chats and the unsubscribe page."
+    ]
+  },
+  {
     "version": "4.9.1",
     "date": "2026-12-18",
     "title": "A new N28C and Test Run, a gold Nexus Observatory, and stars on every theme",

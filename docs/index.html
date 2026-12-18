@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="observatory">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#04100b">
+<meta name="theme-color" content="#070a11">
 <title>Nexus '28 — your AI crew on your Mac or PC</title>
 <meta name="description" content="Nexus '28 is an AI that lives on your Mac or Windows PC: a crew of agents you @mention, voice and screen help, missions that work in the background, flashcards, and N28C on your phone.">
 <meta property="og:title" content="Nexus '28 — your AI crew on your Mac or PC">
@@ -66,11 +66,12 @@
 .os-tabs button { background: none; border: 0; color: var(--muted, #9aa); padding: 8px 14px; border-radius: 9px; font: inherit; cursor: pointer; }
 .os-tabs button.on { background: rgba(61,255,160,.12); color: var(--text, #fff); }
 </style>
+<link rel="stylesheet" href="assets/observatory-site.css">
 </head>
 <body>
 <div class="bgglow"></div>
 <nav>
-  <a class="brand" href="#"><img src="companion/icon-192.png" alt="">NEXUS '28</a>
+  <a class="brand" href="#"><img src="companion/icon-192.png" alt="">Nexus '28</a>
   <div class="links"><a href="#features">Features</a><a href="#phone">N28C</a><a href="#study">Study</a><a href="#faq">FAQ</a><a href="guide/">Guide</a><a href="https://apojidelegraphics.github.io/aArgon3/">Pricing</a><a href="try/">In a browser: Test Run</a><a href="news/">News</a><a href="terms/">Terms</a><a href="status/">Status</a><a class="keep btn primary small" href="#download">Download</a></div>
 </nav>
 
@@ -202,7 +203,7 @@
 
 <script>
   // The orb from the app, cycling through the agents' colors.
-  const orb = window.NexusOrb.create(document.getElementById('heroOrb'), { color: '#3dffa0' });
+  const orb = window.NexusOrb.create(document.getElementById('heroOrb'), { color: '#f0cf8a' });
   const colors = ['#3dffa0', '#ffd36b', '#b18cff', '#5ce1ff'];
   let i = 0;
   setInterval(() => { orb.setColor(colors[++i % colors.length]); orb.pulse(.5); }, 3200);

@@ -1128,6 +1128,7 @@ async function newsCheck() {
 // ---------------- App + settings
 let cirkts = null, social = null;   // 4.0
 const cosmetics = require('./renderer/cosmetics');
+cosmetics.setLook(() => store.getSettings().look === 'classic' ? 'classic' : 'observatory');   // 4.9.2: "Nexus Observatory" or "Nexus Green" in the shop
 // v3.2: Overlord is for everyone (Axiom has his own Crucible, which is never sold for points); Hologram is new
 const ORB_SKINS = { aurora: 0, reactor: 100, nebula: 250, pulse: 500, tide: 600, prism: 750, ember: 900, pixel: 1000, vortex: 1250, crystal: 1400, eclipse: 1500, circuit: 1750, overlord: 2000, quasar: 2250, solar: 2500, glyph: 2750, hologram: 3000,
   halo: 150, sonar: 400, gyro: 800, globe: 1100, neural: 1600, arc: 2000, storm: 2400, singularity: 3500 };   // 4.8.0 "Jarvis" skins
