@@ -1,0 +1,137 @@
+/* 4.9.0 Observatory: the Orrery look for Nexus '28. Same layout and features, a new skin: deep space,
+   gold highlights, Instrument Serif headings, Inter text, glass cards. On by default; Settings → Shop → Themes →
+   Look switches back to the classic HUD (html[data-look="classic"]). Color themes still recolor it. */
+@font-face { font-family: "NX Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Serif"; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "NX Mono"; font-weight: 500; font-display: swap; src: url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
+
+html[data-look="observatory"] {
+  --sans: "NX Inter", -apple-system, "Segoe UI Variable Text", system-ui, sans-serif;
+  --mono: "NX Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: "NX Serif", "Iowan Old Style", Georgia, serif;
+  --gold: #f3d9a4; --brass: #d9b26f; --sky: #8fb8ff; --line: rgba(120, 140, 190, .16); --line2: rgba(120, 140, 190, .26);
+  --stars: radial-gradient(1px 1px at 12% 18%, rgba(255,245,225,.55), transparent 60%), radial-gradient(1px 1px at 33% 72%, rgba(255,245,225,.4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 58% 28%, rgba(255,245,225,.6), transparent 60%), radial-gradient(1px 1px at 78% 64%, rgba(255,245,225,.45), transparent 60%),
+    radial-gradient(1px 1px at 88% 12%, rgba(255,245,225,.5), transparent 60%), radial-gradient(1px 1px at 46% 90%, rgba(255,245,225,.35), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 48%, rgba(255,245,225,.4), transparent 60%), radial-gradient(1px 1px at 66% 46%, rgba(255,245,225,.3), transparent 60%);
+}
+/* The default theme becomes Observatory's own colors: navy space, Nexus green, gold. Other themes keep their colors. */
+html[data-look="observatory"][data-theme="green"] {
+  --accent: #5fe0a6; --accent-rgb: 95, 224, 166; --accent-2: #f3d9a4;
+  --bg: rgba(7, 10, 17, var(--glass, .94)); --panel: rgba(16, 21, 34, .72);
+  --text: #eeebe3; --muted: #8b92a8; --danger: #e2715f;
+}
+
+/* ---------- type ---------- */
+html[data-look="observatory"] body { font: 13.5px/1.55 var(--sans); letter-spacing: 0; }
+html[data-look="observatory"] code, html[data-look="observatory"] pre, html[data-look="observatory"] kbd { font-family: var(--mono); }
+html[data-look="observatory"] kbd { border-radius: 6px; border-color: var(--line2); color: var(--gold); }
+
+/* ---------- the window ---------- */
+html[data-look="observatory"] .shell {
+  background: var(--stars), radial-gradient(ellipse at 85% -10%, rgba(243, 217, 164, .10), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(var(--accent-rgb), .09), transparent 55%), var(--bg);
+  border: 1px solid var(--line2); border-radius: 18px; box-shadow: 0 0 0 1px rgba(0,0,0,.45);
+}
+html[data-look="observatory"] .corner { display: none; }
+html[data-look="observatory"] .topbar { border-bottom-color: var(--line); padding: 12px 16px 10px 20px; }
+html[data-look="observatory"] .brand { letter-spacing: 0; gap: 10px; }
+html[data-look="observatory"] .brand-name { font: 400 22px/1 var(--serif); letter-spacing: 0; text-transform: none; color: var(--text); }
+html[data-look="observatory"] .brand-name b { color: var(--gold); font-weight: 400; font-style: italic; }
+html[data-look="observatory"] .hex { filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), .55)); }
+html[data-look="observatory"] .status { font: 500 10.5px var(--sans); letter-spacing: .14em; }
+html[data-look="observatory"] .icon-btn { border-radius: 10px; }
+html[data-look="observatory"] .icon-btn:hover:not(:disabled) { color: var(--gold); border-color: var(--line2); background: rgba(255,255,255,.04); }
+
+/* agent picker and its menu */
+html[data-look="observatory"] .agent-btn { border-radius: 99px; border-color: var(--line2); background: rgba(10, 14, 22, .55); font-family: var(--sans); letter-spacing: .06em; }
+html[data-look="observatory"] .agent-btn:hover { border-color: rgba(243, 217, 164, .45); }
+html[data-look="observatory"] .agent-menu, html[data-look="observatory"] .chat-menu, html[data-look="observatory"] .act-menu, html[data-look="observatory"] .regen-menu, html[data-look="observatory"] .mt-menu {
+  background: rgba(12, 16, 26, .97); border: 1px solid var(--line2); border-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.5); backdrop-filter: blur(16px); }
+html[data-look="observatory"] .am-item { border-radius: 10px; }
+html[data-look="observatory"] .am-item .am-name { font: 500 13px var(--sans); letter-spacing: 0; }
+html[data-look="observatory"] .am-item:hover, html[data-look="observatory"] .am-item.sel { background: rgba(255,255,255,.05); box-shadow: inset 2px 0 0 var(--gold); }
+html[data-look="observatory"] .cm-head { font: 500 10px var(--sans); letter-spacing: .16em; }
+html[data-look="observatory"] .tier-badge { font-family: var(--sans); border-radius: 99px; letter-spacing: .1em; }
+
+/* ---------- sidebar ---------- */
+html[data-look="observatory"] .side { border-right-color: var(--line); background: rgba(7, 10, 17, .35); }
+html[data-look="observatory"] .orb-label { font: 500 10px var(--sans); letter-spacing: .26em; color: var(--gold); }
+html[data-look="observatory"] .new-chat { border: 0; border-radius: 12px; padding: 10px; color: #1a1408; font: 600 12.5px var(--sans); letter-spacing: .06em;
+  background: linear-gradient(180deg, var(--gold), var(--brass)); box-shadow: 0 6px 18px rgba(217, 178, 111, .18); }
+html[data-look="observatory"] .new-chat:hover { filter: brightness(1.06); }
+html[data-look="observatory"] .new-chat svg { color: #1a1408; }
+html[data-look="observatory"] .hist-title, html[data-look="observatory"] .hist-group { font: 500 9.5px var(--sans); letter-spacing: .12em; }
+html[data-look="observatory"] .hist-title button { font: 500 9.5px var(--sans); letter-spacing: .06em; }
+html[data-look="observatory"] .hist-search { border-radius: 10px !important; border-color: var(--line2) !important; background: rgba(7, 10, 17, .6) !important; }
+html[data-look="observatory"] .history > * { border-radius: 10px; }
+html[data-look="observatory"] .account { border-radius: 12px; border-color: var(--line); background: rgba(16, 21, 34, .5); }
+html[data-look="observatory"] .sp-chip { border-radius: 99px; font-family: var(--sans); }
+
+/* ---------- feed ---------- */
+html[data-look="observatory"] .empty-title { font: 400 38px/1.05 var(--serif); letter-spacing: 0; color: var(--text); margin-bottom: 10px; }
+html[data-look="observatory"] .empty-title em, html[data-look="observatory"] .empty-title i { color: var(--gold); }
+html[data-look="observatory"] .empty { color: var(--muted); }
+html[data-look="observatory"] #starters > *, html[data-look="observatory"] .starters > * { border-radius: 14px; border-color: var(--line); background: rgba(16, 21, 34, .6); }
+html[data-look="observatory"] #starters > *:hover, html[data-look="observatory"] .starters > *:hover { border-color: rgba(243, 217, 164, .4); background: rgba(22, 28, 44, .75); }
+html[data-look="observatory"] .msg .who { font: 600 10px var(--sans); letter-spacing: .16em; }
+html[data-look="observatory"] .msg .body { font: 14.5px/1.65 var(--sans); border-radius: 18px; border: 1px solid var(--line); background: rgba(16, 21, 34, .7); }
+html[data-look="observatory"] .msg.ai .body { border-left: 1px solid var(--line); border-top-left-radius: 6px; box-shadow: inset 2px 0 0 var(--agent, var(--accent)); }
+html[data-look="observatory"] .msg.user .body { border-radius: 18px 18px 6px 18px; background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .3); }
+html[data-look="observatory"] .msg .body h1, html[data-look="observatory"] .msg .body h2, html[data-look="observatory"] .msg .body h3 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+html[data-look="observatory"] .msg .body h1 { font-size: 28px; } html[data-look="observatory"] .msg .body h2 { font-size: 24px; } html[data-look="observatory"] .msg .body h3 { font-size: 20px; }
+html[data-look="observatory"] .msg .body strong, html[data-look="observatory"] .msg .body b { color: var(--gold); font-weight: 600; }
+html[data-look="observatory"] .msg .body code { color: var(--accent); background: rgba(255,255,255,.05); border-radius: 6px; padding: 1px 5px; }
+html[data-look="observatory"] .msg .body pre { border-radius: 12px; border: 1px solid var(--line); background: rgba(5, 7, 12, .75); }
+html[data-look="observatory"] .msg .body pre code { background: none; padding: 0; color: #dcd8cd; }
+html[data-look="observatory"] .msg .body a { color: var(--gold); }
+html[data-look="observatory"] .widget, html[data-look="observatory"] .card2, html[data-look="observatory"] .cite-card, html[data-look="observatory"] .ref-card, html[data-look="observatory"] .sum-card, html[data-look="observatory"] .grid-card {
+  border-radius: 14px; border-color: var(--line); background: rgba(16, 21, 34, .6); }
+
+/* banners, toasts */
+html[data-look="observatory"] .banner { font-family: var(--sans); border-radius: 14px; border-color: var(--line2); background: rgba(12, 16, 26, .96); }
+html[data-look="observatory"] .banner.warn { border-color: rgba(243, 217, 164, .5); background: rgba(32, 26, 14, .96); }
+html[data-look="observatory"] .toast { font-family: var(--sans); border-radius: 14px; border-color: var(--line2); background: rgba(12, 16, 26, .97); }
+
+/* ---------- composer ---------- */
+html[data-look="observatory"] .composer { border-top-color: var(--line); background: linear-gradient(0deg, rgba(5, 7, 12, .5), transparent); }
+html[data-look="observatory"] .toggle-chip { border-radius: 99px; border-color: var(--line2); font: 500 10.5px var(--sans); letter-spacing: .08em; background: rgba(10, 14, 22, .5); }
+html[data-look="observatory"] .toggle-chip.on { border-color: rgba(var(--accent-rgb), .55); background: rgba(var(--accent-rgb), .09); }
+html[data-look="observatory"] .composer-hint { font-family: var(--sans); }
+html[data-look="observatory"] .input-row { border-radius: 20px; border-color: var(--line2); background: rgba(12, 16, 26, .75); padding: 9px 9px 9px 16px; }
+html[data-look="observatory"] .input-row:focus-within { border-color: rgba(243, 217, 164, .5); box-shadow: 0 0 0 4px rgba(243, 217, 164, .06), 0 10px 30px rgba(0,0,0,.25); }
+html[data-look="observatory"] .input-row textarea, html[data-look="observatory"] #input { font: 14.5px/1.5 var(--sans); }
+html[data-look="observatory"] .send-btn { border: 0; border-radius: 12px; color: #1a1408; background: linear-gradient(180deg, var(--gold), var(--brass)); font: 600 12px var(--sans); letter-spacing: .08em; padding: 8px 16px; }
+html[data-look="observatory"] .send-btn:hover { background: linear-gradient(180deg, #fff1cc, var(--gold)); }
+html[data-look="observatory"] .send-btn.stop { color: var(--danger); background: rgba(226, 113, 95, .12); border: 1px solid rgba(226, 113, 95, .5); }
+html[data-look="observatory"] .mention-item { border-radius: 10px; font-family: var(--sans); }
+
+/* ---------- settings ---------- */
+html[data-look="observatory"] .settings { background: var(--stars), radial-gradient(ellipse at 90% 0%, rgba(243, 217, 164, .08), transparent 50%), var(--bg); }
+html[data-look="observatory"] .settings-head { font: 400 24px var(--serif); letter-spacing: .01em; text-transform: none; color: var(--text); }
+html[data-look="observatory"] .settings > .tabs { border-right-color: var(--line); }
+html[data-look="observatory"] .tabs button { font: 500 13px var(--sans); letter-spacing: 0; border-radius: 10px; }
+html[data-look="observatory"] .settings > .tabs button.active { color: var(--text); background: linear-gradient(90deg, rgba(217, 178, 111, .18), transparent); box-shadow: inset 2px 0 0 var(--gold); border-color: transparent; }
+html[data-look="observatory"] .card { border-radius: 16px; border-color: var(--line); background: rgba(16, 21, 34, .62); padding: 14px 16px; }
+html[data-look="observatory"] .card-head b { font: 600 14px var(--sans); }
+html[data-look="observatory"] .badge { font-family: var(--sans); border-radius: 99px; }
+html[data-look="observatory"] .ghost-btn { border-radius: 10px; border-color: var(--line2); color: var(--text); font: 500 12px var(--sans); letter-spacing: .02em; padding: 7px 12px; }
+html[data-look="observatory"] .ghost-btn:hover { border-color: rgba(243, 217, 164, .5); background: rgba(243, 217, 164, .07); color: var(--gold); }
+html[data-look="observatory"] .ghost-btn.primary { border: 0; color: #1a1408; background: linear-gradient(180deg, var(--gold), var(--brass)); }
+html[data-look="observatory"] .link-btn { color: var(--gold); font-family: var(--sans); }
+html[data-look="observatory"] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), html[data-look="observatory"] select, html[data-look="observatory"] textarea {
+  font-family: var(--sans); border-radius: 10px; border-color: var(--line2); }
+html[data-look="observatory"] .modal-box { border-radius: 18px; border-color: var(--line2); background: rgba(12, 16, 26, .98); }
+html[data-look="observatory"] .modal-head { font: 400 22px var(--serif); }
+html[data-look="observatory"] .note, html[data-look="observatory"] .dim { font-family: var(--sans); }
+
+/* Quick Chat, Command Center, Tasks and the other windows use the same tokens */
+html[data-look="observatory"] .qc, html[data-look="observatory"] .qc-shell, html[data-look="observatory"] .tasks-shell, html[data-look="observatory"] .cmd-shell {
+  background: var(--stars), var(--bg); border-color: var(--line2); }
+html[data-look="observatory"] .kb-opt { border-color: var(--line); background: rgba(16, 21, 34, .5); }
+html[data-look="observatory"] .kb-opt.on { border-color: rgba(243, 217, 164, .55); background: linear-gradient(180deg, rgba(243, 217, 164, .08), rgba(16, 21, 34, .5)); }
+html[data-look="observatory"] .hs-answer { border-color: var(--line2); font-family: var(--sans); }

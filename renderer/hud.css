@@ -35,6 +35,7 @@ kbd { border: 1px solid rgba(var(--accent-rgb), .35); border-radius: 4px; paddin
 .brand { display: flex; align-items: center; gap: 10px; letter-spacing: .18em; font-size: 12px; }
 .hex { width: 20px; height: 20px; color: var(--accent); filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), .7)); }
 .brand-name b { color: var(--accent); font-weight: 600; }
+html:not([data-look="observatory"]) .brand-name { text-transform: uppercase; }   /* 4.9.0: the markup says "Nexus"; the classic HUD keeps capitals */
 .sep { color: var(--muted); }
 .persona-chip { color: var(--accent); text-shadow: 0 0 10px rgba(var(--accent-rgb), .6); }
 .top-right { display: flex; align-items: center; gap: 6px; }
@@ -145,6 +146,7 @@ textarea::placeholder { color: var(--muted); }
 .settings { position: absolute; inset: 0; z-index: 10; background: var(--bg); backdrop-filter: blur(14px); display: flex; flex-direction: column; animation: rise .2s ease-out; }
 .settings[hidden] { display: none; }
 .settings-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 8px 22px; letter-spacing: .25em; font-size: 11px; color: var(--accent); -webkit-app-region: drag; }
+html:not([data-look="observatory"]) .settings-head span { text-transform: uppercase; }   /* 4.9.0 */
 .tabs { display: flex; gap: 4px; padding: 0 18px; border-bottom: 1px solid rgba(var(--accent-rgb), .14); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-size: 12px; padding: 8px 10px; cursor: pointer; letter-spacing: .07em; }
 .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
@@ -1685,3 +1687,13 @@ html.win .settings-head { -webkit-app-region: no-drag; cursor: grab; }   /* 4.8.
 a.ghost-btn { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; line-height: 1.2; }
 a.ghost-btn:hover, a.ghost-btn:focus-visible { text-decoration: none; }
 .nw-top .nw-x { display: inline-grid; place-items: center; }
+
+/* 4.9.0 Knowledge: where it's kept + Hindsight */
+.kb-where { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.kb-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(var(--accent-rgb), .18); background: rgba(var(--accent-rgb), .03); cursor: pointer; }
+.kb-opt.on { border-color: rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .09); }
+.kb-opt.dim { opacity: .55; cursor: default; }
+.kb-opt input { margin-top: 3px; } .kb-opt .kb-ic { font-size: 18px; line-height: 1.2; }
+.kb-opt b { display: block; font-size: 12.5px; } .kb-opt small { display: block; color: var(--muted); font-size: 11px; line-height: 1.4; margin-top: 2px; }
+.hs-answer { margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(var(--accent-rgb), .2); color: var(--text); line-height: 1.5; }
+@media (max-width: 900px) { .kb-where { grid-template-columns: 1fr; } }

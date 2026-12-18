@@ -28,8 +28,12 @@ function phoneTheme(settings = {}) {
   const [name, accent, accent2, bg, text, muted] = c
     ? [c.name, c.accent, HEX.test(c.accent2 || '') ? c.accent2 : c.accent, c.bg, HEX.test(c.text || '') ? c.text : '#e8f0ff', mix(HEX.test(c.text || '') ? c.text : '#e8f0ff', c.bg, .45)]
     : THEMES[id] || THEMES.green;
-  return { id: c ? id : THEMES[id] ? id : 'green', name: String(name).slice(0, 24), accent, accent2, bg, text, muted, rgb: rgb(accent).join(','),
-    panel: mix(bg, accent, .07), panel2: mix(bg, accent, .12), onAccent: mix(bg, '#000000', .3), skin: settings.orbSkin || 'aurora' };
+  const tid = c ? id : THEMES[id] ? id : 'green', look = settings.look === 'classic' ? 'classic' : 'observatory';
+  // 4.9.0: with the Observatory look, the default green theme becomes Observatory's own colors on the phone too
+  if (look === 'observatory' && tid === 'green') return { id: tid, name: 'Observatory', accent: '#5fe0a6', accent2: '#f3d9a4', bg: '#070a11', text: '#eeebe3', muted: '#8b92a8',
+    rgb: '95,224,166', panel: '#101522', panel2: '#161c2c', onAccent: '#06140d', skin: settings.orbSkin || 'aurora', look };
+  return { id: tid, name: String(name).slice(0, 24), accent, accent2, bg, text, muted, rgb: rgb(accent).join(','),
+    panel: mix(bg, accent, .07), panel2: mix(bg, accent, .12), onAccent: mix(bg, '#000000', .3), skin: settings.orbSkin || 'aurora', look };
 }
 
 const clip = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };

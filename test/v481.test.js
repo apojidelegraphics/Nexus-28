@@ -40,7 +40,7 @@ const main = R('main.js'), js = R('renderer/command.js'), css = R('renderer/comm
   const n48 = R('docs/companion/n48.js'), app = R('docs/companion/app.js'); new vm.Script(n48);
   assert.match(app, /const online = \(\) => S\.direct\.ok \|\| Date\.now\(\) - S\.lastSeen < 300e3;/); assert.match(app, /const devFresh = d => Date\.now\(\) - d\.seen < 300e3;/);
   assert.match(n48, /function isOn\(\)/); for (const t of ['SYSTEM', 'NEXT UP', 'THIS WEEK', 'STREAK', 'AGENT TASKS', 'MISSION', 'NOW PLAYING', 'TRANSCRIPT']) assert.ok(n48.includes(`<h5>${t}`), t);
-  assert.match(main, /cc: \{ \.\.\.\(cmdLiveFor\(\)/); assert.match(main, /function cmdLiveFor\(\)/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
+  assert.match(main, /cc: \{ \.\.\.\(cmdLiveFor\(\)/); assert.match(main, /function cmdLiveFor\(\)/); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.[89]\.\d/);
   ok('N28C command center: system, weather, next up, goals, streak, tasks, mission, music, chat; "online" matches the header, 5-minute grace');
 
   // ---------- stability

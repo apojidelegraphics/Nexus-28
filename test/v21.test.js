@@ -126,7 +126,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
   // ---------- Phone + desktop UI wiring
   const app = read('docs/companion/app.js'), ph = read('docs/companion/index.html');
-  assert.ok(ph.includes("<b>NEXUS '28</b>") && !ph.includes('<b>N28C</b>'), "header says Nexus '28 again");
+  assert.ok(/<b>nexus '28<\/b>/i.test(ph) && !ph.includes('<b>N28C</b>'), "header says Nexus '28 again");
   for (const s of ['scan_deck', 'mlive', 'openLive', 'realtime']) assert.ok(app.includes(s), s);
   assert.ok(/'n28c-shell-v\d+\.\d+\.\d+'/.test(read('docs/companion/sw.js')) && read('docs/companion/sw.js').includes('silent'));
   const html = read('renderer/index.html');

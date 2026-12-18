@@ -73,6 +73,7 @@ const DEFAULTS = {
   missionTemplates: [],
   beta: { optOut: [], preview: '', prerelease: true }, // beta channel: early features you turned off, admin preview, beta updates
   orbSkin: 'aurora',             // unlocked with points (Settings → Stats)
+  look: 'observatory',           // 4.9.0: 'observatory' (the Orrery look) or 'classic' (the green HUD from before)
   orbStyle: 'detailed',          // 4.8.0: 'detailed' (rings, ticks, particles) or 'classic' (the simple orb from before)
   signatureOrbs: false,          // 4.8.0: each agent wears its own orb (Solis → Solar, Flash → Storm …)
   command: { style: 'solid', display: 'primary', boot: true, bootVoice: true, sounds: true, volume: 40, ambient: true, ambientMin: 3, scan: true, layout: [] },   // 4.8.0 Command Center

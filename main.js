@@ -133,7 +133,39 @@ ipcMain.handle('home:restart', () => { app.relaunch(); app.exit(0); });
 let cloud = null, statSync = null;
 // 3.8: training data for Nexus models (beta testers agree to share; src/training.js). Uses `cloud` once it exists.
 // 4.8.5 Knowledge Base (your info in Convex + everything you contributed to training)
-const kb = require('./src/kbclient').createKb({ cloud: { get session() { return cloud?.session; }, ensureFresh: () => cloud?.ensureFresh?.(), forceRefresh: () => cloud?.forceRefresh?.(), rest: (...a) => cloud.rest(...a) } });
+const kbConvex = require('./src/kbclient').createKb({ cloud: { get session() { return cloud?.session; }, ensureFresh: () => cloud?.ensureFresh?.(), forceRefresh: () => cloud?.forceRefresh?.(), rest: (...a) => cloud.rest(...a) } });
+// 4.9.0: the knowledge base can live in Apoji Cloud (Convex), your Obsidian vault or your Home Supabase, and Hindsight
+// can remember across chats on top of any of them (src/kbstores.js, src/hindsight.js)
+const kbStores = require('./src/kbstores');
+const hindsight = require('./src/hindsight').createHindsight({ getConfig: () => store.getSettings().kb?.hindsight || {}, getKey: () => store.getKey('secret:hindsight') || '', log: (...a) => log?.(...a) });
+const kbObsidian = kbStores.createObsidianKb({ vault: () => store.getSettings().obsidian?.vault || '' });
+const kbHome = kbStores.createHomeKb({ hs: () => home?.homeSb?.() || null });
+const kbStore = () => ({ obsidian: kbObsidian, home: kbHome })[kbStores.backendOf(store.getSettings())] || null;
+const kb = {
+  ...kbConvex,
+  backend: () => kbStores.backendOf(store.getSettings()),
+  status: async () => { const st = kbStore(); const v = st ? await st.status() : { ...(await kbConvex.status()), backend: 'convex' }; return { ...v, hindsight: hindsight.config().on }; },
+  list: o => kbStore()?.list(o) ?? kbConvex.list(o),
+  add: async o => { const st = kbStore(), r = st ? await st.add(o) : await kbConvex.add(o);
+    hindsight.retain(`${o.title ? o.title + ': ' : ''}${o.text}${o.url ? ' (' + o.url + ')' : ''}`, { context: `knowledge base ${o.kind || 'note'}`, tags: ['knowledge', o.kind || 'note'] }).catch(() => {});
+    return r; },
+  update: o => kbStore()?.update(o) ?? kbConvex.update(o),
+  remove: id => kbStore()?.remove(id) ?? kbConvex.remove(id),
+  // what agents read: the chosen store's matches + Hindsight's memories, side by side (each skipped if slow)
+  prompt: async (text, o = {}) => {
+    const st = kbStore(), ms = o.ms || 1200;
+    const fromStore = st ? Promise.race([st.search(text, { limit: 4 }).then(r => kbBlock(r, st.id)).catch(() => ''), new Promise(res => setTimeout(() => res(''), ms))]) : kbConvex.prompt(text, o);
+    const [a, b] = await Promise.all([fromStore, hindsight.prompt(text, { ms: ms + 300 })]);
+    return a + b;
+  }
+};
+function kbBlock(r, where) {
+  const about = (r?.about || []).slice(0, 6), hits = (r?.hits || []).slice(0, 4);
+  if (!about.length && !hits.length) return '';
+  return `\n\n[FROM THE USER'S KNOWLEDGE BASE (${where === 'obsidian' ? 'their Obsidian vault' : 'their Home Supabase'}) — things they saved about themselves and their work. Use them when they help; don't recite them.]`
+    + (about.length ? '\nAbout them: ' + about.map(x => String(x.text).replace(/\s+/g, ' ').slice(0, 300)).join(' · ') : '')
+    + (hits.length ? '\n' + hits.map(x => `• ${x.title ? x.title + ': ' : ''}${String(x.text).replace(/\s+/g, ' ').slice(0, 500)}${x.url ? ` (${x.url})` : ''}`).join('\n') : '');
+}
 const training = require('./src/training').createTraining({ cloud: { get session() { return cloud?.session; }, rpc: (...a) => cloud.rpc(...a), write: (...a) => cloud.write(...a) }, log: (...a) => log(...a) });
 let attachments = null, screenAware = null, routines = null, metrics = null, missions = null, mac = null, clipHist = null, watcher = null, study = null, triggers = null, citeStore = null, relay = null, companion = null, push = null, shared = null, direct = null;
 let screenLocked = false;
@@ -1154,6 +1186,8 @@ function applySettings(patch) {
   if (patch.glass !== undefined) { patch = { ...patch, glass: Math.max(0, Math.min(85, Math.round(+patch.glass || 0))) }; setTimeout(applyGlass, 0); }   // 4.0.4 see-through (4.0.6: up to 85%)
   if (patch.glassOn !== undefined || patch.frost !== undefined) { patch = { ...patch, ...(patch.glassOn !== undefined ? { glassOn: !!patch.glassOn } : {}), ...(patch.frost !== undefined ? { frost: !!patch.frost } : {}) }; setTimeout(applyGlass, 0); }
   if (patch.command !== undefined) { patch = { ...patch, command: require('./src/command').clean(patch.command) }; setTimeout(() => companion?.mark('status'), 0); }   // 4.8.0 (4.8.2: the phone's panels follow)
+  if (patch.kb !== undefined) { const { kb: _k, ...rest } = patch; patch = rest; }   // 4.9.0: only changed through kb:setBackend / kb:setHindsight
+  if (patch.look !== undefined) patch = { ...patch, look: patch.look === 'classic' ? 'classic' : 'observatory' };   // 4.9.0 Observatory look
   if (patch.orbStyle !== undefined) patch = { ...patch, orbStyle: patch.orbStyle === 'classic' ? 'classic' : 'detailed' };
   if (patch.orbSkin !== undefined && !orbSkinOk(patch.orbSkin)) { const { orbSkin, ...rest } = patch; patch = rest; }
   if (patch.theme !== undefined && !shopThemeOk(patch.theme)) { const { theme, ...rest } = patch; patch = rest; }   // 4.0 app themes from the shop
@@ -1177,7 +1211,7 @@ function applySettings(patch) {
   if (patch.clipboard?.history === false) clipHist?.clear();
   if (patch.beta !== undefined) { broadcast('flags:changed', flagState()); broadcast('personas:changed', publicPersonas()); }
   if (patch.customFeatures !== undefined) { features.setCustom(settings.customFeatures); broadcast('features:changed', { catalog: features.publicCatalog(), personas: publicPersonas() }); }
-  if (patch.theme !== undefined || patch.customThemes !== undefined || patch.orbSkin !== undefined) { companion?.mark('status'); setTimeout(syncThemeToProfile, 500); } // phone + admin portal follow the desktop theme
+  if (patch.theme !== undefined || patch.customThemes !== undefined || patch.orbSkin !== undefined || patch.look !== undefined) { companion?.mark('status'); setTimeout(syncThemeToProfile, 500); } // phone + admin portal follow the desktop theme
   broadcast('settings:changed', settings);
   return { settings, hotkeys: hotkeyStatus() };
 }
@@ -1712,6 +1746,11 @@ ipcMain.handle('chat:send', async (e, { requestId, personaId, messages, voice: v
       return { ...r, queued: true, error: `You're offline, so this is queued. Nexus sends it by itself as soon as you're back online (no model on this ${WIN ? 'PC' : 'Mac'} can answer offline; Settings → Providers can set one up).` };
     }
     secondLook(r, messages, convId);
+    // 4.9.0 Hindsight remembers the turn (off by default; never incognito, Axiom or Shared Spaces)
+    if (r?.ok && !r.aborted && hindsight.config().on) {
+      const lq = [...messages].reverse().find(m => m.role === 'user'), hp = allPersonas().find(x => x.id === (r.persona || personaId)) || {};
+      hindsight.afterTurn({ user: typeof lq?.content === 'string' ? lq.content : (lq?.content || []).map(x => x.text || '').join(' '), answer: r.text, persona: hp.name || personaId, incognito: !!(convId && convos.get(convId)?.incognito), apex: !!hp.apex });
+    }
     // 3.8: one training example per answer (only with consent; never incognito or Axiom), with a ref for 👍 / 👎
     if (r?.ok && !r.aborted && training.state().on) {
       const lastQ = [...messages].reverse().find(m => m.role === 'user'), q = typeof lastQ?.content === 'string' ? lastQ.content : (lastQ?.content || []).map(p => p.text || '').join(' ');
@@ -4549,6 +4588,24 @@ ipcMain.handle('hermes:importKey', async () => {
 const kbTry = fn => async (_e, a) => { try { return { ok: true, value: await fn(a || {}) }; } catch (e) { return { ok: false, error: e.message }; } };
 ipcMain.handle('kb:status', kbTry(async () => { const [st, counts] = await Promise.all([kb.status().catch(e => ({ error: e.message })), kb.contributionCounts().catch(() => null)]); return { ...st, contributions: counts, signedIn: !!cloud?.session }; }));
 ipcMain.handle('kb:list', kbTry(o => kb.list(o)));
+// 4.9.0 where the knowledge base lives, and Hindsight
+ipcMain.handle('kb:where', kbTry(() => { const s = store.getSettings(), h = hindsight.config();
+  return { backend: kb.backend(), vault: s.obsidian?.vault || '', home: !!home?.homeSb?.(), hindsight: { ...h, key: !!store.getKey('secret:hindsight') } }; }));
+ipcMain.handle('kb:setBackend', kbTry(o => { const b = kbStores.BACKENDS.includes(o.backend) ? o.backend : 'convex';
+  if (b === 'obsidian' && !store.getSettings().obsidian?.vault) throw new Error('Pick your Obsidian vault first (Settings → Connectors → Obsidian).');
+  if (b === 'home' && !home?.homeSb?.()) throw new Error('Set up Home Supabase first (Settings → Home → Home Supabase).');
+  store.setSettings({ kb: { ...(store.getSettings().kb || {}), backend: b } }); return { backend: b }; }));
+ipcMain.handle('kb:setHindsight', kbTry(o => { const cur = store.getSettings().kb || {}, next = require('./src/hindsight').config({ ...(cur.hindsight || {}), ...o });
+  if (o.key !== undefined) store.setKey('secret:hindsight', String(o.key || '').trim());
+  store.setSettings({ kb: { ...cur, hindsight: { on: next.on, url: next.url, bank: next.bank, retain: next.retain, recall: next.recall } } }); return next; }));
+ipcMain.handle('kb:hindsightCheck', kbTry(() => hindsight.check()));
+ipcMain.handle('kb:reflect', kbTry(o => hindsight.reflect(String(o.q || ''))));
+// copy everything from one place to another (nothing is deleted from where it came from)
+ipcMain.handle('kb:copy', kbTry(async o => { const from = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.from], to = { convex: kbConvex, obsidian: kbObsidian, home: kbHome }[o.to];
+  if (!from || !to || from === to) throw new Error('Pick two different places.');
+  const [have, items] = await Promise.all([to.list({}).catch(() => []), from.list({})]); const seen = new Set(have.map(i => (i.title || '') + '|' + String(i.text || '').slice(0, 200)));
+  let n = 0; for (const it of items) { if (seen.has((it.title || '') + '|' + String(it.text || '').slice(0, 200))) continue; await to.add({ kind: it.kind === 'file' ? 'note' : it.kind, title: it.title, text: it.full || it.text, url: it.url }); n++; }
+  return { copied: n, skipped: items.length - n }; }));
 ipcMain.handle('kb:add', kbTry(async o => { const r = await kb.add(o); recordMetric('feature', {}); return r; }));
 ipcMain.handle('kb:update', kbTry(o => kb.update(o)));
 ipcMain.handle('kb:remove', kbTry(o => kb.remove(String(o.id || o))));
@@ -4937,8 +4994,8 @@ app.whenReady().then(() => {
   // v3.4: real display brightness where the screen allows it (checked once on start), the dark layer elsewhere
   try { const B = require('./src/brightness'); brightness = B.createBrightness({ bin: B.helperPath({ app, dir: __dirname }), stateFile: path.join(app.getPath('userData'), 'brightness-saved.json'), winInternal: () => require('electron').screen.getAllDisplays().filter(d => d.internal).map(d => d.id), log }); brightness.check().catch(() => {}); } catch (e) { log('brightness', e.message); }
   try { const { BrowserWindow: BW, screen: scr, powerMonitor: pm } = require('electron'); dimmer = require('./src/dimmer').createDimmer({ BrowserWindow: BW, screen: scr, powerMonitor: pm, getCfg: awakeCfg, isAwake: () => !!awake?.state().on, brightness }); } catch (e) { log('dimmer', e.message); }
-  // v3.1: Apoji Delegraphics branding in Nexus '28 → About
-  try { app.setAboutPanelOptions({ applicationName: "Nexus '28", applicationVersion: app.getVersion(), copyright: `© ${new Date().getFullYear()} Apoji Delegraphics. All rights reserved.`, credits: "Nexus '28, N28C and Apoji Admin are made by Apoji Delegraphics.", website: 'https://apojidelegraphics.github.io/Nexus-28/' }); } catch {}
+  // v3.1: Apoji Delegraphics branding (4.9.0: Apoji Group naming: apps by Apoji Delegraphics, models by Apoji Minds, backend Apoji Cloud) in Nexus '28 → About
+  try { app.setAboutPanelOptions({ applicationName: "Nexus '28", applicationVersion: app.getVersion(), copyright: `© ${new Date().getFullYear()} Apoji Delegraphics, an Apoji Group company. All rights reserved.`, credits: "Nexus '28, N28C, Test Run and Apoji Admin are made by Apoji Delegraphics. The Nexus models are by Apoji Minds. Accounts and sync run on Apoji Cloud. Apoji Delegraphics, Apoji Minds and Apoji Cloud are part of Apoji Group.", website: 'https://apojidelegraphics.github.io/Nexus-28/' }); } catch {}
   if (process.platform === 'darwin') app.dock.hide();
   adoptLoginPath();
   convos = new Conversations(store.dir());

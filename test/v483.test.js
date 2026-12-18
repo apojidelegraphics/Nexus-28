@@ -58,7 +58,7 @@ const main = R('main.js');
   ok('N28C Command Center: tap the orb to talk, swipe up to open the chat on the computer, fresh numbers every 15 s, two to a row, music icons');
 
   assert.match(R('renderer/command.css'), /body\.ambient \.cc-center \{ justify-content: center; \}/);
-  assert.ok(require('./_version').atLeast('4.8.3')); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.8\.\d/);
+  assert.ok(require('./_version').atLeast('4.8.3')); assert.match(R('docs/companion/sw.js'), /n28c-shell-v4\.[89]\.\d/);
   ok('ambient orb centered; version 4.8.3');
   console.log(`v4.8.3: ${n} checks passed`);
 })().catch(e => { console.error(e); process.exit(1); });

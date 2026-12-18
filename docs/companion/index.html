@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="observatory" data-app="n28c">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -13,6 +13,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="widgets.css">
+<link rel="stylesheet" href="observatory.css">
 <!-- N28C — Nexus '28 on your phone. Everything goes through your own Nexus account:
      • your Mac shares agents, chats, flashcards, stats and its theme in public.companion_sync (only you can read it)
      • questions and actions go to your Mac through public.relay_messages; your Mac answers while Nexus is open
@@ -291,7 +292,7 @@ li.done .pl-tick { background: var(--accent); border-color: var(--accent); }
 <body>
 <header>
   <canvas id="hOrb" width="68" height="68"></canvas>
-  <div class="t"><b>NEXUS '28</b><small id="sub">Companion</small></div>
+  <div class="t"><b>Nexus '28</b><small id="sub">Companion</small></div>
   <span class="mac" id="mac"><i></i><span id="macTxt">Mac offline</span></span>
 </header>
 <div id="notices"></div>

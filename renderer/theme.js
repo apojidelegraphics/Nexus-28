@@ -29,6 +29,8 @@
     if (custom) { root.dataset.theme = 'custom'; Object.entries(vars(custom)).forEach(([k, v]) => root.style.setProperty(k, v)); }
     else root.dataset.theme = BUILTIN.some(([b]) => b === id) ? id : 'green';
     a11y(settings?.a11y || {}, root);
+    // 4.9.0: the Observatory look (renderer/observatory.css) is the default; 'classic' keeps the green HUD from before
+    root.dataset.look = settings?.look === 'classic' ? 'classic' : 'observatory';
     // 4.0.4: how see-through the window is (Settings → General → See-through): 0 = solid, up to 75%
     // 4.0.6: an on/off switch (glassOn), up to 85%, and Frosted (the system blurs what's behind; see main.js applyGlass)
     const on = settings?.glassOn === undefined ? (+settings?.glass || 0) > 0 : !!settings.glassOn;

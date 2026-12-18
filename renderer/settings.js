@@ -1572,17 +1572,35 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     const CONTRIB = { all: 'All', good: '👍 Good', bad: '👎 Bad', corrected: '✏️ Corrected', unrated: 'Not rated', lessons: '📚 Became lessons' };
     async function renderKnowledge() {
       const acct = ctx.cloud?.account || {};
-      if (!acct.signedIn) { $('tab-knowledge').innerHTML = '<div class="card"><div class="card-head"><b>📚 Knowledge Base</b></div><div class="note">Sign in (Settings → Profile) to keep a knowledge base that every agent can use, on this computer, N28C and Test Run, and to see everything you\'ve contributed.</div></div>'; return; }
-      $('tab-knowledge').innerHTML = `
+      const where = (await api.kb.where())?.value || { backend: 'convex', hindsight: {} }, hs = where.hindsight || {};
+      const own = where.backend !== 'convex';
+      // 4.9.0: where it's kept (Apoji Cloud, Obsidian or Home Supabase) and Hindsight
+      const whereCard = `<div class="card" id="kbWhere"><div class="card-head"><b>🗄️ Where your knowledge base is kept</b><span class="badge">${{ convex: 'APOJI CLOUD', obsidian: 'OBSIDIAN', home: 'HOME SUPABASE' }[where.backend]}</span></div>
+          <div class="kb-where">${[['convex', '☁️', 'Apoji Cloud', 'The default. Syncs to N28C and Test Run. Needs your Apoji account.', true],
+            ['obsidian', '🪨', 'Your Obsidian vault', where.vault ? `Each item is a note in "Nexus Knowledge" in ${esc(where.vault.split(/[\\/]/).pop())}, and agents also read your best-matching notes.` : 'Pick a vault in Settings → Connectors → Obsidian first.', !!where.vault],
+            ['home', '🏠', 'Your Home Supabase', where.home ? 'Kept in your own supabase.com project, next to your synced chats.' : 'Set it up in Settings → Home → Home Supabase first.', where.home]]
+            .map(([id, ic, name, note, ok]) => `<label class="kb-opt ${where.backend === id ? 'on' : ''} ${ok ? '' : 'dim'}"><input type="radio" name="kbBackend" value="${id}" ${where.backend === id ? 'checked' : ''} ${ok ? '' : 'disabled'}><span class="kb-ic">${ic}</span><span><b>${name}</b><small>${note}</small></span></label>`).join('')}</div>
+          <div class="row"><span class="note" style="flex:1">Switching doesn't move anything. To bring your items along:</span><select id="kbCopyFrom" style="width:auto;flex:none"><option value="convex">Apoji Cloud</option><option value="obsidian">Obsidian</option><option value="home">Home Supabase</option></select><span class="dim">→ here</span><button class="ghost-btn" id="kbCopy">Copy</button></div><span class="note" id="kbWhereNote"></span></div>
+        <div class="card" id="kbHindsight"><div class="card-head"><b>🔮 Hindsight memory</b><span class="badge ${hs.on ? 'ok' : ''}">${hs.on ? 'ON' : 'OFF'}</span></div>
+          <div class="note">Hindsight (by Vectorize, open source) remembers across chats: after each answer it keeps the facts from what you said, and before an agent answers it brings back the ones that matter. It works next to any of the places above. Never in incognito chats, Shared Spaces or with Axiom.</div>
+          <label class="check"><input type="checkbox" id="hsOn" ${hs.on ? 'checked' : ''}> Use Hindsight</label>
+          <div class="row"><input id="hsUrl" value="${esc(hs.url || 'http://localhost:8888')}" placeholder="http://localhost:8888" style="flex:1"><input id="hsBank" value="${esc(hs.bank || 'nexus')}" placeholder="Memory bank" style="width:140px"></div>
+          <div class="row"><input id="hsKey" type="password" placeholder="${hs.key ? 'API key saved (paste to replace)' : 'API key (only for Hindsight Cloud)'}" style="flex:1"><button class="ghost-btn" id="hsSave">Save</button><button class="ghost-btn" id="hsCheck">Test</button></div>
+          <div class="row"><label class="check"><input type="checkbox" id="hsRetain" ${hs.retain !== false ? 'checked' : ''}> Remember chats</label><label class="check"><input type="checkbox" id="hsRecall" ${hs.recall !== false ? 'checked' : ''}> Use memories in answers</label></div>
+          <span class="note">On this computer: <code>docker run -p 8888:8888 -p 9999:9999 ghcr.io/vectorize-io/hindsight</code> (it needs a model key of its own, see hindsight.vectorize.io). Or use Hindsight Cloud: https://api.hindsight.vectorize.io and its API key.</span>
+          <div class="row"><input id="hsAsk" placeholder="What has Nexus learned about…" style="flex:1" ${hs.on ? '' : 'disabled'}><button class="ghost-btn" id="hsReflect" ${hs.on ? '' : 'disabled'}>Ask</button></div>
+          <div class="note" id="hsNote"></div></div>`;
+      if (!acct.signedIn && !own) { $('tab-knowledge').innerHTML = whereCard + '<div class="card"><div class="card-head"><b>📚 Knowledge Base</b></div><div class="note">Sign in (Settings → Profile) to keep your knowledge base in Apoji Cloud, so every agent can use it on this computer, N28C and Test Run, and to see everything you\'ve contributed. Or keep it in your Obsidian vault or Home Supabase above: no account needed.</div></div>'; return; }
+      $('tab-knowledge').innerHTML = whereCard + `
         <div class="card" id="kbCard"><div class="card-head"><b>📚 Your knowledge base</b><span class="badge" id="kbBadge">…</span></div>
-          <div class="note">Things about you and your work that every agent should know: who you are, facts, notes and links. Agents read the parts that match what you ask. Only you can read it, and it syncs to N28C and Test Run.</div>
+          <div class="note">Things about you and your work that every agent should know: who you are, facts, notes and links. Agents read the parts that match what you ask. Only you can read it${own ? '. It stays on this computer\'s ' + (where.backend === 'obsidian' ? 'Obsidian vault' : 'Home Supabase') + ', so N28C and Test Run don\'t see it' : ', and it syncs to N28C and Test Run'}.</div>
           <div class="kb-add">
             <div class="row"><select id="kbKind">${Object.entries(KB_KINDS).filter(([k]) => k !== 'file').map(([k, [i, l]]) => `<option value="${k}">${i} ${l}</option>`).join('')}</select><input id="kbTitle" maxlength="140" placeholder="Title (optional)" style="flex:1"></div>
             <textarea id="kbText" rows="3" maxlength="20000" placeholder="e.g. I'm a junior at Stanly High, I'm in AP Chemistry, and I like answers with examples."></textarea>
             <div class="row"><input id="kbUrl" placeholder="https://… (for links)" hidden style="flex:1"><span class="note" id="kbNote" style="flex:1"></span><button class="ghost-btn primary" id="kbAdd">Add</button></div></div>
           <div class="row kb-filter" id="kbKinds">${['all', ...Object.keys(KB_KINDS)].map(k => `<button class="chip ${kbState.kind === k ? 'on' : ''}" data-kbkind="${k}">${k === 'all' ? 'All' : KB_KINDS[k].join(' ')}</button>`).join('')}</div>
           <div id="kbList" class="kb-list note">Loading…</div></div>
-        <div class="card" id="contribCard"><div class="card-head"><b>🧠 Everything you've contributed</b><span class="badge" id="ctBadge">…</span></div>
+        ${acct.signedIn ? '' : '<!--'}<div class="card" id="contribCard"><div class="card-head"><b>🧠 Everything you've contributed</b><span class="badge" id="ctBadge">…</span></div>
           <div class="note">Every chat example you shared for training, whatever its rating: the 👍 ones, the 👎 ones, the ones you corrected, the ones nobody rated yet, and the ones the Apoji Team turned into lessons.</div>
           <div class="row kb-filter" id="ctFilters">${Object.entries(CONTRIB).map(([k, l]) => `<button class="chip ${kbState.filter === k ? 'on' : ''}" data-ctf="${k}">${l} <small data-ctn="${k}"></small></button>`).join('')}</div>
           <div id="ctList" class="kb-list note">Loading…</div></div>
@@ -1590,11 +1608,11 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
           <div class="note">Tell Nexus a fact it should know, or correct something it got wrong. The Apoji Team reviews it; good ones become lessons for everyone. Personal details are removed first.</div>
           <div class="row"><select id="tnKind"><option value="fact">A fact</option><option value="correction">A correction</option></select><input id="tnUrl" placeholder="Source link (optional)" style="flex:1"></div>
           <textarea id="tnText" rows="2" maxlength="4000" placeholder="e.g. Nexus '28 Solis can make pictures with LuminaRender."></textarea>
-          <div class="row"><span class="note" id="tnNote" style="flex:1"></span><button class="ghost-btn primary" id="tnSend">Send</button></div></div>`;
-      kbLoad(); ctLoad();
+          <div class="row"><span class="note" id="tnNote" style="flex:1"></span><button class="ghost-btn primary" id="tnSend">Send</button></div></div>${acct.signedIn ? '' : '-->'}`;
+      kbLoad(); if (acct.signedIn) ctLoad();
       api.kb.status().then(r => {
         const v = r?.value || {}, c = v.contributions;
-        if ($('kbBadge')) $('kbBadge').textContent = v.error ? 'NOT CONNECTED' : `${v.items ?? 0} ITEM${v.items === 1 ? '' : 'S'}`;
+        if ($('kbBadge')) $('kbBadge').textContent = v.error ? 'NOT CONNECTED' : v.where ? `${v.items ?? 0} ITEM${v.items === 1 ? '' : 'S'} · ${String(v.where).toUpperCase()}` : `${v.items ?? 0} ITEM${v.items === 1 ? '' : 'S'}`;
         if (v.error && $('kbList')) $('kbList').innerHTML = `<span class="err">Couldn't reach your knowledge base: ${esc(v.error)}</span>`;
         if (c) { for (const [k, n] of Object.entries(c)) { const el = document.querySelector(`[data-ctn="${k}"]`); if (el && n != null) el.textContent = n; } if ($('ctBadge')) $('ctBadge').textContent = `${c.all ?? 0} SHARED · ${c.lessons ?? 0} LESSONS`; }
       });
@@ -1623,13 +1641,36 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
     $('tab-knowledge')?.addEventListener('change', async e => {
       const t = e.target;
       if (t.id === 'kbKind') $('kbUrl').hidden = t.value !== 'link';
+      if (t.name === 'kbBackend') { const r = await api.kb.setBackend({ backend: t.value }); if (!r.ok) { alert(r.error); } return renderKnowledge(); }
+      if (t.id === 'hsOn' || t.id === 'hsRetain' || t.id === 'hsRecall') { const r = await api.kb.setHindsight({ on: $('hsOn').checked, retain: $('hsRetain').checked, recall: $('hsRecall').checked }); if (!r.ok) alert(r.error); if (t.id === 'hsOn') return renderKnowledge(); }
       if (t.dataset.kbuse) { const r = await api.kb.update({ id: t.dataset.kbuse, useInChats: t.checked }); if (!r.ok) { t.checked = !t.checked; alert(r.error); } }
     });
     $('tab-knowledge')?.addEventListener('click', async e => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.dataset.kbkind) { kbState.kind = t.dataset.kbkind; document.querySelectorAll('[data-kbkind]').forEach(b => b.classList.toggle('on', b === t)); return kbLoad(); }
       if (t.dataset.ctf) { kbState.filter = t.dataset.ctf; document.querySelectorAll('[data-ctf]').forEach(b => b.classList.toggle('on', b === t)); return ctLoad(); }
-      if (t.dataset.kbdel) { if (!confirm('Delete this from your knowledge base?')) return; const r = await api.kb.remove(t.dataset.kbdel); if (!r.ok) return alert(r.error); return kbLoad(); }
+      if (t.id === 'hsSave' || t.id === 'hsCheck') {
+        const k = $('hsKey').value.trim(), r = await api.kb.setHindsight({ url: $('hsUrl').value.trim(), bank: $('hsBank').value.trim(), ...(k ? { key: k } : {}) });
+        if (!r.ok) { $('hsNote').textContent = r.error; $('hsNote').className = 'note err'; return; }
+        $('hsKey').value = ''; $('hsUrl').value = r.value.url; $('hsBank').value = r.value.bank;
+        if (t.id === 'hsSave') { $('hsNote').textContent = '✓ Saved.'; $('hsNote').className = 'note ok'; return; }
+        $('hsNote').textContent = 'Testing…'; $('hsNote').className = 'note';
+        const c = (await api.kb.hindsightCheck())?.value || {};
+        $('hsNote').textContent = c.ok ? `✓ Hindsight is answering at ${c.url} (bank "${c.bank}").` : (c.error || 'No answer.'); $('hsNote').className = 'note ' + (c.ok ? 'ok' : 'err'); return;
+      }
+      if (t.id === 'hsReflect') {
+        const q = $('hsAsk').value.trim() || 'What do you know about me?'; t.disabled = true; $('hsNote').textContent = 'Thinking it over…'; $('hsNote').className = 'note';
+        const r = await api.kb.reflect({ q }); t.disabled = false;
+        $('hsNote').innerHTML = r.ok ? `<div class="hs-answer">${esc(r.value.text || 'Nothing yet.').replace(/\n/g, '<br>')}</div>` : `<span class="err">${esc(r.error)}</span>`; return;
+      }
+      if (t.id === 'kbCopy') {
+        const from = $('kbCopyFrom').value, to = document.querySelector('input[name="kbBackend"]:checked')?.value || 'convex';
+        if (from === to) { $('kbWhereNote').textContent = 'Pick a different place to copy from.'; return; }
+        t.disabled = true; $('kbWhereNote').textContent = 'Copying…'; const r = await api.kb.copy({ from, to }); t.disabled = false;
+        $('kbWhereNote').textContent = r.ok ? `✓ Copied ${r.value.copied} item${r.value.copied === 1 ? '' : 's'}${r.value.skipped ? ` (${r.value.skipped} were already here)` : ''}. Nothing was removed from where they came from.` : r.error;
+        $('kbWhereNote').className = 'note ' + (r.ok ? 'ok' : 'err'); if (r.ok) kbLoad(); return;
+      }
+      if (t.dataset.kbdel) { if (!confirm(document.querySelector('input[name="kbBackend"]:checked')?.value === 'obsidian' ? 'Move this note to your vault\'s trash?' : 'Delete this from your knowledge base?')) return; const r = await api.kb.remove(t.dataset.kbdel); if (!r.ok) return alert(r.error); return kbLoad(); }
       if (t.id === 'kbAdd') {
         const text = $('kbText').value.trim(); if (!text) return;
         t.disabled = true; const r = await api.kb.add({ kind: $('kbKind').value, title: $('kbTitle').value.trim(), text, url: $('kbUrl').value.trim() }); t.disabled = false;
@@ -2191,7 +2232,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         $('scBadge').className = 'badge ' + (ok ? 'ok' : '');
         $('scPerm').hidden = ok;
       });
-      $('versionLine').textContent = `Nexus '28 v${boot.version} · keys encrypted with ${window.nexusPlatform?.win ? 'Windows' : 'macOS Keychain'} · © ${new Date().getFullYear()} Apoji Delegraphics. All rights reserved.`;
+      $('versionLine').textContent = `Nexus '28 v${boot.version} · keys encrypted with ${window.nexusPlatform?.win ? 'Windows' : 'macOS Keychain'} · © ${new Date().getFullYear()} Apoji Delegraphics, an Apoji Group company. All rights reserved.`;
       if ($('brandVer')) $('brandVer').textContent = 'v' + boot.version;
       renderUpdate();
     }
@@ -2571,7 +2612,10 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
               <label class="check"><input type="checkbox" id="sigOrbs" ${ctx.settings.signatureOrbs ? 'checked' : ''}> Signature orbs: each agent wears its own (Solis → Solar, Neodela → Nebula, Flash → Storm, Lyte → Halo, Paragon → Arc Reactor)</label>
               <span class="note">Signature orbs are free. Axiom always wears Crucible. Turn this off to use the skin you pick below.</span></div>` : ''}   <!-- 4.8.2: moved here from Settings → General -->
           ${shopKind === 'theme' ? (() => { const amt = Math.max(0, Math.min(85, +ctx.settings.glass || 0)), on = glassOnOf(ctx.settings), frost = !!ctx.settings.frost;
-            return `<div class="pf-custom glass-box" id="glassBox"><b>See-through window</b>
+            return `<div class="pf-custom look-box" id="lookBox"><b>Look</b>
+              <div class="row"><label class="check"><input type="radio" name="nxLook" value="observatory" ${ctx.settings.look !== 'classic' ? 'checked' : ''}> Observatory</label><label class="check"><input type="radio" name="nxLook" value="classic" ${ctx.settings.look === 'classic' ? 'checked' : ''}> Classic HUD</label></div>
+              <span class="note">Observatory is the starry, gold-and-serif look that matches Orrery. Classic HUD is the green grid from before. Both work with every color theme.</span></div>
+            <div class="pf-custom glass-box" id="glassBox"><b>See-through window</b>
               <label class="check"><input type="checkbox" id="glassOn" ${on ? 'checked' : ''}> See what's behind the Nexus window</label>
               <div class="glass-row ${on ? '' : 'off'}"><span class="dim">Solid</span><input type="range" id="glassRange" min="0" max="85" step="1" value="${amt}" ${on ? '' : 'disabled'} style="--v:${amt / 85 * 100}%"><span class="dim">Clear</span><b id="glassVal">${amt}%</b></div>
               <label class="check ${on ? '' : 'dim'}"><input type="checkbox" id="frostOn" ${frost ? 'checked' : ''} ${on ? '' : 'disabled'}> Frosted: blur what's behind it</label>
@@ -2587,7 +2631,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         </div>
         <div class="card">
           <div class="card-head"><b>Apoji account</b><span class="badge ${signed ? 'ok' : ''}">${signed ? 'SIGNED IN' : 'SIGNED OUT'}</span></div>
-          <div class="note">One account for every Apoji app. Your picture, frames and name style show up in N28C, Test Run, Apoji Admin and aARgon3. In another app, sign in with the same account, or link it with a code.</div>
+          <div class="note">One Apoji Cloud account for every Apoji app. Your picture, frames and name style show up in N28C, Test Run, Apoji Admin and aARgon3. In another app, sign in with the same account, or link it with a code.</div>
           <div class="row"><button class="ghost-btn" id="pfLink" ${signed ? '' : 'disabled'}>Make a link code</button><code id="pfCode" class="pf-code"></code><span class="note" id="pfLinkNote"></span></div>
         </div>`;
       if (shopKind === 'theme' && window._teOpen && $('teSlot') && $('themeEditorCard')) $('teSlot').appendChild($('themeEditorCard'));
@@ -2627,6 +2671,7 @@ window.nxCopy = window.nxCopy || (t => Promise.resolve(window.nexus?.copyText ? 
         return;
       }
       if (id === 'frostOn') { await save({ frost: e.target.checked }); ctx.applyTheme(); return; }
+      if (e.target.name === 'nxLook') { await save({ look: e.target.value === 'classic' ? 'classic' : 'observatory' }); ctx.applyTheme(); return; }
     });
     $('tab-profile').addEventListener('change', async e => {
       if (e.target.id === 'pfBanFile' && e.target.files[0]) {   // 4.0.2: your own banner (GIFs stay animated, so they go up as they are)

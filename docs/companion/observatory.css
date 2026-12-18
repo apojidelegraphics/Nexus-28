@@ -1,0 +1,89 @@
+/* 4.9.0 Observatory look for N28C (data-app="n28c") and Test Run (data-app="try"): the same skin as the desktop app.
+   N28C follows the Mac's Settings → Shop → Themes → Look; Test Run always uses it. */
+@font-face { font-family: "NX Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 500; font-display: swap; src: url(fonts/inter-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Inter"; font-weight: 700; font-display: swap; src: url(fonts/inter-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Serif"; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "NX Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "NX Mono"; font-weight: 500; font-display: swap; src: url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2"); }
+
+html[data-look="observatory"] {
+  --accent: #5fe0a6; --rgb: 95,224,166; --accent-rgb: 95, 224, 166; --bg: #070a11; --bg2: #0b0f19; --panel: #101522; --panel2: #161c2c;
+  --text: #eeebe3; --muted: #8b92a8; --on-accent: #06140d; --gold: #f3d9a4; --brass: #d9b26f; --danger: #e2715f;
+  --line: rgba(120, 140, 190, .16); --line2: rgba(120, 140, 190, .26);
+  --sans: "NX Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; --mono: "NX Mono", ui-monospace, "SF Mono", Menlo, monospace; --serif: "NX Serif", Georgia, serif;
+  --stars: radial-gradient(1px 1px at 12% 18%, rgba(255,245,225,.55), transparent 60%), radial-gradient(1px 1px at 33% 72%, rgba(255,245,225,.4), transparent 60%),
+    radial-gradient(1.4px 1.4px at 58% 28%, rgba(255,245,225,.6), transparent 60%), radial-gradient(1px 1px at 78% 64%, rgba(255,245,225,.45), transparent 60%),
+    radial-gradient(1px 1px at 88% 12%, rgba(255,245,225,.5), transparent 60%), radial-gradient(1px 1px at 46% 90%, rgba(255,245,225,.35), transparent 60%);
+}
+html[data-look="observatory"] body { background: var(--stars), radial-gradient(ellipse at 85% -10%, rgba(243,217,164,.10), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(var(--accent-rgb, var(--rgb)), .08), transparent 55%), var(--bg); background-attachment: fixed; }
+
+/* ---------- N28C (phone) ---------- */
+html[data-look="observatory"][data-app="n28c"] header { border-bottom-color: var(--line); }
+html[data-look="observatory"][data-app="n28c"] header .t b { font: 400 21px/1.1 var(--serif); letter-spacing: 0; }
+html[data-look="observatory"][data-app="n28c"] .hbtn { border-color: var(--line2); color: var(--gold); border-radius: 99px; }
+html[data-look="observatory"][data-app="n28c"] .hbtn.on { background: linear-gradient(180deg, var(--gold), var(--brass)); color: #1a1408; border-color: transparent; }
+html[data-look="observatory"][data-app="n28c"] nav.tabs { border-top-color: var(--line); }
+html[data-look="observatory"][data-app="n28c"] nav.tabs button.on { color: var(--gold); }
+html[data-look="observatory"][data-app="n28c"] nav.tabs .badge { background: var(--gold); }
+html[data-look="observatory"][data-app="n28c"] .msg { border-radius: 18px; }
+html[data-look="observatory"][data-app="n28c"] .msg.you { background: rgba(var(--rgb), .12); border-color: rgba(var(--rgb), .3); border-bottom-right-radius: 6px; }
+html[data-look="observatory"][data-app="n28c"] .msg.ai { background: rgba(16, 21, 34, .78); border-color: var(--line); border-bottom-left-radius: 6px; }
+html[data-look="observatory"][data-app="n28c"] .msg .who { font-family: var(--sans); letter-spacing: .14em; }
+html[data-look="observatory"][data-app="n28c"] .msg h1, html[data-look="observatory"][data-app="n28c"] .msg h2, html[data-look="observatory"][data-app="n28c"] .msg h3 { font-family: var(--serif); font-weight: 400; }
+html[data-look="observatory"][data-app="n28c"] .msg strong { color: var(--gold); }
+html[data-look="observatory"][data-app="n28c"] .msg a { color: var(--gold); }
+html[data-look="observatory"][data-app="n28c"] .msg pre { border-radius: 12px; border: 1px solid var(--line); background: rgba(5, 7, 12, .75); }
+html[data-look="observatory"][data-app="n28c"] .group, html[data-look="observatory"][data-app="n28c"] .panel h4, html[data-look="observatory"][data-app="n28c"] .sheet h3 { font-family: var(--sans); letter-spacing: .16em; color: var(--gold); }
+html[data-look="observatory"][data-app="n28c"] .panel, html[data-look="observatory"][data-app="n28c"] .card, html[data-look="observatory"][data-app="n28c"] .item, html[data-look="observatory"][data-app="n28c"] .post {
+  border-radius: 16px; border-color: var(--line); background: rgba(16, 21, 34, .66); }
+html[data-look="observatory"][data-app="n28c"] .sheet { background: rgba(10, 13, 21, .98); border-color: var(--line2); }
+html[data-look="observatory"][data-app="n28c"] footer.composer { background: linear-gradient(0deg, rgba(5,7,12,.8), transparent); }
+html[data-look="observatory"][data-app="n28c"] .pill { border-radius: 22px; border-color: var(--line2); background: rgba(12, 16, 26, .85); }
+html[data-look="observatory"][data-app="n28c"] .pill:focus-within { border-color: rgba(243, 217, 164, .5); box-shadow: 0 0 0 4px rgba(243, 217, 164, .06); }
+html[data-look="observatory"][data-app="n28c"] .send { background: linear-gradient(180deg, var(--gold), var(--brass)); color: #1a1408; border: 0; }
+html[data-look="observatory"][data-app="n28c"] .agentbtn, html[data-look="observatory"][data-app="n28c"] .featrow button { border-radius: 99px; border-color: var(--line2); font-family: var(--sans); }
+html[data-look="observatory"][data-app="n28c"] .featrow button.on { border-color: rgba(var(--rgb), .55); background: rgba(var(--rgb), .1); }
+html[data-look="observatory"][data-app="n28c"] .suggest > * { border-radius: 14px; border-color: var(--line); background: rgba(16, 21, 34, .6); }
+html[data-look="observatory"][data-app="n28c"] .empty h2, html[data-look="observatory"][data-app="n28c"] .empty b { font-family: var(--serif); font-weight: 400; }
+html[data-look="observatory"][data-app="n28c"] .toast { border-radius: 14px; background: rgba(12, 16, 26, .97); border: 1px solid var(--line2); }
+
+/* ---------- Test Run (web) ---------- */
+html[data-look="observatory"][data-app="try"] .auth-card { border-radius: 22px; border-color: var(--line2); background: rgba(12, 16, 26, .82); }
+html[data-look="observatory"][data-app="try"] .auth-card h1 { font: 400 40px/1.05 var(--serif); letter-spacing: 0; }
+html[data-look="observatory"][data-app="try"] .pill { font-family: var(--sans); border-radius: 99px; border-color: rgba(243, 217, 164, .5); color: var(--gold); }
+html[data-look="observatory"][data-app="try"] .btn, html[data-look="observatory"][data-app="try"] .big { border-color: var(--line2); background: rgba(255, 255, 255, .03); border-radius: 12px; }
+html[data-look="observatory"][data-app="try"] .btn:hover { border-color: rgba(243, 217, 164, .5); color: var(--gold); background: rgba(243, 217, 164, .06); }
+html[data-look="observatory"][data-app="try"] .btn.primary, html[data-look="observatory"][data-app="try"] .big { background: linear-gradient(180deg, var(--gold), var(--brass)); color: #1a1408; border-color: transparent; }
+html[data-look="observatory"][data-app="try"] .side { background: rgba(7, 10, 17, .55); border-color: var(--line); }
+html[data-look="observatory"][data-app="try"] .chats h6 { font-family: var(--sans); letter-spacing: .16em; color: var(--gold); }
+html[data-look="observatory"][data-app="try"] .ci { border-radius: 10px; }
+html[data-look="observatory"][data-app="try"] .ci:hover { background: rgba(255, 255, 255, .05); }
+html[data-look="observatory"][data-app="try"] .top { border-color: var(--line); }
+html[data-look="observatory"][data-app="try"] .brand b { font: 400 22px/1 var(--serif); letter-spacing: 0; }
+html[data-look="observatory"][data-app="try"] .agent-pick button { border-radius: 99px; border-color: var(--line2); }
+html[data-look="observatory"][data-app="try"] .agent-pick button.on { border-color: rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .1); }
+html[data-look="observatory"][data-app="try"] .empty h2 { font: 400 40px/1.1 var(--serif); letter-spacing: 0; }
+html[data-look="observatory"][data-app="try"] .sugg button { border-radius: 14px; border-color: var(--line); background: rgba(16, 21, 34, .6); }
+html[data-look="observatory"][data-app="try"] .sugg button:hover { border-color: rgba(243, 217, 164, .4); }
+html[data-look="observatory"][data-app="try"] .msg .who { font-family: var(--sans); letter-spacing: .14em; }
+html[data-look="observatory"][data-app="try"] .msg .body { border-radius: 18px; }
+html[data-look="observatory"][data-app="try"] .msg.user .body { background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .3); border-bottom-right-radius: 6px; }
+html[data-look="observatory"][data-app="try"] .msg.ai .body h1, html[data-look="observatory"][data-app="try"] .msg.ai .body h2, html[data-look="observatory"][data-app="try"] .msg.ai .body h3 { font-family: var(--serif); font-weight: 400; }
+html[data-look="observatory"][data-app="try"] .msg.ai .body strong { color: var(--gold); }
+html[data-look="observatory"][data-app="try"] .msg.ai .body pre { border-radius: 12px; border: 1px solid var(--line); background: rgba(5, 7, 12, .75); }
+html[data-look="observatory"][data-app="try"] .box { border-radius: 20px; border-color: var(--line2); background: rgba(12, 16, 26, .82); }
+html[data-look="observatory"][data-app="try"] .box:focus-within { border-color: rgba(243, 217, 164, .5); box-shadow: 0 0 0 4px rgba(243, 217, 164, .06); }
+html[data-look="observatory"][data-app="try"] .send { background: linear-gradient(180deg, var(--gold), var(--brass)); color: #1a1408; border: 0; }
+html[data-look="observatory"][data-app="try"] .feat-row button, html[data-look="observatory"][data-app="try"] .tools button, html[data-look="observatory"][data-app="try"] .sp-chip { border-radius: 99px; font-family: var(--sans); }
+html[data-look="observatory"][data-app="try"] .sheet { border-radius: 20px; border-color: var(--line2); background: rgba(10, 13, 21, .98); }
+html[data-look="observatory"][data-app="try"] .sheet header, html[data-look="observatory"][data-app="try"] .card h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; letter-spacing: 0; }
+html[data-look="observatory"][data-app="try"] .card { border-radius: 16px; border-color: var(--line); background: rgba(16, 21, 34, .62); }
+html[data-look="observatory"][data-app="try"] .tour-card, html[data-look="observatory"][data-app="try"] .toast { border-radius: 16px; border-color: var(--line2); background: rgba(12, 16, 26, .97); }
+html[data-look="observatory"][data-app="try"] .tour-card h3 { font: 400 22px var(--serif); }
+html:not([data-look="observatory"])[data-app="n28c"] header .t b { text-transform: uppercase; }
+html[data-look="observatory"][data-app="n28c"] .login h1 { font: 400 34px/1.1 var(--serif); letter-spacing: 0; }
+html[data-look="observatory"][data-app="n28c"] .login { border-color: var(--line2); background: rgba(12, 16, 26, .82); }
+html[data-look="observatory"][data-app="n28c"] .big { background: linear-gradient(180deg, var(--gold), var(--brass)); color: #1a1408; border: 0; }
+html[data-look="observatory"] textarea:focus, html[data-look="observatory"] input:focus, html[data-look="observatory"] .field:focus { border-color: rgba(243, 217, 164, .55); }

@@ -18,13 +18,13 @@ const SITE = 'https://apojidelegraphics.github.io/Nexus-28';
 const REL = 'https://github.com/apojidelegraphics/Nexus-28/releases';
 const hidden = t => /axiom|apex/i.test(t);
 const noWiki = t => String(t).replace(/\[\[/g, '\\[\\[');   // text from the app that happens to contain [[ … ]] isn't a wiki link
-const foot = `\n\n---\n<sub>Nexus '28 ${V} · Apoji Delegraphics · This page is made from the app itself and updated with every release.</sub>\n`;
+const foot = `\n\n---\n<sub>Nexus '28 ${V} · Apoji Delegraphics (Apoji Group) · This page is made from the app itself and updated with every release.</sub>\n`;
 const page = (title, body) => `# ${title}\n\n${body.trim()}${foot}`;
 // "Settings → General" etc. read better in bold; bare links become real links
 const fmt = t => noWiki(t).replace(/(https:\/\/[^\s)]+?)([.,;]?)(\s|$)/g, '<$1>$2$3').replace(/((?:Settings|☰|N28C|History|Study|The \? button|Cirkts shop|⋯)(?: → (?:(?!(?:lists|shows|has|finds|puts|records|asks|picks|makes|gives|turns|keeps|is|are|so|then|to|in|on|with|or|and lets)\b)[\w'&@-]+ ?){1,4})+)/g, m => '**' + m.trim() + '**' + (m.endsWith(' ') ? ' ' : ''));
 
 // ---------- Home
-const home = `**Nexus '28** is an AI assistant from **Apoji Delegraphics**. It started as a website and now runs on your Mac and Windows PC, your phone, and the web, with a team of agents that know each other by name.
+const home = `**Nexus '28** is an AI assistant from **Apoji Delegraphics**, with models by **Apoji Minds** (both part of **Apoji Group**). It started as a website and now runs on your Mac and Windows PC, your phone, and the web, with a team of agents that know each other by name.
 
 > **Latest version: ${V}** · [Download](${REL}/latest) · [What's new](${SITE}/whats-new/) · [Apoji News](${SITE}/news/) · [User guide](${SITE}/guide/)
 
@@ -433,7 +433,7 @@ const PAGES = {
   'Release-History.md': page('Release History', releases()),
   'For-Developers.md': page('For Developers', dev),
   '_Sidebar.md': sidebar + '\n',
-  '_Footer.md': `Nexus '28 ${V} · [Download](${REL}/latest) · [Report a problem](https://github.com/apojidelegraphics/Nexus-28/issues) · © Apoji Delegraphics\n`
+  '_Footer.md': `Nexus '28 ${V} · [Download](${REL}/latest) · [Report a problem](https://github.com/apojidelegraphics/Nexus-28/issues) · © Apoji Delegraphics · Apoji Group\n`
 };
 
 function build(outDir) {

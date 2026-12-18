@@ -3,7 +3,7 @@
 _The user-facing README is [../README.md](../README.md). This file has build, release, Supabase and architecture details, newest first._
 
 
-Menu-bar AI command center for the Nexus '28 agents, by Apoji_Delegraphics.
+Menu-bar AI command center for the Nexus '28 agents, by Apoji Delegraphics (Apoji Group).
 
 <p align="center"><img src="../assets/icon.png" width="128" alt="Nexus '28"></p>
 
@@ -383,7 +383,7 @@ test/                 unit tests, fake helper, fake say, test MCP server, Electr
 ```
 
 ## License
-© 2026 Apoji_Delegraphics. All rights reserved.
+© 2026 Apoji Delegraphics, an Apoji Group company. All rights reserved.
 
 ## Releasing
 Push a tag and GitHub Actions builds the Mac app and publishes the release (`.github/workflows/release.yml`):

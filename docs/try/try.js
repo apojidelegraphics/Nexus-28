@@ -19,11 +19,11 @@
   // ---------- agents (prompts + @features come from Supabase, like the apps; these are the fallbacks)
   const AGENTS = {
     flash: { id: 'flash', name: 'Flash', full: "Nexus '28 Flash", color: '#ffd36b', tag: 'Fast and clear', db: 'Nexus 28 Flash', features: ['SwiftStream'], limit: 'Unlimited',
-      prompt: "Act as Nexus '28 Flash, the fast, streamlined model from Apoji Delegraphics. Give quick, clear, accurate answers. Lead with the answer, keep it short, use simple formatting." },
+      prompt: "Act as Nexus '28 Flash, the fast, streamlined model from Apoji Minds. Give quick, clear, accurate answers. Lead with the answer, keep it short, use simple formatting." },
     lyte: { id: 'lyte', name: 'Lyte', full: "Nexus '28 Lyte", color: '#7dffb2', tag: 'Balanced everyday help', db: 'Nexus 28 Lyte', features: ['Seek', 'Cognition', 'Integrate', 'Knowledge', 'Envision', 'Synergy', 'Echo', 'QuantumThread', 'AuraSync', 'NexusForge', 'FortressLens', 'Proactix2.0', 'MultiVerseImmersive', 'OmniBrief'], limit: '95 free chats',
-      prompt: "Act as Nexus '28 Lyte, the fast, balanced model from Apoji Delegraphics. Explain clearly, help with studying and writing, and keep answers well organized." },
+      prompt: "Act as Nexus '28 Lyte, the fast, balanced model from Apoji Minds. Explain clearly, help with studying and writing, and keep answers well organized." },
     neodela: { id: 'neodela', name: 'Neodela', full: "Nexus '28 Neodela", color: '#b18cff', tag: 'Deep thinking', db: 'Nexus 28 Neodela', features: ['OmniBrief', 'Seek', 'Cognition', 'Integrate', 'Knowledge', 'Envision', 'Synergy', 'Echo', 'QuantumThread', 'AuraSync', 'NexusForge', 'Magyk', 'LogicLattice', 'InsightPulse', 'FortressLens', 'Proactix', 'MultiVerseImmersive', 'Monolog', 'StudyMode', 'CodeComplex'], limit: '28 free chats',
-      prompt: "Act as Nexus '28 Neodela, the deep-thinking model from Apoji Delegraphics. Reason carefully, go deep, and still make the answer easy to read." }
+      prompt: "Act as Nexus '28 Neodela, the deep-thinking model from Apoji Minds. Reason carefully, go deep, and still make the answer easy to read." }
   };
   const UNIVERSAL = ['Homework', 'Cite'];          // every agent gets these here, like the Mac app's school helpers
   // 4.4.4: the agents know each other (the same [YOUR CREW] note as the app, for the agents Test Run has)
@@ -611,7 +611,7 @@
   }
 
   // ---------- settings
-  const ACCENTS = [['#3dffa0', '61, 255, 160'], ['#5cc8ff', '92, 200, 255'], ['#b18cff', '177, 140, 255'], ['#ff6bb5', '255, 107, 181'], ['#ffb547', '255, 181, 71'], ['#ff5a6e', '255, 90, 110']];
+  const ACCENTS = [['#5fe0a6', '95, 224, 166'], ['#5cc8ff', '92, 200, 255'], ['#b18cff', '177, 140, 255'], ['#ff6bb5', '255, 107, 181'], ['#ffb547', '255, 181, 71'], ['#ff5a6e', '255, 90, 110']];
   // 3.5: any accent color (a picker or a #hex); dark colors are brightened a little so text on them stays readable
   function setAccent(hex) {
     const m = String(hex || '').trim().match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/i); if (!m) return false;
@@ -622,7 +622,11 @@
     h = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
     store.set('accent', [h, `${r}, ${g}, ${b}`]); applyLook(); return true;
   }
-  function applyLook() { const a = store.get('accent', ACCENTS[0]); document.documentElement.style.setProperty('--accent', a[0]); document.documentElement.style.setProperty('--accent-rgb', a[1]); }
+  function applyLook() {   // 4.9.0: with no color picked, the Observatory look's own green (observatory.css) is used
+    const a = store.get('accent', null), r = document.documentElement.style;
+    if (!a) { r.removeProperty('--accent'); r.removeProperty('--accent-rgb'); return; }
+    r.setProperty('--accent', a[0]); r.setProperty('--accent-rgb', a[1]);
+  }
   let setTab = 'account';
   function openSettings(tab = setTab) { setTab = tab; $('settings').hidden = false; paintSettings(); }
   // 4.0: your Nexus profile card (frame, name style, bio) and Cirkts, the same as in the app. The shop is in the app.

@@ -176,7 +176,9 @@ contextBridge.exposeInMainWorld('nexus', {
   alwaysOn: { state: () => call('alwayson:state'), set: on => call('alwayson:set', !!on), undo: id => call('alwayson:undo', id), clear: () => call('alwayson:clear'), onChange: on('alwayson:changed') },
   obsidian: { state: () => call('obsidian:state'), use: p => call('obsidian:use', p), pick: () => call('obsidian:pick') },
   hermes: { status: () => call('hermes:status'), importKey: () => call('hermes:importKey') },
-  kb: { status: () => call('kb:status'), list: o => call('kb:list', o || {}), add: o => call('kb:add', o || {}), remove: id => call('kb:remove', id), update: o => call('kb:update', o || {}), contributions: o => call('kb:contributions', o || {}), teach: o => call('kb:teach', o || {}) },
+  kb: { status: () => call('kb:status'), list: o => call('kb:list', o || {}), add: o => call('kb:add', o || {}), remove: id => call('kb:remove', id), update: o => call('kb:update', o || {}), contributions: o => call('kb:contributions', o || {}), teach: o => call('kb:teach', o || {}),
+    // 4.9.0
+    where: () => call('kb:where'), setBackend: o => call('kb:setBackend', o || {}), setHindsight: o => call('kb:setHindsight', o || {}), hindsightCheck: () => call('kb:hindsightCheck'), reflect: o => call('kb:reflect', o || {}), copy: o => call('kb:copy', o || {}) },
   safari: { state: () => call('safari:state'), forget: () => call('safari:forget'), set: on => call('safari:set', !!on) },
   quickToCommand: convId => call('quick:toCommand', convId || ''),
   commandToQuick: convId => call('cmd:toQuick', convId || ''),

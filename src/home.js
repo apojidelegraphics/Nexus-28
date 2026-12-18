@@ -237,7 +237,9 @@ function createHome({ store, convos, providers, notify = () => {}, log = () => {
     return { role: c.role || 'off', devices: sv ? sv.devices.length : 0, agents: sv ? sv.agents.length : 0, family: members.length, kids: members.filter(m => m.role === 'kid').length,
       backups: !!(c.backup?.auto || c.backup?.last), home_supabase: !!c.sb?.on, smart_home: !!sm.connected, version: appVersion };
   }
-  return { boot, ipc, state, stats, setRole, guard, KIDS_NOTE, modelRoute, smart, changed: () => { homeSync?.changed(); sbSync?.changed(); }, deleted: id => { homeSync?.deleted(id); sbSync?.deleted(id); },
+  // 4.9.0: the knowledge base can live in your Home Supabase (only once it's set up)
+  const homeSb = () => (cfg().sb.url && secret('homesb') && secret('homesbanon')) ? sb() : null;
+  return { boot, ipc, state, stats, setRole, guard, KIDS_NOTE, modelRoute, smart, homeSb, changed: () => { homeSync?.changed(); sbSync?.changed(); }, deleted: id => { homeSync?.deleted(id); sbSync?.deleted(id); },
     backupNow, restore, get server() { return server; }, get client() { return client; }, stop: async () => { clearInterval(backupT); homeSync?.stop(); sbSync?.stop(); if (server) await server.stop(); } };
 }
 module.exports = { createHome };

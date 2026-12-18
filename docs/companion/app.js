@@ -72,6 +72,7 @@ function ask(title, { value = '', placeholder = '', ok = 'Save', multiline = fal
 function applyTheme(t) {
   if (!t || !HEX.test(t.accent || '') || !HEX.test(t.bg || '')) return;
   const r = document.documentElement.style;
+  document.documentElement.dataset.look = t.look === 'classic' ? 'classic' : 'observatory';   // 4.9.0: follows Settings → Shop → Themes → Look on the Mac
   r.setProperty('--accent', t.accent); r.setProperty('--rgb', /^\d{1,3},\d{1,3},\d{1,3}$/.test(t.rgb) ? t.rgb : '61,255,160'); r.setProperty('--bg', t.bg);
   for (const [k, v] of [['--panel', t.panel], ['--panel2', t.panel2], ['--text', t.text], ['--muted', t.muted], ['--on-accent', t.onAccent]]) if (HEX.test(v || '')) r.setProperty(k, v);
   document.querySelector('meta[name="theme-color"]').content = t.bg;
@@ -1327,7 +1328,7 @@ function renderYou() {
     <div class="panel"><h4>RELEASE NOTES</h4><label class="tgl" style="border:0;padding:0"><span><b>✉ Email me what's new</b><small class="note" style="display:block">One short email per Nexus release. Unsubscribe anytime.</small></span><input type="checkbox" id="clOn" ${S.clSub ? 'checked' : ''}></label><a class="link" href="../whats-new/feed.xml" target="_blank" rel="noopener">RSS feed</a></div>
     ${shareBlock()}
     ${feedbackBlock()}
-    <div style="text-align:center"><a class="link" href="../status/" target="_blank" rel="noopener">● Nexus status</a> · <a class="link" href="../terms/" target="_blank" rel="noopener">Terms</a><br><span class="note">${esc(S.user?.email || '')}</span><br><button class="link" id="reqAccess">🔑 Request access</button> · <button class="link" id="out">Sign out</button><br><span class="note" style="opacity:.7">N28C by Apoji Delegraphics · © ${new Date().getFullYear()} Apoji Delegraphics</span></div>`;
+    <div style="text-align:center"><a class="link" href="../status/" target="_blank" rel="noopener">● Nexus status</a> · <a class="link" href="../terms/" target="_blank" rel="noopener">Terms</a><br><span class="note">${esc(S.user?.email || '')}</span><br><button class="link" id="reqAccess">🔑 Request access</button> · <button class="link" id="out">Sign out</button><br><span class="note" style="opacity:.7">N28C by Apoji Delegraphics · models by Apoji Minds · © ${new Date().getFullYear()} Apoji Group</span></div>`;
   shopOrbs();
 }
 // before the profile loads: your picture and name from the account (never a "sign in" message: you are signed in)

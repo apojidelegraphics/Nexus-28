@@ -7,6 +7,13 @@
   <description>Release notes for Nexus '28 and N28C.</description>
   <language>en-us</language>
   <item>
+    <title>Nexus '28 4.9.0: The Observatory look, your knowledge base where you want it, Hindsight memory, and Apoji Group</title>
+    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.9.0</link>
+    <guid isPermaLink="false">nexus28-4.9.0</guid>
+    <pubDate>Fri, 18 Dec 2026 17:00:00 GMT</pubDate>
+    <description>&lt;ul&gt;&lt;li&gt;A new look for the whole app, styled like Orrery: a starry background, gold buttons, Instrument Serif headings and Inter text, rounded glass cards and pill-shaped chips. Same layout and features as before.&lt;/li&gt;&lt;li&gt;It's the new default. Settings → Profile → Shop → Themes → Look switches back to Classic HUD (the green grid) any time, and every color theme works with both. Quick Chat, the Command Center, Tasks, the mind map, the guide and the desk widgets use it too, N28C follows the look you pick on your Mac, and Test Run uses it as well.&lt;/li&gt;&lt;li&gt;Pick where your knowledge base lives (Settings → Knowledge): Apoji Cloud (syncs to N28C and Test Run), your Obsidian vault (each item is a note in &amp;quot;Nexus Knowledge&amp;quot;, and agents also read your best-matching notes), or your own Home Supabase. Copy your items from one place to another with one button.&lt;/li&gt;&lt;li&gt;Hindsight memory (by Vectorize, open source): turn it on and Nexus remembers the facts from your chats and your knowledge base, brings back the ones that matter before an agent answers, and can tell you what it has learned. Works with Hindsight on your computer or Hindsight Cloud. Never in incognito chats or Shared Spaces.&lt;/li&gt;&lt;li&gt;New company names: Nexus '28, N28C and Test Run are made by Apoji Delegraphics, the Nexus models are by Apoji Minds, accounts and sync run on Apoji Cloud and the news comes from Apoji Press, all part of Apoji Group.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
     <title>Nexus '28 4.8.5: A Knowledge Base, Always On, Obsidian and Hermes, and a Homework Helper that actually teaches</title>
     <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v4.8.5</link>
     <guid isPermaLink="false">nexus28-4.8.5</guid>
@@ -278,13 +285,6 @@
     <guid isPermaLink="false">nexus28-3.6.0</guid>
     <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
     <description>&lt;ul&gt;&lt;li&gt;✦ A new guided tour: after a quick setup, a spotlight walks you through every part of Nexus (take it again from ⌘K → Take the tour).&lt;/li&gt;&lt;li&gt;🔁 Move to another computer: Settings → General. Upload from your Mac, then copy it onto your PC (or the other way round): chats, Spaces, study decks, memory, docs, routines, stats and settings come with you.&lt;/li&gt;&lt;li&gt;🪟 Windows: clicking the tray icon opens Nexus every time, it shows in the taskbar while open, notifications work, dictation keeps your last words, and the highlight orb is here too.&lt;/li&gt;&lt;li&gt;⬆ Windows updates itself: new versions download in the background and install when you restart Nexus.&lt;/li&gt;&lt;li&gt;🌐 Test Run: the first web search after a while no longer fails.&lt;/li&gt;&lt;/ul&gt;</description>
-  </item>
-  <item>
-    <title>Nexus '28 3.5.0: Nexus '28 for Windows</title>
-    <link>https://apojidelegraphics.github.io/Nexus-28/whats-new/#v3.5.0</link>
-    <guid isPermaLink="false">nexus28-3.5.0</guid>
-    <pubDate>Wed, 18 Nov 2026 17:00:00 GMT</pubDate>
-    <description>&lt;ul&gt;&lt;li&gt;🪟 Nexus '28 now runs on Windows 10 and 11. Download Nexus-28-Setup from the release: the whole crew, Quick Chat, Quick Ask, Explain this, Watch a window, missions, routines, study, N28C and more, in your system tray.&lt;/li&gt;&lt;li&gt;🎙 On Windows, voice, &amp;quot;Hey Nexus&amp;quot; and meeting notes use Windows' own speech recognition, reading aloud uses Windows voices, and text in screenshots and PDFs is read on your PC.&lt;/li&gt;&lt;li&gt;🖥 Paragon on Windows opens apps, files and links, sets the volume, switches dark mode, controls whatever is playing, sets timers and finds files with Windows Search. Calendar and reminders use Outlook if you have it.&lt;/li&gt;&lt;li&gt;⏰ Routines can run when you join Wi-Fi, connect headphones or open an app on Windows too.&lt;/li&gt;&lt;li&gt;🎨 Test Run: pick any accent color, not just the six presets.&lt;/li&gt;&lt;/ul&gt;</description>
   </item>
 </channel>
 </rss>

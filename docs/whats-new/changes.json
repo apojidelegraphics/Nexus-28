@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.9.0",
+    "date": "2026-12-18",
+    "title": "The Observatory look, your knowledge base where you want it, Hindsight memory, and Apoji Group",
+    "highlights": [
+      "A new look for the whole app, styled like Orrery: a starry background, gold buttons, Instrument Serif headings and Inter text, rounded glass cards and pill-shaped chips. Same layout and features as before.",
+      "It's the new default. Settings → Profile → Shop → Themes → Look switches back to Classic HUD (the green grid) any time, and every color theme works with both. Quick Chat, the Command Center, Tasks, the mind map, the guide and the desk widgets use it too, N28C follows the look you pick on your Mac, and Test Run uses it as well.",
+      "Pick where your knowledge base lives (Settings → Knowledge): Apoji Cloud (syncs to N28C and Test Run), your Obsidian vault (each item is a note in \"Nexus Knowledge\", and agents also read your best-matching notes), or your own Home Supabase. Copy your items from one place to another with one button.",
+      "Hindsight memory (by Vectorize, open source): turn it on and Nexus remembers the facts from your chats and your knowledge base, brings back the ones that matter before an agent answers, and can tell you what it has learned. Works with Hindsight on your computer or Hindsight Cloud. Never in incognito chats or Shared Spaces.",
+      "New company names: Nexus '28, N28C and Test Run are made by Apoji Delegraphics, the Nexus models are by Apoji Minds, accounts and sync run on Apoji Cloud and the news comes from Apoji Press, all part of Apoji Group."
+    ]
+  },
+  {
     "version": "4.8.5",
     "date": "2026-12-08",
     "title": "A Knowledge Base, Always On, Obsidian and Hermes, and a Homework Helper that actually teaches",

@@ -153,6 +153,6 @@ const main = R('main.js');
   assert.strictEqual(pcss, R('Nexus 28 for Safari/Nexus 28 for Safari Extension/Resources/popup.css'));
   ok('screenshot fixes: @ menu on top, status buttons fit, Safari popup fits, one outline on Jot, plain Open the site, LM Studio small-context retry');
 
-  assert.strictEqual(JSON.parse(R('package.json')).version, '4.8.5');
+  assert.ok(require('./_version').atLeast('4.8.5'));
   console.log(`v4.8.5: ${n} passed`);
 })().catch(e => { console.error(e); process.exit(1); });
